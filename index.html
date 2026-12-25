@@ -1034,11 +1034,16 @@ const store = {
 };
 const save = Object.assign({ unlocked: 1, stars: [], coins: 0, music: true, sfx: true, tutorial: false, potions: 0, owned: [], extra: {}, prize: '', introSeen: false, trophies: [], bestCombo: [],
   nick: '', earned: 0, endless: { wave: 0, coins: 0 } }, store.get('save', {}));
-/* things that are no longer sold: whoever has one gets its price back (read() in 47-net.js does the same for the account) */
-const GONE = { 'armor:holy': 450, 'armor:bronze': 100 };
-for (const k in GONE) {
-  if (Array.isArray(save.owned) && save.owned.includes(k)) { save.coins += GONE[k] * (1 + ((save.extra || {})[k] || 0)); save.owned = save.owned.filter((q) => q !== k); if (save.extra) delete save.extra[k]; }
-  if (save.prize === k) { save.coins += GONE[k]; save.prize = ''; } if (save.look && save.look[k.split(':')[0]] === k.split(':')[1]) save.look[k.split(':')[0]] = SHOP[k.split(':')[0]][0].id;
+/* things that are no longer sold: whoever has one gets its price back, exactly once: a mark among the presents (save.gifts) remembers it, because the account's save
+   and older pages keep things this version does not know. read() in 47-net.js does the same for the account */
+const GONE = { 'armor:holy': 450, 'armor:bronze': 100 }, goneMark = (k) => 'r_' + k.split(':')[1];
+function payGone(o) {   // o: { owned, extra, gifts } of any save -> [coins to give back, new marks]
+  const has = Array.isArray(o.owned) ? o.owned : [], got = Array.isArray(o.gifts) ? o.gifts : [], L = Object.keys(GONE).filter((k) => has.includes(k) && !got.includes(goneMark(k)));
+  return [L.reduce((n, k) => n + GONE[k] * (1 + Math.min(99, Math.max(0, Math.floor(+(o.extra || {})[k]) || 0))), 0), L.map(goneMark)];
+}
+{
+  const [back, marks] = payGone(save); save.coins += back; if (marks.length) save.gifts = (save.gifts || []).concat(marks);
+  for (const k in GONE) { const [kind, id] = k.split(':'); if (Array.isArray(save.owned)) save.owned = save.owned.filter((q) => q !== k); if (save.extra) delete save.extra[k]; if (save.prize === k) { save.coins += GONE[k]; save.prize = ''; } if (save.look && save.look[kind] === id) save.look[kind] = SHOP[kind][0].id; }
 }
 save.tally = Object.assign({ kills: 0, wolves: 0, bandits: 0, arrows: 0, blocks: 0, bosses: 0 }, save.tally);
 save.career = Object.assign({ kills: 0, wins: 0, streak: 0, best: 0, week: 0, weekKills: 0, combo: 0 }, save.career);   // the arena: players beaten, duels won, winning streak now / best, players beaten this week, best combo
@@ -10612,14 +10617,14 @@ const Net = (() => {
     o = o && typeof o === 'object' ? o : {};
     const land = (a, hi) => LEVELS.map((L, i) => int(Array.isArray(a) ? a[i] : 0, hi)), C = o.career || {}, D = o.daily || {}, Y = o.day || {}, E = o.endless || {}, now = dayId() + 1, look = {};
     const owned = list(o.owned, (s) => { const p = s.split(':'), it = SHOP[p[0]]; return p.length === 2 && Array.isArray(it) && it.some((q) => q.id === p[1] && q.price > 0); });
-    let back = 0; for (const k in GONE) if (Array.isArray(o.owned) && o.owned.includes(k)) back += GONE[k] * (1 + int((o.extra || {})[k], 999));   // no longer sold: its price comes back
+    const [back, marks] = payGone(o);   // no longer sold: its price comes back, once
     const extra = {}; for (const k of owned.slice().sort()) { const n = int((o.extra || {})[k], 999); if (n) extra[k] = n; }   // further copies out of the chest
     for (const k of LOOK_KEYS) { const it = lookItem(k, (o.look || {})[k]); look[k] = !it.price || owned.includes(k + ':' + it.id) ? it.id : SHOP[k][0].id; }
     return { unlocked: int(o.unlocked, LEVELS.length, 1), stars: land(o.stars, 3), bestCombo: land(o.bestCombo, 9999), coins: int(int(o.coins, 9999999) + back, 9999999), earned: int(o.earned, 99999999), potions: int(o.potions, SHOP.potion.max),
       owned, extra, trophies: list(o.trophies, (t) => TROPHIES.some((q) => q.id === t)), endless: { wave: int(E.wave, 9999), coins: int(E.coins, 9999999) }, tally: counts(o.tally, 9999999),
       career: { kills: int(C.kills, 999999), wins: int(C.wins, 999999), streak: int(C.streak, 999999), best: int(C.best, 999999), week: int(C.week, weekId() + 1), weekKills: int(C.weekKills, 99999), combo: int(C.combo, 9999) },
       daily: { last: int(D.last, now), streak: int(D.streak, 9999) }, day: { d: int(Y.d, now), c: counts(Y.c, 99999), got: list(Y.got, (g) => /^[\w:-]{1,24}$/.test(g)).slice(0, 24) },
-      look, gifts: list(given().concat(Array.isArray(o.gifts) ? o.gifts : []), (g) => /^\w{1,12}$/.test(g)), nick: typeof o.nick === 'string' && o.nick ? cleanName(o.nick) : '', tutorial: o.tutorial === true, introSeen: o.introSeen === true, bowTip: o.bowTip === true, moveTip: o.moveTip === true, fxTip: o.fxTip === true };
+      look, gifts: list(given().concat(Array.isArray(o.gifts) ? o.gifts : [], marks), (g) => /^\w{1,12}$/.test(g)), nick: typeof o.nick === 'string' && o.nick ? cleanName(o.nick) : '', tutorial: o.tutorial === true, introSeen: o.introSeen === true, bowTip: o.bowTip === true, moveTip: o.moveTip === true, fxTip: o.fxTip === true };
   }
   function put(p) { Object.assign(save, JSON.parse(JSON.stringify(p))); applyLooks(); }                 // into the running game
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);                                        // both from read(), so in the same order
@@ -10646,7 +10651,7 @@ const Net = (() => {
      answer never came, tl / tn when look and name were chosen, o how far the server's clock is ahead, g the guest that has a row on the leaderboard */
   const rec = (() => {
     const r = store.get('net', {}) || {}, s = (v) => (typeof v === 'string' ? v : '');
-    return { u: s(r.u), m: s(r.m), b: r.b ? read(r.b) : null, q: (Array.isArray(r.q) ? r.q : []).filter((q) => q && s(q.id)).map((q) => ({ id: q.id, s: read(q.s) })), tl: +r.tl || 0, tn: +r.tn || 0, o: +r.o || 0, g: s(r.g), out: !!r.out };
+    return { u: s(r.u), m: s(r.m), b: r.b ? read(r.b) : null, had: r.b && Array.isArray(r.b.owned) ? r.b.owned.filter((k) => k in GONE) : [], q: (Array.isArray(r.q) ? r.q : []).filter((q) => q && s(q.id)).map((q) => ({ id: q.id, s: read(q.s) })), tl: +r.tl || 0, tn: +r.tn || 0, o: +r.o || 0, g: s(r.g), out: !!r.out };
   })();
   const keep = () => store.set('net', rec), now = () => Date.now() + rec.o, seen = { l: packLook(save.look), n: save.nick };
   N.email = rec.m || null;
@@ -10682,18 +10687,19 @@ const Net = (() => {
     for (let go = 0; go < 6; go++) {
       const row = await lim(B.get(at), 10000); if (N.uid !== uid || !N.email) throw new Error('user');
       let raw = null; try { raw = row && JSON.parse(row.d); } catch (e) { /* broken: the save of this device takes its place */ } if (!raw || typeof raw !== 'object' || !raw.s) raw = null;
+      const mine = rec.u === uid; if (raw && mine && rec.b) for (const k in GONE) if (Array.isArray(raw.s.owned) && raw.s.owned.includes(k) && !rec.had.includes(k)) raw.s.gifts = (Array.isArray(raw.s.gifts) ? raw.s.gifts : []).concat(goneMark(k));   // paid back long ago, only the thing itself was still lying in the account
       const c = raw && read(raw.s), r0 = (row && +row.r) || 0, by = raw && Array.isArray(raw.by) ? raw.by.filter((q) => typeof q === 'string').slice(-11) : [], ct = { l: raw ? int(raw.tl, now() + 1000) : 0, n: raw ? int(raw.tn, now() + 1000) : 0 };
-      const mine = rec.u === uid, sent = mine && rec.q.slice().reverse().find((q) => by.includes(q.id)); if (sent) rec.b = sent.s;      // that upload arrived, only its answer got lost
+      const sent = mine && rec.q.slice().reverse().find((q) => by.includes(q.id)); if (sent) rec.b = sent.s;      // that upload arrived, only its answer got lost
       const l = read(save), m = !c ? l : rec.u && !mine ? c : merge(c, l, mine ? rec.b : null, ct, { l: rec.tl, n: rec.tn });             // (the save of another account is replaced, not mixed in)
       if (c && same(m.look, c.look)) rec.tl = ct.l; if (c && m.nick === c.nick) rec.tn = ct.n;
       rec.u = uid; rec.b = c; if (!same(m, l)) { put(m); store.set('save', save); seen.l = packLook(save.look); seen.n = save.nick; st.changed = true; }
       if (c && same(m, c)) { rec.q = []; keep(); return; }
       const q = { id: rid(8), s: m }; rec.q = rec.q.slice(-2).concat(q); keep();
       const s = Object.assign({}, raw && raw.s, m);               // what a newer version of the game put there stays there
-      if (raw) for (const k of ['owned', 'trophies']) if (Array.isArray(raw.s[k])) s[k] = m[k].concat(raw.s[k].filter((x) => typeof x === 'string' && x.length < 40 && !m[k].includes(x)).slice(0, 60));
+      if (raw) for (const k of ['owned', 'trophies']) if (Array.isArray(raw.s[k])) s[k] = m[k].concat(raw.s[k].filter((x) => typeof x === 'string' && x.length < 40 && !m[k].includes(x) && !(x in GONE)).slice(0, 60));
       const d = (x) => JSON.stringify({ v: 1, by: by.concat(q.id), tl: rec.tl, tn: rec.tn, s: x }), text = d(s).length < 20000 ? d(s) : d(m);
       const t = await lim(B.txn(at, (cur) => (cur && cur.r !== r0 ? undefined : { d: text, r: r0 + 1, t: B.TS })), 12000);
-      if (t.ok) { rec.b = m; rec.q = []; keep(); return; }        // another device was quicker: once more with its news
+      if (t.ok) { rec.b = m; rec.had = []; rec.q = []; keep(); return; }        // another device was quicker: once more with its news
     }
     throw new Error('busy');
   }
