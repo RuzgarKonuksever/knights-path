@@ -708,7 +708,7 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .dark .tab[aria-selected="true"] { color: #f6e6c0; background: linear-gradient(#8a372e, #62241e); border-color: #a8864c; }
 .dark .shop-note { color: #f0c860; text-align: center; } .dark .shop-items { padding-inline: 2px 6px; scrollbar-width: thin; scrollbar-color: #7d6438 transparent; }
 .dark h3 { margin: 0 0 4px; font-family: var(--f-title); font-weight: 400; font-size: clamp(20px, 6.6vh, 30px); line-height: 1; color: #ead9b0; }
-.it-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 9px; margin-bottom: 10px; }
+.it-grid { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 9px; max-width: calc(var(--n, 4) * 182px); margin: 0 auto 10px; }
 .it, .slot { position: relative; box-sizing: border-box; border: 2px solid #a8864c; border-radius: 3px; background: linear-gradient(#3c3a44, #25222a); color: #f6e6c0; font-family: var(--f-ui); font-weight: 700; }
 .it { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 6px 9px; text-align: center; font-size: clamp(13px, 4vh, 16px); box-shadow: inset 0 -3px 0 var(--c, #8fa0ac); }
 .it small { font-size: .82em; font-weight: 600; color: #cdbb92; } .it .ibtn { margin-top: auto; } .it small + .ibtn { margin-top: 5px; }
@@ -723,12 +723,14 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .slot .n { right: 3px; top: 2px; padding: 0 .4em; color: #2a1d10; background: #e0b44c; border-radius: 3px; } .slot .eq { left: 0; right: 0; bottom: 3px; color: #dff0b8; background: rgba(56, 74, 34, .88); }
 .slot.on { border-color: #8fae5a; } .slot.sel { border-color: #ffe08a; box-shadow: inset 0 -3px 0 var(--c), 0 0 0 2px #ffe08a; } .slot.more { border-style: dashed; } .slot.more .eq { color: #f6e6c0; background: none; }
 .slot:focus-visible { outline: 3px solid #e9d7a9; outline-offset: 1px; }
-/* the chest */
+/* the chest; a small golden circle marks the special things in it */
+.slot.sp::after { content: ""; position: absolute; right: 4px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 36% 34%, #fff4c0, #f0b840 58%, #a8741c); box-shadow: 0 0 0 1.5px #2a1d10, 0 0 6px #f0b840; }
+.ch-strip .slot.sp::after { right: 7px; top: 7px; width: 13px; height: 13px; }
 .ch { display: flex; gap: clamp(10px, 2.4vw, 24px); height: 100%; min-height: 0; } .ch-l { flex: none; width: clamp(186px, 30vw, 300px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 2vh, 12px); text-align: center; }
 .ch-pic { display: flex; justify-content: center; width: 100%; background: radial-gradient(circle at 50% 55%, #e0b44c55, transparent 64%); } .ch-pic img { image-rendering: pixelated; height: clamp(108px, 38vh, 200px); animation: chbob 2.6s ease-in-out infinite; }
-.ch-l small { font-size: clamp(11px, 3.3vh, 14px); font-weight: 600; color: #cdbb92; } .ch-open { font-size: clamp(16px, 5vh, 24px); padding-inline: 1.1em; white-space: nowrap; }
+.ch-open { font-size: clamp(16px, 5vh, 24px); padding-inline: 1.1em; white-space: nowrap; }
 .ch-r { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; } .ch-scr { flex: 1 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #7d6438 transparent; }
-.ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); align-content: start; gap: 6px; padding: 2px 6px 4px 2px; }
+.ch-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); align-content: start; gap: 6px; padding: 2px 6px 4px 2px; }
 @keyframes chbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 .ch-ov { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(14, 10, 8, .9); }
 .ch-run { position: relative; width: min(94%, 900px); height: 156px; overflow: hidden; border-block: 3px solid #a8864c; background: #1a1410; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); }
@@ -750,8 +752,8 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 @media (min-height: 600px) { .arm-info .ip { display: flex; flex: 0 1 230px; margin-bottom: 8px; } .arm-info .ip img { height: 88%; } }
 .dark .arm-side .purse { font-size: clamp(13px, 4vh, 18px); } .dark .arm-side .purse img { height: 1.1em; width: auto; }
 .inv { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 7px; padding: 3px 2px 6px 3px; }
-@media (min-width: 1000px) and (min-height: 600px) { .it-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 14px; } .it { font-size: 19px; padding: 14px 10px 14px; } .it .ip { height: 176px; } .it .k-sword, .it .k-bow, .it .k-kitty { height: 156px; } .it .k-armor, .it .k-cape { height: 168px; } .it .k-potion { height: 112px; } .it .ibtn { font-size: 18px; }
-  .inv { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; } .ch-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 9px; } .ch-run { height: 216px; } .ch-strip .slot { width: 186px; height: 186px; } }
+@media (min-width: 1000px) and (min-height: 600px) { .it-grid { gap: 14px; max-width: calc(var(--n, 4) * 226px); } .it { font-size: 19px; padding: 14px 10px 14px; } .it .ip { height: 176px; } .it .k-sword, .it .k-bow, .it .k-kitty { height: 156px; } .it .k-armor, .it .k-cape { height: 168px; } .it .k-potion { height: 112px; } .it .ibtn { font-size: 18px; }
+  .inv { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; } .ch-grid { gap: 9px; } .ch-run { height: 216px; } .ch-strip .slot { width: 186px; height: 186px; } }
 @media (prefers-reduced-motion: reduce) { .ch-pic img, .ch-res, .ch-res::before { animation: none; } }
 </style>
 <script>
@@ -845,21 +847,19 @@ const MESSAGES_TR = {
    armor str: strength, the part of every hit it takes away (0.1 = 10% less damage)                       */
 const SHOP = {
   potion: { price: 30, heal: 40, max: 3 },
-  /* the chest: 100 lots, each as likely as the other: every special thing (sp) once, every other thing twice, and the coins ([how many coins, how many lots]).
-     sell: what you get back for a thing (part of its price) */
-  chest: { price: 125, sell: 0.5, coins: [[50, 20], [75, 11], [150, 4], [250, 2]] },
+  /* the chest: one of 1000 equal lots: every special thing (sp) has 3 of them, every other thing 23, the coins the rest ([how many coins, how many lots]).
+     The player is not told these numbers. sell: what you get back for a thing (part of its price) */
+  chest: { price: 125, sell: 0.5, sp: 3, other: 23, coins: [[50, 220], [75, 115], [150, 42], [250, 18]] },
   armor: [
     { id: 'steel', name: 'Steel', price: 0, str: 0, steel: ['#d0d3cf', '#a3aaa9', '#737b7c', '#4b5254'], leg: ['#8e9596', '#6b7273', '#525859'] },
-    { id: 'bronze', name: 'Bronze', price: 100, str: 0.1, steel: ['#dcb88e', '#b08a5f', '#80613f', '#56402a'], leg: ['#a3815c', '#7f6345', '#604a35'] },
     { id: 'black', name: 'Blackened', price: 125, str: 0.15, steel: ['#86848a', '#5a585e', '#3e3c42', '#28272c'], leg: ['#55535a', '#424046', '#302f34'] },
     { id: 'amethyst', name: 'Amethyst', price: 150, str: 0.2, steel: ['#e4d6ef', '#b69ed2', '#8669a8', '#5c467b'], leg: ['#a68ec1', '#826b9e', '#64507c'] },
     { id: 'gilded', name: 'Gilded', price: 180, str: 0.3, steel: ['#f3e2a8', '#d2b264', '#a3823c', '#6c5428'], leg: ['#c2a15c', '#9a7d42', '#755f30'] },
-    /* the special ones: all five equally strong, a bit stronger than Gilded; no extras, but each has an effect to look at */
+    /* the special ones: all four equally strong, a bit stronger than Gilded; no extras, but each has an effect to look at */
     { id: 'dragon', name: 'Dragon', price: 450, sp: true, str: 0.35, steel: ['#f08a5c', '#b8402c', '#741f1c', '#3a1212'], leg: ['#8a2f24', '#5e1e1a', '#3e1412'] },
     { id: 'storm', name: 'Storm', price: 450, sp: true, str: 0.35, steel: ['#8f7ee0', '#3f3784', '#28225a', '#13102e'], leg: ['#373073', '#262152', '#191538'] },
     { id: 'shade', name: 'Shadow', price: 450, sp: true, str: 0.35, steel: ['#a070e0', '#3e2c60', '#211836', '#0f0a1a'], leg: ['#35284e', '#241b38', '#171126'] },
-    { id: 'ice', name: 'Frozen', price: 450, sp: true, str: 0.35, steel: ['#f4fbff', '#a8d8f0', '#5f9cc8', '#2f5e88'], leg: ['#8cc0e0', '#5a90b8', '#3c6a90'] },
-    { id: 'holy', name: 'White and Gold', price: 450, sp: true, str: 0.35, steel: ['#ffffff', '#ece6d4', '#c8a85a', '#8a6a2c'], leg: ['#f2ecdc', '#cfc4a8', '#a88c4c'] }
+    { id: 'ice', name: 'Frozen', price: 450, sp: true, str: 0.35, steel: ['#f4fbff', '#a8d8f0', '#5f9cc8', '#2f5e88'], leg: ['#8cc0e0', '#5a90b8', '#3c6a90'] }
   ],
   cape: [
     { id: 'crimson', name: 'Crimson', price: 0, c: ['#7c342e', '#5b2522', '#96463c'], plume: ['#7e352f', '#5c2622'], field: ['#713b33', '#58302a'] },
@@ -1034,6 +1034,12 @@ const store = {
 };
 const save = Object.assign({ unlocked: 1, stars: [], coins: 0, music: true, sfx: true, tutorial: false, potions: 0, owned: [], extra: {}, prize: '', introSeen: false, trophies: [], bestCombo: [],
   nick: '', earned: 0, endless: { wave: 0, coins: 0 } }, store.get('save', {}));
+/* things that are no longer sold: whoever has one gets its price back (read() in 47-net.js does the same for the account) */
+const GONE = { 'armor:holy': 450, 'armor:bronze': 100 };
+for (const k in GONE) {
+  if (Array.isArray(save.owned) && save.owned.includes(k)) { save.coins += GONE[k] * (1 + ((save.extra || {})[k] || 0)); save.owned = save.owned.filter((q) => q !== k); if (save.extra) delete save.extra[k]; }
+  if (save.prize === k) { save.coins += GONE[k]; save.prize = ''; } if (save.look && save.look[k.split(':')[0]] === k.split(':')[1]) save.look[k.split(':')[0]] = SHOP[k.split(':')[0]][0].id;
+}
 save.tally = Object.assign({ kills: 0, wolves: 0, bandits: 0, arrows: 0, blocks: 0, bosses: 0 }, save.tally);
 save.career = Object.assign({ kills: 0, wins: 0, streak: 0, best: 0, week: 0, weekKills: 0, combo: 0 }, save.career);   // the arena: players beaten, duels won, winning streak now / best, players beaten this week, best combo
 save.daily = Object.assign({ last: 0, streak: 0 }, save.daily);          // the daily challenge: the last day it was won, days in a row
@@ -10604,9 +10610,10 @@ const Net = (() => {
     o = o && typeof o === 'object' ? o : {};
     const land = (a, hi) => LEVELS.map((L, i) => int(Array.isArray(a) ? a[i] : 0, hi)), C = o.career || {}, D = o.daily || {}, Y = o.day || {}, E = o.endless || {}, now = dayId() + 1, look = {};
     const owned = list(o.owned, (s) => { const p = s.split(':'), it = SHOP[p[0]]; return p.length === 2 && Array.isArray(it) && it.some((q) => q.id === p[1] && q.price > 0); });
+    let back = 0; for (const k in GONE) if (Array.isArray(o.owned) && o.owned.includes(k)) back += GONE[k] * (1 + int((o.extra || {})[k], 999));   // no longer sold: its price comes back
     const extra = {}; for (const k of owned.slice().sort()) { const n = int((o.extra || {})[k], 999); if (n) extra[k] = n; }   // further copies out of the chest
     for (const k of LOOK_KEYS) { const it = lookItem(k, (o.look || {})[k]); look[k] = !it.price || owned.includes(k + ':' + it.id) ? it.id : SHOP[k][0].id; }
-    return { unlocked: int(o.unlocked, LEVELS.length, 1), stars: land(o.stars, 3), bestCombo: land(o.bestCombo, 9999), coins: int(o.coins, 9999999), earned: int(o.earned, 99999999), potions: int(o.potions, SHOP.potion.max),
+    return { unlocked: int(o.unlocked, LEVELS.length, 1), stars: land(o.stars, 3), bestCombo: land(o.bestCombo, 9999), coins: int(int(o.coins, 9999999) + back, 9999999), earned: int(o.earned, 99999999), potions: int(o.potions, SHOP.potion.max),
       owned, extra, trophies: list(o.trophies, (t) => TROPHIES.some((q) => q.id === t)), endless: { wave: int(E.wave, 9999), coins: int(E.coins, 9999999) }, tally: counts(o.tally, 9999999),
       career: { kills: int(C.kills, 999999), wins: int(C.wins, 999999), streak: int(C.streak, 999999), best: int(C.best, 999999), week: int(C.week, weekId() + 1), weekKills: int(C.weekKills, 99999), combo: int(C.combo, 9999) },
       daily: { last: int(D.last, now), streak: int(D.streak, 9999) }, day: { d: int(Y.d, now), c: counts(Y.c, 99999), got: list(Y.got, (g) => /^[\w:-]{1,24}$/.test(g)).slice(0, 24) },
@@ -11221,7 +11228,7 @@ const TEXT_ARENA = {
 
 const AR_SPEED = 120, AR_UP = 0.82, AR_REACH = 64, AR_TAU = Math.PI * 2, AR_CALL = 25;   // units a second, slower up and down, how near you must be to ask, how long an invitation waits (s)
 /* the computer knights: only here while no real player is (bot: how strong, 1-3) */
-const AR_BOTS = [{ n: 'Rowan', bot: 1, l: 'steel,forest,iron,b1,none' }, { n: 'Edda', bot: 2, l: 'bronze,earth,gold,b2,none' }, { n: 'Baldric', bot: 3, l: 'black,royal,blue,b3,none' }, { n: 'Osric', bot: 2, l: 'steel,midnight,gold,b2,none' }];
+const AR_BOTS = [{ n: 'Rowan', bot: 1, l: 'steel,forest,iron,b1,none' }, { n: 'Edda', bot: 2, l: 'amethyst,earth,gold,b2,none' }, { n: 'Baldric', bot: 3, l: 'black,royal,blue,b3,none' }, { n: 'Osric', bot: 2, l: 'steel,midnight,gold,b2,none' }];
 const AR = { me: null, men: new Map(), bots: [], doves: [], flock: null, room: null, net: 'off', seat: 0, sent: null, cam: { x: 0, y: 0 }, t: 0, near: null, card: null, ask: null, call: null, page: '', chat: false, lines: [],
   duel: false, eye: false, best: null, king: null, bestT: 0, tops: {}, topId: 0, tab: 'k', words: '', bound: false, old: 0, eat: 0 };
 const arMan = (o) => Object.assign({ uid: '', n: '', l: '', k: 0, b: false, eye: false, x: 500, y: 240, dx: 0, dy: 0, f: 1, view: 3, vt: 0, ph: 0, sp: 0, go: false, a: 1, out: false, age: 0, seed: Math.random() * 9, say: null, tag: null }, o);
@@ -11755,20 +11762,18 @@ if (window.KP_TEST) window.KPA = { AR, open: openArena, close: closeArena, enter
 
 /* =====================================================================
    SHOP, CHEST AND INVENTORY — what coins buy, the chest that gives one of
-   100 lots, and everything you own. The pages are in 00-page.html and
+   1000 lots, and everything you own. The pages are in 00-page.html and
    04-shop.html, the things and prices in 10-config.js (SHOP)
    ===================================================================== */
 const TEXT_SHOP = {
   en: {
-    tabChest: 'Chest', invAll: 'All', special: 'Special', dmgLine: 'Damage {n}', chestOpen: 'Open', chestIn: 'What can be inside', chestOdds: 'Special items: 1 in 100. All others: 2 in 100.',
-    chestLine: '{item}: {n} in 100', chestCoins: '{n} coins', chestPoor: 'You need {need} more coins for the chest.', chestSell: 'Sell for {n}', chestKeep: 'To the inventory', chestTake: 'Take the coins',
+    tabChest: 'Chest', invAll: 'All', special: 'Special', dmgLine: 'Damage {n}', chestOpen: 'Open', chestIn: 'What can be inside', chestCoins: '{n} coins', chestAnyCoins: '50, 75, 150 or 250 coins', chestPoor: 'You need {need} more coins for the chest.', chestSell: 'Sell for {n}', chestKeep: 'To the inventory', chestTake: 'Take the coins',
     chestNew: 'New!', chestHave: 'You have it already', chestSold: 'Sold for {n} coins.', chestKept: '{item} is in your inventory.', chestGot: '{n} coins for you!',
     invSell: 'Sell one for {n}', invSold: 'Sold one {item} for {n} coins.', invHint: 'Tap an item to look at it.',
     fx_fire: 'Burns for {n} s', fx_storm: 'Shocks for {n} s', fx_shade: 'Invisible for {n} s', fx_ice: 'Freezes for {n} s', fxUses: '{n} times in a fight'
   },
   tr: {
-    tabChest: 'Sandık', invAll: 'Hepsi', special: 'Özel', dmgLine: 'Hasar {n}', chestOpen: 'Aç', chestIn: 'İçinden çıkabilecekler', chestOdds: 'Özel eşyalar: 100\'de 1. Diğerleri: 100\'de 2.',
-    chestLine: '{item}: 100\'de {n}', chestCoins: '{n} altın', chestPoor: 'Sandık için {need} altın daha lazım.', chestSell: '{n} altına sat', chestKeep: 'Envantere koy', chestTake: 'Altınları al',
+    tabChest: 'Sandık', invAll: 'Hepsi', special: 'Özel', dmgLine: 'Hasar {n}', chestOpen: 'Aç', chestIn: 'İçinden çıkabilecekler', chestCoins: '{n} altın', chestAnyCoins: '50, 75, 150 veya 250 altın', chestPoor: 'Sandık için {need} altın daha lazım.', chestSell: '{n} altına sat', chestKeep: 'Envantere koy', chestTake: 'Altınları al',
     chestNew: 'Yeni!', chestHave: 'Bu sende zaten var', chestSold: '{n} altına satıldı.', chestKept: '{item} artık envanterinde.', chestGot: '{n} altın senin!',
     invSell: 'Birini {n} altına sat', invSold: 'Bir {item} {n} altına satıldı.', invHint: 'Bakmak için bir eşyaya dokun.',
     fx_fire: '{n} sn yakar', fx_storm: '{n} sn çarpar', fx_shade: '{n} sn görünmezlik', fx_ice: '{n} sn dondurur', fxUses: 'bir dövüşte {n} kez'
@@ -11811,15 +11816,16 @@ function buildShop(note, goKind) {
   if (kind === 'chest') { box.innerHTML = chestPage(); return; }
   if (kind === 'potion') {
     const P = SHOP.potion, n = save.potions || 0, full = n >= P.max;
-    box.innerHTML = '<div class="it-grid">' + itemCard('potion', '<img class="k-potion" src="' + iconFlask().toDataURL() + '" alt="">', lang('potionName'), [lang('potionSub', { n, max: P.max })], full ? lang('bagFull') : coinOf(P.price), full ? 'done' : 'buy', ' style="--c:#c0504a;--g:#c0504a3a"') + '</div>'; return;
+    box.innerHTML = '<div class="it-grid" style="--n:1">' + itemCard('potion', '<img class="k-potion" src="' + iconFlask().toDataURL() + '" alt="">', lang('potionName'), [lang('potionSub', { n, max: P.max })], full ? lang('bagFull') : coinOf(P.price), full ? 'done' : 'buy', ' style="--c:#c0504a;--g:#c0504a3a"') + '</div>'; return;
   }
   const card = (it) => { const own = owns(kind, it); return itemCard(kind + ':' + it.id, thumbImg(kind, it.id), langName(it.name), itemLines(kind, it), own ? lang('owned') : coinOf(it.price), own ? 'done' : 'buy', tint(kind, it), it.sp ? lang('special') : ''); };
-  const sp = SHOP[kind].filter((it) => it.sp), rest = SHOP[kind].filter((it) => !it.sp);
-  box.innerHTML = (sp.length ? '<div class="it-grid">' + sp.map(card).join('') + '</div>' : '') + '<div class="it-grid">' + rest.slice().reverse().map(card).join('') + '</div>';
+  /* full rows only: four in a row or five, with or without the thing that everybody has from the start */
+  const all = SHOP[kind].filter((it) => it.sp).concat(SHOP[kind].filter((it) => !it.sp).reverse()), paid = all.filter((it) => it.price), [n, L] = [[4, all], [4, paid], [5, all], [5, paid]].find(([c, l]) => l.length % c === 0) || [4, all];
+  box.innerHTML = '<div class="it-grid" style="--n:' + n + '">' + L.map(card).join('') + '</div>';
 }
 function shopAct(act) {   // buy only; equipping happens in the inventory
   if (act === 'chest') return chestPay();
-  if (act.startsWith('odds:')) return setNote($('shop-note'), chestOdds(act.slice(5)));
+  if (act.startsWith('about:')) return setNote($('shop-note'), chestAbout(act.slice(6)));
   if (act === 'potion') {
     const P = SHOP.potion, n = save.potions || 0;
     if (n >= P.max) return buildShop(lang('bagNote', { max: P.max }));
@@ -11837,13 +11843,13 @@ function openShop(tab) {
   $('chest-ov').hidden = true; buildShop(''); showScreen('scr-shop'); $('shop-items').scrollTop = 0; if (lot) chestShow(lot);   // a prize still waits for your answer
 }
 
-/* ---------- the chest: 100 lots, each as likely as the other ---------- */
+/* ---------- the chest: 1000 lots, each as likely as the other ---------- */
 const LOTS = (() => {
-  const L = []; for (const kind of KINDS) for (const it of SHOP[kind]) if (it.price) for (let i = 0; i < (it.sp ? 1 : 2); i++) L.push({ kind, id: it.id });
+  const L = []; for (const kind of KINDS) for (const it of SHOP[kind]) if (it.price) for (let i = 0; i < (it.sp ? SHOP.chest.sp : SHOP.chest.other); i++) L.push({ kind, id: it.id });
   for (const [coins, n] of SHOP.chest.coins) for (let i = 0; i < n; i++) L.push({ coins }); return L;
 })();
 const CH = { busy: false };
-function anyLot() { let n; try { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967200); n = a[0]; } catch (e) { n = Math.floor(Math.random() * 4294967200); } return LOTS[n % LOTS.length]; }
+function anyLot() { const N = LOTS.length, top = 4294967296 - (4294967296 % N); let n; try { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= top); n = a[0]; } catch (e) { n = Math.floor(Math.random() * top); } return LOTS[n % N]; }
 const lotKey = (l) => (l.coins ? 'coins:' + l.coins : l.kind + ':' + l.id);
 /* what was drawn stays in save.prize until you have chosen: closing the page loses nothing and cannot draw again */
 function prizeLot() { const k = save.prize || ''; if (!k) return null; const l = LOTS.find((q) => lotKey(q) === k); if (!l) { save.prize = ''; persist(); } return l || null; }
@@ -11851,11 +11857,12 @@ const lotRare = (l) => (l.coins ? (l.coins >= 250 ? 2 : l.coins >= 150 ? 1 : 0) 
 const lotPic = (l) => (l.coins ? '<img class="k-coins" src="' + coinPile(l.coins) + '" alt="">' : thumbImg(l.kind, l.id));
 const lotName = (l) => (l.coins ? lang('chestCoins', { n: l.coins }) : fullName(l.kind, lookItem(l.kind, l.id)));
 const lotTint = (l) => (l.coins ? ' style="--c:' + RARE[lotRare(l)] + ';--g:#e0b44c3a"' : tint(l.kind, lookItem(l.kind, l.id)));
-function chestOdds(key) { const n = LOTS.filter((l) => lotKey(l) === key).length, l = LOTS.find((q) => lotKey(q) === key); return l ? lang('chestLine', { item: lotName(l), n }) : ''; }
+const lotSp = (l) => (!l.coins && lookItem(l.kind, l.id).sp ? ' sp' : '');   // special things have a small circle in the chest
+function chestAbout(key) { if (key === 'coins') return lang('chestAnyCoins'); const l = LOTS.find((q) => lotKey(q) === key); return !l ? '' : [lotName(l)].concat(l.coins ? [] : itemLines(l.kind, lookItem(l.kind, l.id))).join('  \u00b7  '); }
 function chestPage() {
-  const seen = new Set(), L = LOTS.filter((l) => !seen.has(lotKey(l)) && seen.add(lotKey(l))).sort((a, b) => lotRare(b) - lotRare(a) || !!a.coins - !!b.coins);
-  return '<div class="ch"><div class="ch-l"><span class="ch-pic"><img src="' + chestArt(false) + '" alt=""></span><button type="button" class="btn brass ch-open" data-act="chest">' + lang('chestOpen') + ' ' + coinOf(SHOP.chest.price) + '</button><small>' + lang('chestOdds') + '</small></div>' +
-    '<div class="ch-r"><h3>' + lang('chestIn') + '</h3><div class="ch-scr"><div class="ch-grid">' + L.map((l) => '<button type="button" class="slot" data-act="odds:' + lotKey(l) + '"' + lotTint(l) + ' aria-label="' + lotName(l) + '"><span class="ip">' + lotPic(l) + '</span></button>').join('') + '</div></div></div></div>';
+  const seen = new Set(), L = LOTS.filter((l) => !l.coins && !seen.has(lotKey(l)) && seen.add(lotKey(l))).sort((a, b) => lotRare(b) - lotRare(a)).concat({ coins: 250 });   // 36 pictures: four full rows; one stands for all coins
+  return '<div class="ch"><div class="ch-l"><span class="ch-pic"><img src="' + chestArt(false) + '" alt=""></span><button type="button" class="btn brass ch-open" data-act="chest">' + lang('chestOpen') + ' ' + coinOf(SHOP.chest.price) + '</button></div>' +
+    '<div class="ch-r"><h3>' + lang('chestIn') + '</h3><div class="ch-scr"><div class="ch-grid">' + L.map((l) => '<button type="button" class="slot' + lotSp(l) + '" data-act="about:' + (l.coins ? 'coins' : lotKey(l)) + '"' + lotTint(l) + ' aria-label="' + (l.coins ? lang('chestAnyCoins') : lotName(l)) + '"><span class="ip">' + lotPic(l) + '</span></button>').join('') + '</div></div></div></div>';
 }
 function chestPay() {
   if (CH.busy) return; const p = prizeLot(); if (p) return chestShow(p);
@@ -11864,7 +11871,7 @@ function chestPay() {
 }
 function chestSpin(lot) {   // the strip runs past the mark, gets slower and stops on what was drawn
   const strip = $('ch-strip'), W = 46, cards = Array.from({ length: 52 }, (_, i) => (i === W ? lot : anyLot())); CH.busy = true;
-  strip.innerHTML = cards.map((l) => '<span class="slot"' + lotTint(l) + '><span class="ip">' + lotPic(l) + '</span></span>').join(''); strip.style.transform = 'none';
+  strip.innerHTML = cards.map((l) => '<span class="slot' + lotSp(l) + '"' + lotTint(l) + '><span class="ip">' + lotPic(l) + '</span></span>').join(''); strip.style.transform = 'none';
   $('ch-res').hidden = true; $('ch-run').hidden = false; $('chest-ov').hidden = false; sfx('chestopen');
   const cw = strip.children[1].offsetLeft - strip.children[0].offsetLeft, view = $('ch-run').clientWidth, end = strip.children[W].offsetLeft + strip.children[W].offsetWidth / 2 + (Math.random() - 0.5) * strip.children[W].offsetWidth * 0.8 - view / 2;
   const ms = media('(prefers-reduced-motion: reduce)') ? 1200 : 6400, t0 = performance.now(); let last = -1, tick = 0;
@@ -12407,12 +12414,12 @@ const NAMES_TR = {
   'Grumbold the Ogre': 'Dev Grumbold', 'The Dark Knight': 'Kara Şövalye', 'The Iron Golem': 'Demir Golem', 'The Ice Troll': 'Buz Trolü', 'The Giant Ice Spider': 'Dev Buz Örümceği',
   'The Necromancer': 'Ölü Çağıran', 'The Swamp Witch': 'Bataklık Cadısı', 'The Minotaur': 'Minotor', 'Ember the Dragon': 'Ejderha Köz', 'The Shadow King': 'Gölge Kral',
   'Boss': 'Büyük Düşman', 'Sir Knight': 'Şövalye',
-  'Steel': 'Çelik', 'Bronze': 'Bronz', 'Blackened': 'Kararmış', 'Amethyst': 'Ametist', 'Gilded': 'Yaldızlı',
+  'Steel': 'Çelik', 'Blackened': 'Kararmış', 'Amethyst': 'Ametist', 'Gilded': 'Yaldızlı',
   'Crimson': 'Kızıl', 'Earth Brown': 'Toprak Kahve', 'Royal Purple': 'Kraliyet Moru', 'Rose Lilac': 'Gül Leylak', 'Forest Green': 'Orman Yeşili', 'Midnight Black': 'Gece Siyahı', 'Snow White': 'Kar Beyazı',
   'Just Kitty': 'Sade Kitty', 'Bell Collar': 'Zilli Tasma', 'Ribbon Bow': 'Kurdele', 'Knitted Scarf': 'Örgü Atkı', 'Tiny Crown': 'Minik Taç',
   'Bow 1': 'Yay 1', 'Bow 2': 'Yay 2', 'Bow 3': 'Yay 3', 'Bow 4': 'Yay 4',
   'Iron': 'Demir Kılıç', 'Gold': 'Altın Kılıç', 'Glowing Blue': 'Parlayan Mavi', 'Diamond': 'Elmas Kılıç',
-  'Fire': 'Ateş', 'Storm': 'Fırtına', 'Shadow': 'Gölge', 'Frozen': 'Buz', 'Fire Bow': 'Ateş Yayı', 'Frozen Bow': 'Buz Yayı', 'Dragon': 'Ejderha', 'White and Gold': 'Beyaz ve Altın',
+  'Fire': 'Ateş', 'Storm': 'Fırtına', 'Shadow': 'Gölge', 'Frozen': 'Buz', 'Fire Bow': 'Ateş Yayı', 'Frozen Bow': 'Buz Yayı', 'Dragon': 'Ejderha',
   'Flame': 'Alev', 'Night Sky': 'Gece Göğü', 'Golden': 'Altın', 'Knight Helmet': 'Şövalye Miğferi', 'Tiny Cape': 'Minik Pelerin', 'Little Wings': 'Küçük Kanatlar',
   'Sets foes on fire': 'Düşmanı yakar', 'Shocks foes': 'Düşmanı çarpar', 'Makes you invisible': 'Seni görünmez yapar', 'Freezes foes': 'Düşmanı dondurur', 'Lightning': 'Yıldırım', 'Invisible': 'Görünmez', 'Ice': 'Buz',
   'Sturdy and true': 'Sağlam ve güvenilir', 'Stronger': 'Daha güçlü', 'Even stronger': 'Çok daha güçlü', 'The best blade': 'En iyi kılıç',
