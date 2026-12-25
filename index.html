@@ -9316,7 +9316,7 @@ const Net = (() => {
       owned, trophies: list(o.trophies, (t) => TROPHIES.some((q) => q.id === t)), endless: { wave: int(E.wave, 9999), coins: int(E.coins, 9999999) }, tally: counts(o.tally, 9999999),
       career: { kills: int(C.kills, 999999), wins: int(C.wins, 999999), streak: int(C.streak, 999999), best: int(C.best, 999999), week: int(C.week, weekId() + 1), weekKills: int(C.weekKills, 99999), combo: int(C.combo, 9999) },
       daily: { last: int(D.last, now), streak: int(D.streak, 9999) }, day: { d: int(Y.d, now), c: counts(Y.c, 99999), got: list(Y.got, (g) => /^[\w:-]{1,24}$/.test(g)).slice(0, 24) },
-      look, nick: typeof o.nick === 'string' && o.nick ? cleanName(o.nick) : '', tutorial: o.tutorial === true, introSeen: o.introSeen === true, bowTip: o.bowTip === true, moveTip: o.moveTip === true };
+      look, gifts: list(o.gifts, (g) => /^\w{1,12}$/.test(g)), nick: typeof o.nick === 'string' && o.nick ? cleanName(o.nick) : '', tutorial: o.tutorial === true, introSeen: o.introSeen === true, bowTip: o.bowTip === true, moveTip: o.moveTip === true };
   }
   function put(p) { Object.assign(save, JSON.parse(JSON.stringify(p))); applyLooks(); }                 // into the running game
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);                                        // both from read(), so in the same order
@@ -9332,7 +9332,7 @@ const Net = (() => {
     /* days in a row: two runs that touch become one */
     const run = (() => { const a = dc.last >= dl.last ? dc : dl, o = a === dc ? dl : dc, from = a.last - a.streak + 1; return o.streak && a.streak && o.last >= from - 1 ? Math.max(a.streak, last - (o.last - o.streak + 1) + 1) : a.streak; })();
     return read({ unlocked: Math.max(c.unlocked, l.unlocked), stars: top(c.stars, l.stars), bestCombo: top(c.bestCombo, l.bestCombo), coins: b ? Math.max(0, c.coins + l.coins - b.coins + twice) : Math.max(c.coins, l.coins),
-      earned: add(c.earned, l.earned, O.earned), potions: add(c.potions, l.potions, O.potions), owned: all(c.owned, l.owned), trophies: all(c.trophies, l.trophies),
+      earned: add(c.earned, l.earned, O.earned), potions: add(c.potions, l.potions, O.potions), owned: all(c.owned, l.owned), trophies: all(c.trophies, l.trophies), gifts: all(c.gifts, l.gifts),
       endless: { wave: Math.max(c.endless.wave, l.endless.wave), coins: Math.max(c.endless.coins, l.endless.coins) }, tally: sum(c.tally, l.tally, O.tally),
       career: { kills: add(C.kills, L.kills, P.kills), wins: add(C.wins, L.wins, P.wins), streak: b ? side(C.streak, L.streak, P.streak, 0, L.streak - C.streak) : Math.max(C.streak, L.streak), best: Math.max(C.best, L.best), combo: Math.max(C.combo, L.combo),
         week: Math.max(C.week, L.week), weekKills: C.week !== L.week ? newer(C.week, L.week).career.weekKills : add(C.weekKills, L.weekKills, P.week === C.week ? P.weekKills : 0) },
@@ -9355,12 +9355,17 @@ const Net = (() => {
     const l = packLook(save.look); if (l !== seen.l) { seen.l = l; rec.tl = now(); } if (save.nick !== seen.n) { seen.n = save.nick; rec.tn = now(); }
     keep(); if (N.email) later();                                 // (the save and what is known about it are always written together)
   };
+  /* presents from the owner of the game: [name of the present, account ('*': every account), coins]. Each account gets each one once */
+  const GIFTS = [['g1', 'n5tZs2OOg8Xfjuxa0fFOv7N3TZ92', 1000]];
+  function gift(st) {
+    for (const [id, who, n] of GIFTS) if (N.email && (who === '*' || who === N.uid) && !(save.gifts || []).includes(id)) { save.gifts = (save.gifts || []).concat(id); save.coins += n; st.changed = true; persist(); tell(N.onGift, n); }   // (not 'earned': a present is no money for the leaderboard)
+  }
   /* brings the account and this device to the same state. Only an account has a save in the cloud, a guest's stays on the device */
   N.sync = () => {
     if (syncing) return syncing;
     if (!CAN || !N.email) return Promise.resolve({ ok: false, changed: false });
     clearTimeout(syncT); syncT = 0; const st = { changed: false };
-    syncing = syncAll(st).then(() => { fails = 0; return true; }, (e) => { if (N.email && !/user/.test(e.message)) later(Math.min(300000, 15000 * 2 ** fails++)); return false; })
+    syncing = syncAll(st).then(() => { fails = 0; gift(st); return true; }, (e) => { if (N.email && !/user/.test(e.message)) later(Math.min(300000, 15000 * 2 ** fails++)); return false; })
       .then((ok) => { syncing = null; if (ok && news()) later(); if (st.changed) tell(N.onSaved); return { ok, changed: st.changed }; });      // (he went on playing meanwhile)
     return syncing;
   };
@@ -10737,7 +10742,7 @@ const TEXT = {
     endless: 'Endless', daily: 'Daily', versus: '1v1', arena: 'Arena', account: 'Account', arenaLocked: 'The arena opens when you beat land 3.',
     accNote: 'Same knight on your phone and PC? Make an account', nickAsk: 'Your nickname', nickHint: 'Up to 14 letters. You can change it later.', ok: 'OK', change: 'Change',
     accGuest: 'With an account your coins, gear and lands are the same on your phone and PC.', email: 'E-mail', pass: 'Password', passHint: '6 letters or more',
-    signUp: 'New account', logIn: 'Log in', logOut: 'Log out', accIn: 'Your account', accSaved: 'Your knight is saved here. Log in with the same e-mail on your other device.', accWait: 'One moment...', accHello: 'Done! Your knight is saved to your account.', accBye: 'Logged out.', forgot: 'Forgot password?', forgotFirst: 'Write your e-mail above first.', forgotSent: 'If this e-mail has an account, a link is on its way. It comes from {m}. Look in the spam folder too.',
+    signUp: 'New account', logIn: 'Log in', logOut: 'Log out', accIn: 'Your account', accSaved: 'Your knight is saved here. Log in with the same e-mail on your other device.', accWait: 'One moment...', accHello: 'Done! Your knight is saved to your account.', accBye: 'Logged out.', gift: 'A present for you: {n} coins!', forgot: 'Forgot password?', forgotFirst: 'Write your e-mail above first.', forgotSent: 'If this e-mail has an account, a link is on its way. It comes from {m}. Look in the spam folder too.',
     errEmail: 'This e-mail does not look right.', errTaken: 'This e-mail already has an account. Press Log in.', errWeak: 'The password needs 6 letters or more.', errWrong: 'Wrong e-mail or password.', errMany: 'Too many tries. Wait a little.', errNet: 'No connection right now. Try again later.',
     chooseQuest: 'Choose your quest', begin: 'Begin', mapLabel: 'Map of the lands.', locked: 'locked', stars: '{n} stars',
     tabPotion: 'Potions', tabSword: 'Swords', tabBow: 'Bows', tabArmor: 'Armor', tabCape: 'Capes', tabKitty: 'Kitty',
@@ -10765,7 +10770,7 @@ const TEXT = {
     endless: 'Sonsuz', daily: 'Günlük', versus: '1v1', arena: 'Arena', account: 'Hesap', arenaLocked: 'Arena, 3. diyarı geçince açılır.',
     accNote: 'Telefonda ve bilgisayarda aynı şövalye mi? Hesap aç', nickAsk: 'Takma adın', nickHint: 'En fazla 14 harf. Sonra değiştirebilirsin.', ok: 'Tamam', change: 'Değiştir',
     accGuest: 'Hesap açarsan altınların, eşyaların ve diyarların telefonda ve bilgisayarda aynı olur.', email: 'E-posta', pass: 'Şifre', passHint: 'En az 6 harf',
-    signUp: 'Yeni hesap', logIn: 'Giriş yap', logOut: 'Çıkış yap', accIn: 'Hesabın', accSaved: 'Şövalyen burada kayıtlı. Diğer cihazında aynı e-postayla giriş yap.', accWait: 'Bir saniye...', accHello: 'Tamam! Şövalyen hesabına kaydedildi.', accBye: 'Çıkış yapıldı.', forgot: 'Şifreni mi unuttun?', forgotFirst: 'Önce yukarıya e-postanı yaz.', forgotSent: 'Bu e-postanın hesabı varsa bir bağlantı yola çıktı. {m} adresinden gelir. Spam klasörüne de bak.',
+    signUp: 'Yeni hesap', logIn: 'Giriş yap', logOut: 'Çıkış yap', accIn: 'Hesabın', accSaved: 'Şövalyen burada kayıtlı. Diğer cihazında aynı e-postayla giriş yap.', accWait: 'Bir saniye...', accHello: 'Tamam! Şövalyen hesabına kaydedildi.', accBye: 'Çıkış yapıldı.', gift: 'Sana bir hediye: {n} altın!', forgot: 'Şifreni mi unuttun?', forgotFirst: 'Önce yukarıya e-postanı yaz.', forgotSent: 'Bu e-postanın hesabı varsa bir bağlantı yola çıktı. {m} adresinden gelir. Spam klasörüne de bak.',
     errEmail: 'Bu e-posta doğru görünmüyor.', errTaken: 'Bu e-postanın zaten hesabı var. Giriş yap\'a bas.', errWeak: 'Şifre en az 6 harf olmalı.', errWrong: 'E-posta ya da şifre yanlış.', errMany: 'Çok fazla denedin. Biraz bekle.', errNet: 'Şu an bağlantı yok. Sonra tekrar dene.',
     chooseQuest: 'Görevini seç', begin: 'Başla', mapLabel: 'Diyarların haritası.', locked: 'kilitli', stars: '{n} yıldız',
     tabPotion: 'İksirler', tabSword: 'Kılıçlar', tabBow: 'Yaylar', tabArmor: 'Zırhlar', tabCape: 'Pelerinler', tabKitty: 'Kitty',
@@ -11467,6 +11472,7 @@ function boot() {
   $('scr-nick').addEventListener('pointerdown', (e) => { if (e.target === e.currentTarget) closeNick(); });
   $('acc-change').addEventListener('click', () => { sfx('ui'); askNick(); });
   $('acc-form').addEventListener('submit', (e) => { e.preventDefault(); accGo(false); }); $('acc-signup').addEventListener('click', () => accGo(true)); $('acc-forgot').addEventListener('click', accForgot); $('acc-logout').addEventListener('click', accOut);
+  if (online()) Net.onGift = (n) => { sfx('love', 2); menuNote(lang('gift', { n })); };
   if (online()) Net.onSaved = () => { applyLooks(); refreshCoins(); refreshMenu(); if (state === 'shop') buildShop(); else if (state === 'armory') buildArmory(); else if (state === 'trophies') buildTrophies(); else if (state === 'account') buildAccount(); };
   $('mode-go').addEventListener('click', modeGo); bindKeys();
   $('m-armory').addEventListener('click', () => openArmory());
