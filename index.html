@@ -10606,6 +10606,7 @@ const Net = (() => {
   function counts(o, hi) { const r = {}; if (o && typeof o === 'object') for (const k of Object.keys(o).filter((q) => /^[a-zA-Z]\w{0,15}$/.test(q)).sort().slice(0, 40)) r[k] = int(o[k], hi); return r; }
   function list(a, ok) { return [...new Set(Array.isArray(a) ? a : [])].filter((v) => typeof v === 'string' && ok(v)); }
   /* a clean copy of the progress in o, whatever o is: from the account, from the storage or the game's own save. A new field of the save belongs here and in merge() */
+  const GIVEN = ['g1'];   // presents that are over: every save counts them as received, so no older page that is still open somewhere can give them out again
   function read(o) {
     o = o && typeof o === 'object' ? o : {};
     const land = (a, hi) => LEVELS.map((L, i) => int(Array.isArray(a) ? a[i] : 0, hi)), C = o.career || {}, D = o.daily || {}, Y = o.day || {}, E = o.endless || {}, now = dayId() + 1, look = {};
@@ -10617,7 +10618,7 @@ const Net = (() => {
       owned, extra, trophies: list(o.trophies, (t) => TROPHIES.some((q) => q.id === t)), endless: { wave: int(E.wave, 9999), coins: int(E.coins, 9999999) }, tally: counts(o.tally, 9999999),
       career: { kills: int(C.kills, 999999), wins: int(C.wins, 999999), streak: int(C.streak, 999999), best: int(C.best, 999999), week: int(C.week, weekId() + 1), weekKills: int(C.weekKills, 99999), combo: int(C.combo, 9999) },
       daily: { last: int(D.last, now), streak: int(D.streak, 9999) }, day: { d: int(Y.d, now), c: counts(Y.c, 99999), got: list(Y.got, (g) => /^[\w:-]{1,24}$/.test(g)).slice(0, 24) },
-      look, gifts: list(o.gifts, (g) => /^\w{1,12}$/.test(g)), nick: typeof o.nick === 'string' && o.nick ? cleanName(o.nick) : '', tutorial: o.tutorial === true, introSeen: o.introSeen === true, bowTip: o.bowTip === true, moveTip: o.moveTip === true, fxTip: o.fxTip === true };
+      look, gifts: list(GIVEN.concat(o.gifts || []), (g) => /^\w{1,12}$/.test(g)), nick: typeof o.nick === 'string' && o.nick ? cleanName(o.nick) : '', tutorial: o.tutorial === true, introSeen: o.introSeen === true, bowTip: o.bowTip === true, moveTip: o.moveTip === true, fxTip: o.fxTip === true };
   }
   function put(p) { Object.assign(save, JSON.parse(JSON.stringify(p))); applyLooks(); }                 // into the running game
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);                                        // both from read(), so in the same order
@@ -10657,7 +10658,7 @@ const Net = (() => {
     keep(); if (N.email) later();                                 // (the save and what is known about it are always written together)
   };
   /* presents from the owner of the game: [name of the present, account ('*': every account), coins]. Each account gets each one once */
-  const GIFTS = [['g1', 'n5tZs2OOg8Xfjuxa0fFOv7N3TZ92', 1000]];
+  const GIFTS = [];   // (g1, 26 December: given; see GIVEN)
   function gift(st) {
     for (const [id, who, n] of GIFTS) if (N.email && (who === '*' || who === N.uid) && !(save.gifts || []).includes(id)) { save.gifts = (save.gifts || []).concat(id); save.coins += n; st.changed = true; persist(); tell(N.onGift, n); }   // (not 'earned': a present is no money for the leaderboard)
   }
