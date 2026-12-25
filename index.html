@@ -420,7 +420,7 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
   </div>
   <div id="chest-ov" class="ch-ov" role="dialog" aria-modal="true" data-ta="tabChest" aria-label="Chest" hidden>
     <div id="ch-run" class="ch-run"><i class="ch-line"></i><div id="ch-strip" class="ch-strip"></div></div>
-    <div id="ch-res" class="ch-res" hidden><span id="ch-item" class="ip"></span><b id="ch-name"></b><small id="ch-sub"></small><div id="ch-acts" class="row"></div></div>
+    <div id="ch-res" class="ch-res" hidden><em id="ch-leg" class="ch-leg" hidden></em><span id="ch-item" class="ip"></span><b id="ch-name"></b><small id="ch-sub"></small><div id="ch-acts" class="row"></div></div>
   </div>
 </section>
 
@@ -723,7 +723,7 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .slot .n { right: 3px; top: 2px; padding: 0 .4em; color: #2a1d10; background: #e0b44c; border-radius: 3px; } .slot .eq { left: 0; right: 0; bottom: 3px; color: #dff0b8; background: rgba(56, 74, 34, .88); }
 .slot.on { border-color: #8fae5a; } .slot.sel { border-color: #ffe08a; box-shadow: inset 0 -3px 0 var(--c), 0 0 0 2px #ffe08a; } .slot.more { border-style: dashed; } .slot.more .eq { color: #f6e6c0; background: none; }
 .slot:focus-visible { outline: 3px solid #e9d7a9; outline-offset: 1px; }
-/* the chest; a small golden circle marks the special things in it */
+/* the chest; a small golden circle marks the legendary things in it */
 .slot.sp::after { content: ""; position: absolute; right: 4px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 36% 34%, #fff4c0, #f0b840 58%, #a8741c); box-shadow: 0 0 0 1.5px #2a1d10, 0 0 6px #f0b840; }
 .ch-strip .slot.sp::after { right: 7px; top: 7px; width: 13px; height: 13px; }
 .ch { display: flex; gap: clamp(10px, 2.4vw, 24px); height: 100%; min-height: 0; } .ch-l { flex: none; width: clamp(186px, 30vw, 300px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 2vh, 12px); text-align: center; }
@@ -742,6 +742,10 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .ch-res.r1::before { opacity: .12; } .ch-res.r2::before { opacity: .22; } .ch-res.r3::before { opacity: .42; }
 .ch-res > * { position: relative; } .ch-res .ip { width: clamp(150px, 46vh, 300px); height: clamp(132px, 42vh, 260px); } .ch-res .ip img { height: 88%; } .ch-res .k-armor, .ch-res .k-cape { height: 100% !important; }
 .ch-res b { font-family: var(--f-title); font-weight: 400; font-size: clamp(28px, 10vh, 50px); line-height: 1; color: #ffeec0; text-shadow: 0 2px 0 #1a120c, 0 0 18px var(--c); } .ch-res small { font-size: clamp(13px, 4vh, 18px); font-weight: 700; color: #cdbb92; } .ch-res small.new { color: #ffe08a; }
+.ch-res s, .arm-info s { opacity: .62; text-decoration-thickness: 2px; font-weight: 600; }
+.ch-leg { font-family: var(--f-title); font-style: normal; font-size: clamp(30px, 12vh, 64px); line-height: .95; color: #ffd860; text-shadow: 0 2px 0 #4a2a08, 0 0 14px #f0a020, 0 0 34px rgba(240, 160, 32, .8); animation: chleg 1.5s ease-in-out infinite; }
+.ch-res.r3 .ip { height: clamp(104px, 33vh, 230px); }
+@keyframes chleg { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 @keyframes chpop { from { transform: scale(.6); opacity: 0; } } @keyframes chspin { to { transform: rotate(360deg); } }
 /* the inventory */
 .dark .armory { align-items: stretch; width: min(1040px, 100%); gap: clamp(10px, 2vw, 22px); } .dark .arm-side { width: clamp(196px, 31vw, 300px); justify-content: flex-start; gap: 6px; }
@@ -754,7 +758,7 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .inv { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 7px; padding: 3px 2px 6px 3px; }
 @media (min-width: 1000px) and (min-height: 600px) { .it-grid { gap: 14px; max-width: calc(var(--n, 4) * 226px); } .it { font-size: 19px; padding: 14px 10px 14px; } .it .ip { height: 176px; } .it .k-sword, .it .k-bow, .it .k-kitty { height: 156px; } .it .k-armor, .it .k-cape { height: 168px; } .it .k-potion { height: 112px; } .it .ibtn { font-size: 18px; }
   .inv { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; } .ch-grid { gap: 9px; } .ch-run { height: 216px; } .ch-strip .slot { width: 186px; height: 186px; } }
-@media (prefers-reduced-motion: reduce) { .ch-pic img, .ch-res, .ch-res::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ch-pic img, .ch-res, .ch-res::before, .ch-leg { animation: none; } }
 </style>
 <script>
 (function () { "use strict";
@@ -847,9 +851,9 @@ const MESSAGES_TR = {
    armor str: strength, the part of every hit it takes away (0.1 = 10% less damage)                       */
 const SHOP = {
   potion: { price: 30, heal: 40, max: 3 },
-  /* the chest: one of 1000 equal lots: every special thing (sp) has 3 of them, every other thing 23, the coins the rest ([how many coins, how many lots]).
-     The player is not told these numbers. sell: what you get back for a thing (part of its price) */
-  chest: { price: 125, sell: 0.5, sp: 3, other: 23, coins: [[50, 220], [75, 115], [150, 42], [250, 18]] },
+  /* the chest: one of 1000 equal lots. The better a thing is, the fewer it has: lots = for each thing under 80 coins, from 80, from 200, legendary (sp).
+     The rest are coins: [how many coins, how many lots]. The player is not told these numbers. sell: what you get back for a thing (part of its price) */
+  chest: { price: 125, sell: 0.5, lots: [40, 24, 12, 3], coins: [[50, 236], [75, 122], [150, 43], [250, 19]] },
   armor: [
     { id: 'steel', name: 'Steel', price: 0, str: 0, steel: ['#d0d3cf', '#a3aaa9', '#737b7c', '#4b5254'], leg: ['#8e9596', '#6b7273', '#525859'] },
     { id: 'black', name: 'Blackened', price: 125, str: 0.15, steel: ['#86848a', '#5a585e', '#3e3c42', '#28272c'], leg: ['#55535a', '#424046', '#302f34'] },
@@ -869,9 +873,9 @@ const SHOP = {
     { id: 'forest', name: 'Forest Green', price: 65, c: ['#40593a', '#2f4229', '#58744d'] },
     { id: 'midnight', name: 'Midnight Black', price: 80, c: ['#2b2832', '#1c1a21', '#3f3b49'] },
     { id: 'snow', name: 'Snow White', price: 80, c: ['#e3dfd5', '#bcb6a9', '#f5f2eb'] },
-    { id: 'flame', name: 'Flame', price: 250, c: ['#f0702c', '#b83418', '#ffd060'] },
-    { id: 'night', name: 'Night Sky', price: 250, c: ['#26346e', '#121a40', '#8fb0ff'] },
-    { id: 'gold', name: 'Golden', price: 250, c: ['#e6b84e', '#a07828', '#fff0b0'] }
+    { id: 'flame', name: 'Flame', price: 250, sp: true, c: ['#f0702c', '#b83418', '#ffd060'] },
+    { id: 'night', name: 'Night Sky', price: 250, sp: true, c: ['#26346e', '#121a40', '#8fb0ff'] },
+    { id: 'gold', name: 'Golden', price: 250, sp: true, c: ['#e6b84e', '#a07828', '#fff0b0'] }
   ],
   kitty: [
     { id: 'none', name: 'Just Kitty', price: 0 },
@@ -879,9 +883,9 @@ const SHOP = {
     { id: 'ribbon', name: 'Ribbon Bow', price: 50 },
     { id: 'scarf', name: 'Knitted Scarf', price: 60 },
     { id: 'crown', name: 'Tiny Crown', price: 100 },
-    { id: 'helmet', name: 'Knight Helmet', price: 200 },
-    { id: 'cape', name: 'Tiny Cape', price: 200 },
-    { id: 'wings', name: 'Little Wings', price: 300 }
+    { id: 'helmet', name: 'Knight Helmet', price: 200, sp: true },
+    { id: 'cape', name: 'Tiny Cape', price: 200, sp: true },
+    { id: 'wings', name: 'Little Wings', price: 300, sp: true }
   ]
 };
 
@@ -10319,7 +10323,7 @@ function duelDone(r) {
 }
 
 /* ---------- the seats in the stone arena (37-stands.js): whoever watches is seen there, by both fighters and by all who watch ----------
-   (Only fights in the arena can be watched: in a 1v1 by room code the seats stay empty.)
+   (Only fights in the arena can be watched: in a 1v1 by room code only the computer knights sit there.)
    Every fighter seats the people who watch him: the left one on the even seats, the right one on the odd ones, so nobody has to agree on anything. Whoever sits
    keeps his seat, a free one is given away again when he has left. The list goes over the line and to those who watch only when it has changed:
    [[seat, name, look], ...]. K.sits (K: the duel, or what I watch) is what this screen shows: [{ n, l, at: since when, out: when he left, or 0 }] by seat */
@@ -10346,11 +10350,21 @@ function dlSit(K, list) {   // K.up: the place is to be seen; whoever was there 
   const now = []; for (const [i, n, l] of list) now[i] = { n, l };
   for (let i = 0; i < DL_SEATS * 2; i++) { const a = K.sits[i], b = now[i]; if (a && b && !a.out && a.n === b.n && a.l === b.l) continue; if (b) K.sits[i] = { n: b.n, l: b.l, seat: i, at: K.up && !Trans.blocking ? T : T - 99, out: 0 }; else if (a && !a.out) a.out = T; }
 }
+/* three or four computer knights always sit in the rows behind, so that the place is never empty (the owner's wish). They are only a picture: the eye counts
+   people and nobody else. For everybody who comes to watch one of them gets up and goes; when he has left, one comes back. Who they are follows from the two
+   names, so all screens show the same ones without a word about it */
+const DL_CROWD = ['steel,crimson,iron', 'amethyst,lilac,gold', 'black,midnight,iron', 'gilded,royal,gold', 'steel,forest,blue', 'steel,snow,iron', 'black,earth,gold', 'amethyst,snow,blue'], DL_CROWD_AT = [9, 10, 13, 14, 15, 16, 17, 18];
+function dlCrowd(a, b) {
+  const r = rng([...(dlName(a) + '|' + dlName(b))].reduce((h, q) => (h * 31 + q.codePointAt(0)) % 999983, dayId())), one = (L) => L.splice(Math.floor(r() * L.length), 1)[0], looks = DL_CROWD.slice(), at = DL_CROWD_AT.slice(); r(); r();
+  return Array.from({ length: r() < 0.5 ? 3 : 4 }, (_, i) => ({ n: 'c' + i, l: one(looks) + ',b1,none', seat: one(at), at: T - 99, out: 0 }));
+}
+function dlCrowdMove(K) { const people = K.sits.reduce((n, s) => n + (s && !s.out ? 1 : 0), 0); K.crowd.forEach((q, i) => { const stay = i < K.crowd.length - people; if (!stay && !q.out) q.out = Trans.blocking ? T - 99 : T; else if (stay && q.out && T - q.out > 4) { q.at = T; q.out = 0; } }); }
 /* the seats are painted on the finished background, before anybody else: nothing in the fight knows about them */
 function dlBench(K) {
+  const two = K.k ? K.k.map((k) => k.name) : K.left ? [save.nick, K.n] : [K.n, save.nick]; K.crowd = dlCrowd(two[0], two[1]);
   K.up = true; G.wx = { p: [], amt: 0, cam: G.camX, flash: 0, next: 1e9 };   // a dry evening
-  G.enemies.unshift({ type: 'bench', x: WORLD_W / 2, y: GROUND, w: 1, h: 1, hp: 1, maxHp: 1, phased: true, fly: true, flash: 0, hpShow: 0, anim: 0, update: () => { for (let i = 0; i < K.sits.length; i++) { const s = K.sits[i]; if (s && s.out && T - s.out > DL_LEAVE) K.sits[i] = null; } },
-    draw: () => { if (K.sits.some((s) => s)) drawSitters(WB.c, K.sits, T); } });
+  G.enemies.unshift({ type: 'bench', x: WORLD_W / 2, y: GROUND, w: 1, h: 1, hp: 1, maxHp: 1, phased: true, fly: true, flash: 0, hpShow: 0, anim: 0, update: () => { for (let i = 0; i < K.sits.length; i++) { const s = K.sits[i]; if (s && s.out && T - s.out > DL_LEAVE) K.sits[i] = null; } dlCrowdMove(K); },
+    draw: () => { drawSitters(WB.c, K.sits.concat(K.crowd), T); } });
 }
 
 /* ---------- my fight for those who watch it (Net.show asks for a picture 8 times a second, and only while somebody watches) ----------
@@ -10688,12 +10702,12 @@ const Net = (() => {
       const row = await lim(B.get(at), 10000); if (N.uid !== uid || !N.email) throw new Error('user');
       let raw = null; try { raw = row && JSON.parse(row.d); } catch (e) { /* broken: the save of this device takes its place */ } if (!raw || typeof raw !== 'object' || !raw.s) raw = null;
       const mine = rec.u === uid; if (raw && mine && rec.b) for (const k in GONE) if (Array.isArray(raw.s.owned) && raw.s.owned.includes(k) && !rec.had.includes(k)) raw.s.gifts = (Array.isArray(raw.s.gifts) ? raw.s.gifts : []).concat(goneMark(k));   // paid back long ago, only the thing itself was still lying in the account
-      const c = raw && read(raw.s), r0 = (row && +row.r) || 0, by = raw && Array.isArray(raw.by) ? raw.by.filter((q) => typeof q === 'string').slice(-11) : [], ct = { l: raw ? int(raw.tl, now() + 1000) : 0, n: raw ? int(raw.tn, now() + 1000) : 0 };
+      const old = !!raw && Object.keys(GONE).some((k) => Array.isArray(raw.s.owned) && raw.s.owned.includes(k)), c = raw && read(raw.s), r0 = (row && +row.r) || 0, by = raw && Array.isArray(raw.by) ? raw.by.filter((q) => typeof q === 'string').slice(-11) : [], ct = { l: raw ? int(raw.tl, now() + 1000) : 0, n: raw ? int(raw.tn, now() + 1000) : 0 };
       const sent = mine && rec.q.slice().reverse().find((q) => by.includes(q.id)); if (sent) rec.b = sent.s;      // that upload arrived, only its answer got lost
       const l = read(save), m = !c ? l : rec.u && !mine ? c : merge(c, l, mine ? rec.b : null, ct, { l: rec.tl, n: rec.tn });             // (the save of another account is replaced, not mixed in)
       if (c && same(m.look, c.look)) rec.tl = ct.l; if (c && m.nick === c.nick) rec.tn = ct.n;
       rec.u = uid; rec.b = c; if (!same(m, l)) { put(m); store.set('save', save); seen.l = packLook(save.look); seen.n = save.nick; st.changed = true; }
-      if (c && same(m, c)) { rec.q = []; keep(); return; }
+      if (c && !old && same(m, c)) { rec.q = []; keep(); return; }
       const q = { id: rid(8), s: m }; rec.q = rec.q.slice(-2).concat(q); keep();
       const s = Object.assign({}, raw && raw.s, m);               // what a newer version of the game put there stays there
       if (raw) for (const k of ['owned', 'trophies']) if (Array.isArray(raw.s[k])) s[k] = m[k].concat(raw.s[k].filter((x) => typeof x === 'string' && x.length < 40 && !m[k].includes(x) && !(x in GONE)).slice(0, 60));
@@ -11775,14 +11789,14 @@ if (window.KP_TEST) window.KPA = { AR, open: openArena, close: closeArena, enter
    ===================================================================== */
 const TEXT_SHOP = {
   en: {
-    tabChest: 'Chest', invAll: 'All', special: 'Special', dmgLine: 'Damage {n}', chestOpen: 'Open', chestIn: 'What can be inside', chestCoins: '{n} coins', chestAnyCoins: '50, 75, 150 or 250 coins', chestPoor: 'You need {need} more coins for the chest.', chestSell: 'Sell for {n}', chestKeep: 'To the inventory', chestTake: 'Take the coins',
-    chestNew: 'New!', chestHave: 'You have it already', chestSold: 'Sold for {n} coins.', chestKept: '{item} is in your inventory.', chestGot: '{n} coins for you!',
+    tabChest: 'Chest', invAll: 'All', special: 'Legendary', dmgLine: 'Damage {n}', chestOpen: 'Open', chestIn: 'What can be inside', chestCoins: '{n} coins', chestAnyCoins: '50, 75, 150 or 250 coins', chestPoor: 'You need {need} more coins for the chest.', chestSell: 'Sell for {n}', chestKeep: 'To the inventory', chestTake: 'Take the coins',
+    chestNew: 'New!', chestLeg: 'Legendary!', chestHave: 'You have it already', chestSold: 'Sold for {n} coins.', chestKept: '{item} is in your inventory.', chestGot: '{n} coins for you!',
     invSell: 'Sell one for {n}', invSold: 'Sold one {item} for {n} coins.', invHint: 'Tap an item to look at it.',
     fx_fire: 'Burns for {n} s', fx_storm: 'Shocks for {n} s', fx_shade: 'Invisible for {n} s', fx_ice: 'Freezes for {n} s', fxUses: '{n} times in a fight'
   },
   tr: {
-    tabChest: 'Sandık', invAll: 'Hepsi', special: 'Özel', dmgLine: 'Hasar {n}', chestOpen: 'Aç', chestIn: 'İçinden çıkabilecekler', chestCoins: '{n} altın', chestAnyCoins: '50, 75, 150 veya 250 altın', chestPoor: 'Sandık için {need} altın daha lazım.', chestSell: '{n} altına sat', chestKeep: 'Envantere koy', chestTake: 'Altınları al',
-    chestNew: 'Yeni!', chestHave: 'Bu sende zaten var', chestSold: '{n} altına satıldı.', chestKept: '{item} artık envanterinde.', chestGot: '{n} altın senin!',
+    tabChest: 'Sandık', invAll: 'Hepsi', special: 'Efsanevi', dmgLine: 'Hasar {n}', chestOpen: 'Aç', chestIn: 'İçinden çıkabilecekler', chestCoins: '{n} altın', chestAnyCoins: '50, 75, 150 veya 250 altın', chestPoor: 'Sandık için {need} altın daha lazım.', chestSell: '{n} altına sat', chestKeep: 'Envantere koy', chestTake: 'Altınları al',
+    chestNew: 'Yeni!', chestLeg: 'Efsanevi!', chestHave: 'Bu sende zaten var', chestSold: '{n} altına satıldı.', chestKept: '{item} artık envanterinde.', chestGot: '{n} altın senin!',
     invSell: 'Birini {n} altına sat', invSold: 'Bir {item} {n} altına satıldı.', invHint: 'Bakmak için bir eşyaya dokun.',
     fx_fire: '{n} sn yakar', fx_storm: '{n} sn çarpar', fx_shade: '{n} sn görünmezlik', fx_ice: '{n} sn dondurur', fxUses: 'bir dövüşte {n} kez'
   }
@@ -11797,7 +11811,7 @@ const owns = (kind, it) => !it.price || save.owned.includes(kind + ':' + it.id);
 const copies = (key) => (save.extra && save.extra[key]) || 0;
 const sellPrice = (it) => Math.round(it.price * SHOP.chest.sell);
 function ownMore(key) { if (!save.owned.includes(key)) save.owned.push(key); else { save.extra = save.extra || {}; save.extra[key] = copies(key) + 1; } }
-/* how rare a thing is (its colour): 0 cheap, 1 better, 2 dear, 3 special */
+/* how rare a thing is (its colour): 0 cheap, 1 better, 2 dear, 3 legendary (sp) */
 const rareOf = (it) => (it.sp ? 3 : it.price >= 200 ? 2 : it.price >= 80 ? 1 : 0), RARE = ['#8fa0ac', '#5f93dc', '#b070e0', '#f0b840'];
 const shopNum = (n) => n.toLocaleString(save.lang === 'tr' ? 'tr-TR' : 'en-US');
 /* the small lines under a thing: what it does for you */
@@ -11811,7 +11825,7 @@ function fullName(kind, it) { const w = KIND_WORDS[kind], nm = langName(it.name)
 const thumbImg = (kind, id) => '<img class="k-' + kind + '" src="' + shopThumb(kind, id) + '" alt="">';
 const LOOK_GLOW = { dragon: '#ff9a3c', storm: '#b08cff', shade: '#8a4cd8', ice: '#7cc8ff' };
 const tint = (kind, it) => ' style="--c:' + RARE[rareOf(it)] + ';--g:' + (it.glow || (kind === 'armor' && LOOK_GLOW[it.id]) || RARE[rareOf(it)]) + (rareOf(it) > 2 ? '66' : rareOf(it) ? '3a' : '20') + '"';
-const coinOf = (n) => '<i class="coin"></i> ' + n;
+const coinOf = (n) => '<i class="coin"></i> ' + n, halfOf = (it) => '<s>' + it.price + '</s> ' + coinOf(sellPrice(it));   // the whole price crossed out, next to it what you get
 
 /* ---------- the shop: every thing on a card, the special ones first ---------- */
 function itemCard(act, pic, name, lines, btn, cls, style, tag) {
@@ -11853,7 +11867,7 @@ function openShop(tab) {
 
 /* ---------- the chest: 1000 lots, each as likely as the other ---------- */
 const LOTS = (() => {
-  const L = []; for (const kind of KINDS) for (const it of SHOP[kind]) if (it.price) for (let i = 0; i < (it.sp ? SHOP.chest.sp : SHOP.chest.other); i++) L.push({ kind, id: it.id });
+  const L = []; for (const kind of KINDS) for (const it of SHOP[kind]) if (it.price) for (let i = 0; i < SHOP.chest.lots[rareOf(it)]; i++) L.push({ kind, id: it.id });
   for (const [coins, n] of SHOP.chest.coins) for (let i = 0; i < n; i++) L.push({ coins }); return L;
 })();
 const CH = { busy: false };
@@ -11865,7 +11879,7 @@ const lotRare = (l) => (l.coins ? (l.coins >= 250 ? 2 : l.coins >= 150 ? 1 : 0) 
 const lotPic = (l) => (l.coins ? '<img class="k-coins" src="' + coinPile(l.coins) + '" alt="">' : thumbImg(l.kind, l.id));
 const lotName = (l) => (l.coins ? lang('chestCoins', { n: l.coins }) : fullName(l.kind, lookItem(l.kind, l.id)));
 const lotTint = (l) => (l.coins ? ' style="--c:' + RARE[lotRare(l)] + ';--g:#e0b44c3a"' : tint(l.kind, lookItem(l.kind, l.id)));
-const lotSp = (l) => (!l.coins && lookItem(l.kind, l.id).sp ? ' sp' : '');   // special things have a small circle in the chest
+const lotSp = (l) => (!l.coins && lookItem(l.kind, l.id).sp ? ' sp' : '');   // legendary things have a small circle in the chest
 function chestAbout(key) { if (key === 'coins') return lang('chestAnyCoins'); const l = LOTS.find((q) => lotKey(q) === key); return !l ? '' : [lotName(l)].concat(l.coins ? [] : itemLines(l.kind, lookItem(l.kind, l.id))).join('  \u00b7  '); }
 function chestPage() {
   const seen = new Set(), L = LOTS.filter((l) => !l.coins && !seen.has(lotKey(l)) && seen.add(lotKey(l))).sort((a, b) => lotRare(b) - lotRare(a)).concat({ coins: 250 });   // 36 pictures: four full rows; one stands for all coins
@@ -11894,14 +11908,15 @@ function chestShow(lot) {   // what you got, and what to do with it
   $('ch-run').hidden = true; const R = $('ch-res'); R.hidden = false; R.className = 'ch-res r' + r; R.setAttribute('style', sty); $('chest-ov').hidden = false;
   $('ch-item').innerHTML = lotPic(lot); $('ch-name').textContent = lot.coins ? lang('chestGot', { n: lot.coins }) : fullName(lot.kind, it);
   $('ch-sub').textContent = lot.coins ? '' : [had ? lang('chestHave') : lang('chestNew')].concat(itemLines(lot.kind, it)).join('  \u00b7  '); $('ch-sub').className = had ? '' : 'new';
-  $('ch-acts').innerHTML = lot.coins ? '<button type="button" class="btn brass small" data-ch="take">' + lang('chestTake') + '</button>'
-    : '<button type="button" class="btn brass small" data-ch="sell">' + lang('chestSell', { n: coinOf(sellPrice(it)) }) + '</button><button type="button" class="btn leaf small" data-ch="keep">' + lang('chestKeep') + '</button>';
+  $('ch-leg').hidden = r < 3; $('ch-leg').textContent = lang('chestLeg');
+  $('ch-acts').innerHTML = lot.coins ? '<button type="button" class="btn brass small" data-ch="take">' + lang('chestTake') + '</button>'   // only what you have already can be sold
+    : (had ? '<button type="button" class="btn brass small" data-ch="sell">' + lang('chestSell', { n: halfOf(it) }) + '</button>' : '') + '<button type="button" class="btn leaf small" data-ch="keep">' + lang('chestKeep') + '</button>';
   sfx('chestwin', r);
 }
 function chestAct(what) {
   const lot = prizeLot(); if (CH.busy) return; if (!lot) { $('chest-ov').hidden = true; return; } const it = lot.coins ? null : lookItem(lot.kind, lot.id); let note, go;
   if (lot.coins) { save.coins += lot.coins; note = lang('chestGot', { n: lot.coins }); sfx('coin'); }
-  else if (what === 'sell') { save.coins += sellPrice(it); note = lang('chestSold', { n: sellPrice(it) }); sfx('coin'); }
+  else if (what === 'sell' && owns(lot.kind, it)) { save.coins += sellPrice(it); note = lang('chestSold', { n: sellPrice(it) }); sfx('coin'); }
   else { ownMore(lotKey(lot)); ARM.sel = lotKey(lot); note = lang('chestKept', { item: fullName(lot.kind, it) }); go = 'all'; sfx('ui'); }
   save.prize = ''; persist(); $('chest-ov').hidden = true; buildShop(note, go);   // (prizes and sold things are not 'earned': they do not count on the leaderboard)
 }
@@ -11936,7 +11951,7 @@ function buildArmory(note) {
     '<button type="button" class="slot more" data-act="shop:' + (ARM.tab === 'all' ? 'chest' : ARM.tab) + '"><span class="ip"><img class="k-potion" src="' + MENU_ICONS.shop().toDataURL() + '" alt=""></span><i class="eq">' + lang('shop') + '</i></button></div>';
   const q = L.find((o) => o.key === ARM.sel), on = q && save.look[q.kind] === q.it.id;
   $('arm-info').innerHTML = !q ? '' : '<span class="ip"' + tint(q.kind, q.it) + '>' + thumbImg(q.kind, q.it.id) + '</span><b>' + fullName(q.kind, q.it) + '</b>' + itemLines(q.kind, q.it).concat(q.it.fx ? lang('fxUses', { n: FX_USES }) : []).map((l) => '<small>' + l + '</small>').join('') + '<div class="row"><button type="button" class="ibtn' + (on ? ' done' : '') + '" data-act="equip"' + (on ? ' disabled' : '') + '>' + lang(on ? 'equipped' : 'equip') + '</button>' +
-    (q.n > 1 ? '<button type="button" class="ibtn buy" data-act="sell">' + lang('invSell', { n: coinOf(sellPrice(q.it)) }) + '</button>' : '') + '</div>';
+    (q.n > 1 ? '<button type="button" class="ibtn buy" data-act="sell">' + lang('invSell', { n: halfOf(q.it) }) + '</button>' : '') + '</div>';
 }
 function armoryAct(act) {
   if (act.startsWith('shop:')) return openShop(act.slice(5));
