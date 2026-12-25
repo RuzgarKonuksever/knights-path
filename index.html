@@ -646,6 +646,10 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .dl-ask { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 7px 14px 9px; border: 2px solid #5b4128; border-radius: 4px; background: radial-gradient(ellipse at 50% 35%, #ebdfc0 35%, #d2bd91 100%);
   box-shadow: inset 0 0 12px rgba(110, 72, 30, .3), 0 8px 22px rgba(0, 0, 0, .5); font-weight: 700; font-size: clamp(16px, 5vh, 24px); color: #5e241d; }
 .dl-ask .btn.small { min-width: 4.2em; }
+
+/* watching the fight of others: only the way back, where it is in the arena (the fight is on the canvas) */
+#scr-watch { display: block; padding: 0; pointer-events: none; }
+#scr-watch .btn { pointer-events: auto; position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); top: max(8px, env(safe-area-inset-top, 0px)); font-size: clamp(13px, 4vh, 19px); padding: .32em .85em .36em; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .dl-wait p::after { animation: none; content: "..."; } }
 </style>
 
@@ -684,6 +688,11 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
     <button id="dl-yes" class="btn small" type="button" data-t="dlYes">Yes</button>
     <button id="dl-no" class="btn leaf small" type="button" data-t="dlNo">No</button>
   </div>
+</section>
+
+<!-- watching a fight from the arena -->
+<section id="scr-watch" class="screen" data-screen hidden>
+  <button id="dw-back" class="btn wood small" type="button" data-t="back">Back</button>
 </section>
 <script>
 (function () { "use strict";
@@ -5135,7 +5144,8 @@ const NOINP = { x: 0, y: 0, hit: false, hitHeld: false, swap: false, aim: null }
 
 /* a fresh game on a land. L: a row of LEVELS, or one put together by another mode (45-modes.js, 46-duel.js); o: whatever differs from a plain start.
    Other modes can bring their own parts: mode (its name), flow(dt) instead of updatePhase, finish(win) instead of finishLevel, hud(c) instead of
-   drawHUD, waveText(), onPause(), focus(h, fx) for the camera, coinV (what one coin is worth) */
+   drawHUD, waveText(), onPause(), focus(h, fx) for the camera, coinV (what one coin is worth),
+   noHero (you only watch: no knight of your own is moved, drawn or played), onDrink() after a healing potion */
 function newGame(L, o) {
   const th = buildTheme(L.theme);
   G = Object.assign({ li: -1, mode: 'level', L, th, t: 0, time: 0, hero: makeHero(), enemies: [], projs: [], pickups: [], parts: [], dust: [], fx: [], texts: [],
@@ -5189,7 +5199,7 @@ function stepGame(dt0) {
   if (G.phase === 'wave' || G.phase === 'waveClear' || G.phase === 'bossIntro' || G.phase === 'boss') G.time += dt;
   if (G.flow) G.flow(dt); else updatePhase(dt);
   if (state !== 'play' || !G) return;
-  updateHero(dt); updateCat(dt); updatePet(dt);
+  if (!G.noHero) updateHero(dt); updateCat(dt); updatePet(dt);
   if (G.phase !== 'dying') for (const e of G.enemies) updateEnemy(e, dt);
   separate(); updateProjs(dt); updatePickups(dt); updateParticles(dt); updateTexts(dt); comboTick(dt);
   if (G.egg) updateEgg(dt);
@@ -5526,12 +5536,12 @@ function comboTick(dt) {
   const k = G.cmb; k.pop += dt; k.fade = Math.max(0, k.fade - dt); k.coinT = Math.max(0, k.coinT - dt);
   if (k.n > 0) { k.t -= dt; if (k.t <= 0) breakCombo(); }
 }
-function impact(x, y, dir, src, crit, heavy, power) {
-  const sw = heroSword(), tc = rgbStr(sw.trail), n = heavy ? 12 : 7;
+function impact(x, y, dir, src, crit, heavy, power, by) {   // by: the knight who hits, when it is not yours
+  const sw = by ? by.kit.sword : heroSword(), who = by || G.hero, tc = rgbStr(sw.trail), n = heavy ? 12 : 7;
   burst(x, y, heavy ? 13 : crit ? 12 : 8, crit ? '#f6d27a' : power ? '#cdeeff' : src === 'sword' ? tc : '#efe6d2', heavy || crit ? 0.22 : 0.16);
   for (let i = 0; i < n; i++) part({ kind: 'spark', x, y, vx: dir * rand(60, 260) + rand(-70, 70), vy: rand(-210, 70), life: rand(0.14, 0.32), color: crit ? pick(['#f6d27a', '#ffefb0', '#e8a84a']) : pick(['#ffffff', '#f2ead8', tc]), grav: 620 });
   if (crit) { ringFx(x, y, 3, 18, '#f6d27a', 0.28); for (let i = 0; i < 8; i++) part({ kind: 'ember', x, y, vx: rand(-90, 90), vy: rand(-140, -30), life: rand(0.3, 0.6), size: 2, color: pick(['#f6d27a', '#e8b04a']), grav: 160 }); }
-  if (heavy) { ringFx(x, y, 4, 16, '#fff6e0', 0.2); dust(G.hero.x + G.hero.face * 18, GROUND, 6, true); }
+  if (heavy) { ringFx(x, y, 4, 16, '#fff6e0', 0.2); dust(who.x + who.face * 18, GROUND, 6, true); }
   lightW(x, y, crit ? 28 : 18, crit ? '#ffd27a' : '#fff4dc', crit ? 0.6 : 0.35);
 }
 function deathSound(t) {
@@ -6001,9 +6011,11 @@ function canDrink(h) { return !!G && !G.noPotions && !h.dead && (save.potions ||
 function drinkPotion(h) {
   if (!canDrink(h)) { sfx('ui'); return; }
   save.potions--; persist(); G.potUsed = true;
-  h.hp = Math.min(h.maxHp, h.hp + SHOP.potion.heal); sfx('heart'); floatText(h.x, h.y - 56, '+2 hearts', '#b8e08a');
+  h.hp = Math.min(h.maxHp, h.hp + SHOP.potion.heal); potionFx(h); if (h.hp > h.maxHp * 0.6) G.said.struggle = false; if (G.onDrink) G.onDrink();
+}
+function potionFx(h) {   // what it looks and sounds like, for any knight
+  sfx('heart'); floatText(h.x, h.y - 56, '+2 hearts', '#b8e08a');
   for (let i = 0; i < 16; i++) part({ kind: 'star', x: h.x + rand(-13, 13), y: h.y - rand(4, 46), vx: rand(-22, 22), vy: rand(-80, -25), life: rand(0.5, 1.1), size: pick([2, 3]), color: pick(['#b8e08a', '#e8d27a', '#d8f0b0', '#f2dc96']) });
-  if (h.hp > h.maxHp * 0.6) G.said.struggle = false;
 }
 function loveHeart(x, y) {
   part({ kind: 'love', x, y, vx: rand(-10, 10), vy: -30, life: 1.6, ph: rand(0, 6) });
@@ -6227,7 +6239,7 @@ function drawEntities(c) {
   for (const e of G.enemies) if (e.boss) drawEnemy(c, e);
   if (G.cat && G.cat.state !== 'gone') drawCat(c, G.cat);
   for (const e of G.enemies) if (!e.boss) drawEnemy(c, e);
-  drawHeroEnt(c);
+  if (!G.noHero) drawHeroEnt(c);
   for (const p of G.projs) if (p.kind === 'harrow' || p.kind === 'earrow' || p.kind === 'shock') drawProjectile(c, null, p); else if (p.kind === 'bk' && !p.glow) drawBossProj(c, p);
 }
 /* sprites go into E, get a dark outline + the land's colour grade, then sit on the scene */
@@ -8593,7 +8605,8 @@ function dailyOver(win) {
 /* =====================================================================
    DUEL — 1v1: two people, each on their own screen (47-net.js makes the
    line between them) or, from the arena, one against a computer knight;
-   and the page with the codes.
+   and the page with the codes. People in the arena can watch a fight (at the
+   end of this file).
    Who decides what: everybody runs their own knight and tells the other
    side how he stands and moves. The one who strikes sees the hit on their
    own screen and reports it, the one who is hit decides what it does
@@ -8605,14 +8618,16 @@ const TEXT_DUEL = {
     dlShort: 'A code has 4 letters.', dlOwn: 'This is your own code.', dlNoCode: 'Nobody is waiting with this code.', dlFull: 'Somebody already joined.', dlNoLine: 'The connection did not work. Try again.', dlAway: 'Your friend is not in the game right now. Try again.', dlBack: 'Waiting until your friend is back in the game...',
     dlYield: 'Give up?', dlYes: 'Yes', dlNo: 'No',
     dlWin: 'You won!', dlLose: 'You lost', dlDraw: 'Draw', dlCut: 'Connection lost', dlGone: '{n} left', dlVoid: 'This fight does not count.',
-    dlTWin: 'You beat {n}.', dlTLose: '{n} beat you.', dlTDraw: 'You both fell at the same moment.', dlTQuit: '{n} gave up.', dlTLeft: '{n} left the fight.', dlTGave: 'You gave up.', dlTAway: 'You were away too long.'
+    dlTWin: 'You beat {n}.', dlTLose: '{n} beat you.', dlTDraw: 'You both fell at the same moment.', dlTQuit: '{n} gave up.', dlTLeft: '{n} left the fight.', dlTGave: 'You gave up.', dlTAway: 'You were away too long.',
+    dlWon: '{n} won!', dlEnded: 'The fight is over'
   },
   tr: {
     dlFriend: 'Arkadaşınla oyna', dlMake: 'Kod oluştur', dlYours: 'Kodun', dlWait: 'Arkadaşın bekleniyor', dlCopy: 'Kopyala', dlShare: 'Paylaş', dlCopied: 'Kopyalandı!', dlEnter: 'Kod gir', dlFight: 'Dövüş', dlMeet: 'Bağlanılıyor...', dlInvite: 'Knight\'s Path\'te benimle dövüş! 1v1\'e bas ve bu kodu gir: {c}',
     dlShort: 'Kod 4 harfli olmalı.', dlOwn: 'Bu senin kendi kodun.', dlNoCode: 'Bu kodla bekleyen kimse yok.', dlFull: 'Bu dövüşe biri girmiş bile.', dlNoLine: 'Bağlantı kurulamadı. Tekrar dene.', dlAway: 'Arkadaşın şu an oyunda değil. Tekrar dene.', dlBack: 'Arkadaşının oyuna dönmesi bekleniyor...',
     dlYield: 'Pes mi?', dlYes: 'Evet', dlNo: 'Hayır',
     dlWin: 'Kazandın!', dlLose: 'Kaybettin', dlDraw: 'Berabere', dlCut: 'Bağlantı koptu', dlGone: '{n} gitti', dlVoid: 'Bu dövüş sayılmadı.',
-    dlTWin: '{n} yenildi.', dlTLose: '{n} seni yendi.', dlTDraw: 'İkiniz de aynı anda düştünüz.', dlTQuit: '{n} pes etti.', dlTLeft: '{n} dövüşü bıraktı.', dlTGave: 'Pes ettin.', dlTAway: 'Çok uzun süre yoktun.'
+    dlTWin: '{n} yenildi.', dlTLose: '{n} seni yendi.', dlTDraw: 'İkiniz de aynı anda düştünüz.', dlTQuit: '{n} pes etti.', dlTLeft: '{n} dövüşü bıraktı.', dlTGave: 'Pes ettin.', dlTAway: 'Çok uzun süre yoktun.',
+    dlWon: '{n} kazandı!', dlEnded: 'Dövüş bitti'
   }
 };
 
@@ -8682,7 +8697,7 @@ function dlCopy() {
 function dlBind() {
   if (DL.bound) return; DL.bound = true;
   const tap = (id, fn) => $(id).addEventListener('click', (e) => { e.currentTarget.blur(); if (Trans.blocking) return; sfx('ui'); fn(e); });
-  tap('dl-back', dlLeave); tap('dl-new', dlMake); tap('dl-copy', dlCopy); tap('dl-yes', dlGiveUp); tap('dl-no', () => dlAsk(false));
+  tap('dl-back', dlLeave); tap('dl-new', dlMake); tap('dl-copy', dlCopy); tap('dl-yes', dlGiveUp); tap('dl-no', () => dlAsk(false)); tap('dw-back', dwLeave);
   $('dl-form').addEventListener('submit', (e) => { e.preventDefault(); if (Trans.blocking) return; sfx('ui'); dlJoin(); });
   const inp = $('dl-in'); inp.addEventListener('input', () => { const v = dlTidy(inp.value); if (v !== inp.value) inp.value = v; dlSay('r', ''); });
   inp.addEventListener('paste', (e) => { const t = e.clipboardData && e.clipboardData.getData('text'); if (!t) return; e.preventDefault(); const m = t.toUpperCase().match(/\b[A-Z0-9]{4}\b/g); inp.value = m ? m[m.length - 1] : dlTidy(t); dlSay('r', ''); });   // a whole message may be pasted: the code stands at its end
@@ -8694,7 +8709,8 @@ function dlBind() {
     const D = DL.now; dlDrop(); if (D && D.link && !D.over) {
       if (D.fightT >= DL_EARLY) { save.career.streak = 0; persist(); }   // closing the game in the middle of a fight is losing it
       dlSend(D, 'bye', 0); try { D.link.close(); } catch (e) { /* too late */ } } });
-  PORTRAITS.rival = () => { const K = LOOKS.hero; LOOKS.hero = DL.now ? DL.now.kit.K : K; try { PORTRAITS.knight(); } finally { LOOKS.hero = K; } };
+  const face = (kit) => () => { const K = LOOKS.hero, k = kit(); LOOKS.hero = k ? k.K : K; try { PORTRAITS.knight(); } finally { LOOKS.hero = K; } };
+  PORTRAITS.rival = face(() => DL.now && DL.now.kit); for (const i of [0, 1]) PORTRAITS['watch' + i] = face(() => G && G.watch && G.watch.k[i].kit);
 }
 
 /* ---------- the two meet ---------- */
@@ -8703,26 +8719,27 @@ function startDuel(o) {
   dlBind(); if (DL.now) dlHang(DL.now); const link = o.link || null, p = (link && link.peer) || {}, f = o.foe || p, look = unpackLook(f.l || p.l);
   const D = DL.now = { link, from: o.from === 'arena' ? 'arena' : 'code', lvl: link ? 0 : clamp((o.bot && o.bot.lvl) | 0 || 2, 1, 3), left: !link || link.role !== 'g', uid: String(f.uid || p.uid || ''), n: dlName(f.n || p.n), look, kit: lookKit(look),
     land: '', met: false, tries: 0, told: false, ready: false, skip: false, skip2: false, fightT: 0, dropT: 9, dropN: 0, drops: new Map(), over: null, done: false, fell: false, asking: false, zoom: 0, tip: !save.bowTip, tipT: 0,
-    atk: null, atkN: 0, hitN: 0, arrN: 0, hits: new Map(), parried: new Set(), seen: 0, net: null, off: 0, late: 0, lag: 0, heard: T, beat: Date.now(), flyT: 0, mind: null, R: null, cats: null };
+    atk: null, atkN: 0, hitN: 0, arrN: 0, hits: new Map(), parried: new Set(), show: null, news: [], newsN: 0, air: [], airN: 0, sawMe: null, sawHim: null, eyes: 0, eyesMe: 0, eyesHim: 0, eyeT: -9, seen: 0, pots: 0, potOk: false, net: null, off: 0, late: 0, lag: 0, heard: T, beat: Date.now(), flyT: 0, mind: null, R: null, cats: null };
+  if (D.from === 'arena' && typeof Net !== 'undefined' && Net.show) D.show = Net.show(link);   // from now on the people in the arena may ask to watch
   if (link) { dlWire(D); if (D.left) D.land = pick(DL_LANDS); dlHello(D); } else { D.land = pick(DL_LANDS); D.mind = dlMind(D.lvl); dlRide(D); }
 }
 function dlHello(D) {   // both say hello until they hear each other, so nobody rides into an empty field
   if (DL.now !== D || D.met) return; const code = D.from === 'code'; if (++D.tries > (code ? 170 : 24)) { dlFail(D); return; }
-  if (!document.hidden) dlSend(D, 'hi', { land: D.land }); setTimeout(() => dlHello(D), 350);   // (his page is in the background, he is just sending the code to his friend: the friend waits, up to a minute)
+  if (!document.hidden) dlSend(D, 'hi', { land: D.land, pot: 1 }); setTimeout(() => dlHello(D), 350);   // (his page is in the background, he is just sending the code to his friend: the friend waits, up to a minute)
   if (code && D.tries === 14 && state === 'versus') dlSay(D.left ? 'l' : 'r', 'dlBack');
 }
 function dlRide(D) { dlClear(() => { if (DL.now === D) cloudTransition(() => { if (DL.now === D) dlField(D); }, { quick: true }); }); }
-function dlHang(D) { D.done = true; const L = D.link; if (L) setTimeout(() => { try { L.close(); } catch (e) { /* closed */ } }, 1200); }   // the last words still get through
+function dlHang(D) { D.done = true; if (D.show) { D.show.stop(); D.show = null; } const L = D.link; if (L) setTimeout(() => { try { L.close(); } catch (e) { /* closed */ } }, 1200); }   // the last words still get through
 function dlFail(D) {   // they never met: back to where he came from
   if (DL.now !== D) return; DL.now = null; dlHang(D);
   if (D.from === 'arena') dlClear(() => { if (state !== 'arena') return; openArena(); setTimeout(() => dlClear(() => { if (state === 'arena' && typeof arNote === 'function') arNote(lang('dlNoLine')); }), 500); });
   else if (state === 'versus') { DL.host = DL.join = null; dlBuild(); dlSay('l', ''); dlSay(D.left ? 'l' : 'r', 'dlNoLine', true); }
 }
 function dlField(D) {   // behind the clouds: the land, the two knights and their cats
-  newGame(modeLand(D.land), { mode: 'duel', duel: D, flow: dlFlow, focus: dlFocus, hud: dlHud, onPause: dlPause, finish: dlGiveUp, quit: dlGiveUp, noCoins: true, noPotions: true, noTimer: true, waveIdx: 0 });
-  const h = G.hero, R = D.R = dlRival(D), vw = VW / ZOOM; h.x = WORLD_W / 2 + (D.left ? -DL_GAP : DL_GAP); h.face = D.left ? 1 : -1; R.x = WORLD_W - h.x; R.face = -h.face;
-  G.camX = G.lastCam = (WORLD_W - vw) / 2; G.said.struggle = true; G.said.noArrows = 1e9; D.cats = dlCats(D); G.enemies.push(R, D.cats);
-  D.heard = T; D.beat = Date.now(); delete ICONS['pt-rival'];
+  newGame(modeLand(D.land), { mode: 'duel', duel: D, flow: dlFlow, focus: dlFocus, hud: dlHud, onPause: dlPause, finish: dlGiveUp, quit: dlGiveUp, noCoins: true, noPotions: !!D.link && !D.potOk, onDrink: dlDrink, noTimer: true, waveIdx: 0 });   // (potions: only when the other one's game knows them too)
+  const h = G.hero, R = D.R = dlRival(D), vw = VW / ZOOM, mine = { fur: CAT, gear: save.look.kitty }, his = { fur: dlFur(D.uid || D.n), gear: D.look.kitty }; h.x = WORLD_W / 2 + (D.left ? -DL_GAP : DL_GAP); h.face = D.left ? 1 : -1; R.x = WORLD_W - h.x; R.face = -h.face;
+  G.camX = G.lastCam = (WORLD_W - vw) / 2; G.said.struggle = true; G.said.noArrows = 1e9; D.cats = dlCats(D.left ? [mine, his] : [his, mine]); G.enemies.push(R, D.cats);
+  D.heard = T; D.beat = Date.now(); delete ICONS['pt-rival']; if (D.show) D.show.on(() => dlFirst(D), () => dlNow(D));
 }
 
 /* ---------- the course of a duel: intro (both arrive), cats, fight, over ---------- */
@@ -8747,12 +8764,14 @@ function dlFocus(h) {
   if (h.atk && h.atk !== D.atk) { D.atk = h.atk; D.atkN++; dlSend(D, 'a', [D.atkN, h.atk.st, h.face]); }
   for (const p of G.projs) if (p.kind === 'harrow' && !p.id && !p.spent) dlTell(D, p);
   for (const [i, p] of D.drops) if (p.gone) { D.drops.delete(i); dlSend(D, 'took', i); }
+  if (D.show) dlTrack(D);
   if (D.link && !D.done) { D.beat = Date.now(); try { D.link.state(dlPack(D, h)); } catch (e) { /* 'close' will come */ } }
   /* the parchment stays away (he sees his arrows below his hearts), only the very first bow hint may speak */
   if (D.tip && save.bowTip) { D.tip = false; D.tipT = T + 9; } if (T > D.tipT && (Msg.cur || Msg.q.length)) Msg.clear();
   if (G.phase === 'intro' || G.phase === 'cats') return WORLD_W / 2;
-  const room = VW / 2 - 62; return h.x + clamp((R.x - h.x) / 2, -room, room);
+  return dlMid(h, R);
 }
+function dlMid(h, R) { const room = VW / 2 - 62; return h.x + clamp((R.x - h.x) / 2, -room, room); }   // both in the picture, and h in any case
 function dlPause() {   // a duel goes on: only a small question whether he gives up. Against the computer the fight waits meanwhile
   const D = G.duel, away = (document.hidden && !window.KP_TEST) || !$('rotate').hidden; if (D.over || Trans.blocking) return;
   if (away) { if (!D.link && !D.asking) dlAsk(true); return; }
@@ -8765,15 +8784,15 @@ function dlGiveUp() { const D = G && G.duel; if (!D || D.over) return; dlSend(D,
 function dlWire(D) {
   const on = (type, fn) => D.link.on(type, (m) => { if (DL.now !== D || D.done) return; if (type !== 'close') D.heard = T; try { fn(m); } catch (e) { console.error(e); } });
   const field = (type, n, fn) => on(type, (m) => { if (!Array.isArray(m)) m = [m]; if (G && G.duel === D && D.R && dlNums(m, n)) fn(m); });   // needs both knights on the field; numbers only, nothing else gets in
-  on('hi', (m) => { if (D.met || document.hidden) return; D.met = true; if (!D.left) D.land = DL_LANDS.includes(m && m.land) ? m.land : DL_LANDS[0]; dlSend(D, 'hi', { land: D.land }); dlRide(D); });
-  on('rdy', () => { D.ready = true; }); on('skip', () => { D.skip2 = true; }); on('state', (s) => dlHear(D, s));
+  on('hi', (m) => { if (D.met || document.hidden) return; D.met = true; D.potOk = !!(m && m.pot); if (!D.left) D.land = DL_LANDS.includes(m && m.land) ? m.land : DL_LANDS[0]; dlSend(D, 'hi', { land: D.land, pot: 1 }); dlRide(D); });
+  on('rdy', () => { D.ready = true; }); on('skip', () => { D.skip2 = true; }); on('eyes', (n) => { D.eyesHim = clamp(Math.floor(+n) || 0, 0, 99); }); on('state', (s) => dlHear(D, s));
   field('a', 3, (m) => dlSeen(D, m[0], m[1], 0, m[2]));
   field('arr', 7, (m) => {
     const [id, x, y, vx, vy, grav, power] = m; if (G.phase !== 'fight' || Math.hypot(vx, vy) > 900 || T - (D.arrT || 0) < 0.12) return; D.arrT = T;
     dlShot(D.R, clamp(x / 10, 0, WORLD_W), clamp(y / 10, -200, GROUND), vx, vy, clamp(grav, 100, 500), !!power, id, 0);
   });
-  field('par', 1, (m) => { const p = G.projs.find((q) => q.kind === 'harrow' && q.id === m[0]); if (p) { p.dead = true; clang(p.x, p.y, '#f3e2b0'); floatText(p.x, p.y - 10, 'Parry!', '#efe3c4'); } });
-  field('hit', 6, (m) => dlStruck(D, m)); field('ans', 4, (m) => dlAnswer(D, m));
+  field('par', 1, (m) => { const p = G.projs.find((q) => q.kind === 'harrow' && q.id === m[0]); if (p) { p.dead = p.cut = true; clang(p.x, p.y, '#f3e2b0'); floatText(p.x, p.y - 10, 'Parry!', '#efe3c4'); } });
+  field('hit', 6, (m) => dlStruck(D, m)); field('ans', 4, (m) => dlAnswer(D, m)); field('pot', 2, (m) => { if (!D.R.dead) dlHealth(D.R, m[1] / 10, m[0]); });
   field('drop', 2, (m) => { if (D.drops.size < 4 && !D.left) dlDrops(D, m[0], clamp(m[1], 40, WORLD_W - 40)); });
   field('took', 1, (m) => { const p = D.drops.get(m[0]); if (!p) return; D.drops.delete(m[0]); p.gone = true; dlPicked(D.R); });
   field('dead', 1, () => dlFoeFell(D));
@@ -8794,20 +8813,30 @@ function dlSlept(D, ms) {
   dlSend(D, 'quit', 1); dlOver(D, D.fightT < DL_EARLY ? 'none' : 'lose', 'away'); return true;
 }
 /* how my knight stands right now, as short numbers. flags: 1 looks right, 2 on the ground, 4 bow in hand, 8 shield, 16 down, 32 rolling, 64 safe, 128 hurt, 256 striking, 512 drawing the bow */
+const dlFlags = (h) => (h.face > 0 ? 1 : 0) | (h.onGround ? 2 : 0) | (h.weapon === 'bow' ? 4 : 0) | (h.block ? 8 : 0) | (h.dead ? 16 : 0) | (h.roll ? 32 : 0) | (h.inv > 0 && !h.roll ? 64 : 0) | (h.hurtT > 0 ? 128 : 0) | (h.atk ? 256 : 0) | (h.bow ? 512 : 0);
 function dlPack(D, h) {
-  const a = h.atk, B = h.bow, f = (h.face > 0 ? 1 : 0) | (h.onGround ? 2 : 0) | (h.weapon === 'bow' ? 4 : 0) | (h.block ? 8 : 0) | (h.dead ? 16 : 0) | (h.roll ? 32 : 0) | (h.inv > 0 && !h.roll ? 64 : 0) | (h.hurtT > 0 ? 128 : 0) | (a ? 256 : 0) | (B ? 512 : 0);
-  return [Math.round(T * 1000), Math.round(h.x * 10), Math.round(h.y * 10), Math.round(h.vx), Math.round(h.vy), f, Math.round(h.hp * 10), D.atkN, a ? a.st : 0, a ? Math.round(a.t * 1000) : 0, (a && a.ph) | 0, B ? Math.round(B.ang * 100) : 0, B ? Math.round(B.pow * 100) : 0, h.roll ? Math.round(h.roll.t * 1000) : 0];
+  const a = h.atk, B = h.bow;
+  return [Math.round(T * 1000), Math.round(h.x * 10), Math.round(h.y * 10), Math.round(h.vx), Math.round(h.vy), dlFlags(h), Math.round(h.hp * 10), D.atkN, a ? a.st : 0, a ? Math.round(a.t * 1000) : 0, (a && a.ph) | 0, B ? Math.round(B.ang * 100) : 0, B ? Math.round(B.pow * 100) : 0, h.roll ? Math.round(h.roll.t * 1000) : 0, D.pots];
 }
+/* two clocks: the quickest message so far tells how far apart they are; every other one came that much later. If all of them are late for a while, his clock stood still (his game was in the background): start anew */
+function dlClock(o, late, first) { o.late = late - o.off > 0.3 ? o.late + 1 : 0; o.off = first || late < o.off || o.late > 6 ? late : o.off + (late - o.off) * 0.04; }
 function dlHear(D, s) {
-  if (!dlNums(s, 14)) return; const S = D.net || (D.net = { t: -1, at: 0, x: 0, y: GROUND, vx: 0, vy: 0, f: 3, ang: 0, pow: 0, rt: 0, ph: 0, n: 0 }), t = s[0] / 1000, late = T - t; if (t <= S.t) return;   // an old one that lost its way
-  /* the two clocks: the quickest state so far tells how far apart they are; every other one came that much later. If all of them are late for a while, his clock stood still (his game was in the background): start anew */
-  D.late = late - D.off > 0.3 ? D.late + 1 : 0; D.off = S.t < 0 || late < D.off || D.late > 6 ? late : D.off + (late - D.off) * 0.04;
-  S.t = t; S.at = T; S.x = clamp(s[1] / 10, 12, WORLD_W - 12); S.y = clamp(s[2] / 10, -300, GROUND); S.vx = clamp(s[3], -500, 500); S.vy = clamp(s[4], -900, 1000); S.f = s[5] | 0; S.ang = clamp(s[11] / 100, -1.6, 1.6); S.pow = clamp(s[12] / 100, 0, 1); S.rt = clamp(s[13] / 1000, 0, ROLL_T); S.ph = clamp(s[10] | 0, 0, 2); S.n = s[7];
-  const R = D.R; if (!R || R.dead) return; R.hp = Math.min(R.hp, clamp(s[6] / 10, 0, 100));   // nobody gets health back in a duel, so what I know only goes down (this state may be older than his answer to my last hit)
+  if (!dlNums(s, 14)) return; const S = D.net || (D.net = { t: -1, at: 0, x: 0, y: GROUND, vx: 0, vy: 0, f: 3, ang: 0, pow: 0, rt: 0, ph: 0, n: 0 }), t = s[0] / 1000; if (t <= S.t) return;   // an old one that lost its way
+  dlClock(D, T - t, S.t < 0); S.t = t; S.at = T; S.x = clamp(s[1] / 10, 12, WORLD_W - 12); S.y = clamp(s[2] / 10, -300, GROUND); S.vx = clamp(s[3], -500, 500); S.vy = clamp(s[4], -900, 1000); S.f = s[5] | 0; S.ang = clamp(s[11] / 100, -1.6, 1.6); S.pow = clamp(s[12] / 100, 0, 1); S.rt = clamp(s[13] / 1000, 0, ROLL_T); S.ph = clamp(s[10] | 0, 0, 2); S.n = s[7];
+  const R = D.R; if (!R || R.dead) return; dlHealth(R, s[6] / 10, s[14]);
   if (S.f & 256) dlSeen(D, s[7], s[8], s[9] / 1000, S.f & 1 ? 1 : -1);
 }
 function dlSeen(D, n, st, t, face) {   // he begins a strike: his report or his next state tells it, whichever is here first
   const R = D.R; if (!R || R.dead || n <= D.seen || !SWING[st]) return; D.seen = n; R.face = face < 0 ? -1 : 1; R.bow = R.roll = null; R.atk = { st, t: clamp(t || 0, 0, 0.2), dur: SWING[st].dur, fired: false, ph: 0, hang: 0 };
+}
+
+/* ---------- healing potions: everybody decides about their own health, so a potion only helps whoever is still standing. The other side hears how many it were so far ---------- */
+function dlDrink() { const D = G.duel; D.pots++; dlSend(D, 'pot', [D.pots, Math.round(G.hero.hp * 10)]); if (D.pots >= SHOP.potion.max && save.potions > 0) G.noPotions = true; }   // (nobody can carry more than that)
+/* the health of another knight as he reports it, n: his potions so far. A report may be older than what I know already: with the same number of potions it
+   only goes down, one more potion sets it anew (but never by more than a potion gives, whatever he says) */
+function dlHealth(R, hp, n) {
+  hp = clamp(hp, 0, 100); n = clamp(Math.floor(n) || 0, 0, SHOP.potion.max); if (n < R.pots) return; if (n === R.pots) { R.hp = Math.min(R.hp, hp); return; }
+  R.hp = Math.min(hp, R.hp + SHOP.potion.heal * (n - R.pots)); R.pots = n; potionFx(R);
 }
 
 /* ---------- hits ---------- */
@@ -8816,7 +8845,7 @@ function dlTakeHit(dmg, dir, src, hx, hy, o) {
   const D = G.duel, R = D.R, h = G.hero; if (G.phase !== 'fight' || h.dead || R.dead || R.roll || R.inv > 0) return false;
   const arrow = src === 'arrow', bw = heroBow(), sw = heroSword(), st = arrow ? -1 : h.atk ? h.atk.st : 0, heavy = !arrow && !!o.heavy, p = arrow ? G.projs.find((q) => q.kind === 'harrow' && q.x === hx && q.y === hy) : null;
   if (p && !p.id) dlTell(D, p);
-  const q = { i: ++D.hitN, src, x: dir, crit: !!o.crit, heavy, power: !!o.power, d: (arrow ? dmg / bw.pow * dlString(bw) : dmg / sw.dmg * dlBlade(sw)) * (o.crit ? 1.5 : 1), hx: hx - R.x, hy: hy - R.y, r: 1 };
+  const q = { i: ++D.hitN, src, x: dir, crit: !!o.crit, heavy, power: !!o.power, d: (arrow ? dmg / bw.pow * dlString(bw) : dmg / sw.dmg * dlBlade(sw)) * (o.crit ? 1.5 : 1), hx: hx - R.x, hy: hy - R.y, r: 1, at: T };
   if (!D.link) { const a = dlKnock(R, q); if (!a[0]) return false; q.r = a[0]; dlFeel(R, q); dlCount(D, q, a); if (R.hp <= 0) dlFoeFell(D); return a[0] === 2 ? 'blocked' : true; }
   /* he decides, but the blow is felt at once, the way it looks from here: on the shield or not */
   if (R.block && dir === -R.face && !heavy) q.r = 2; else { D.flyT = Math.min(0.24, D.lag * 2 + 0.05); R.vx = dir * 230; R.vy = -230; R.hurtT = 0.22; R.inv = 0.3; }
@@ -8826,16 +8855,16 @@ function dlTakeHit(dmg, dir, src, hx, hy, o) {
 }
 function dlFeel(R, q) {   // blood and sparks, or the clang of a shield
   const x = R.x + q.hx, y = R.y + q.hy, h = G.hero;
-  if (q.r === 1) { R.flash = 0.11; impact(x, y, q.x, q.src, q.crit, q.heavy, q.power); if (q.src === 'arrow') sfx('thunk', true); else sfx('hit', true, q.heavy || q.crit); if (q.crit) sfx('crit'); G.hitstop = Math.max(G.hitstop, q.src === 'arrow' ? 0.02 : q.heavy ? 0.07 : 0.045); kick(q.x, q.heavy ? 4 : 2); return; }
+  if (q.r === 1) { R.flash = 0.11; impact(x, y, q.x, q.src, q.crit, q.heavy, q.power, q.by); if (q.src === 'arrow') sfx('thunk', true); else sfx('hit', true, q.heavy || q.crit); if (q.crit) sfx('crit'); G.hitstop = Math.max(G.hitstop, q.src === 'arrow' ? 0.02 : q.heavy ? 0.07 : 0.045); kick(q.x, q.heavy ? 4 : 2); return; }
   clang(q.r === 2 ? R.x + R.face * 9 : x, q.r === 2 ? R.y - 22 : y, '#f1e3b8'); floatText(R.x, R.y - 54, q.r === 2 ? 'Blocked!' : 'Parry!', '#e6dcc4'); if (q.src === 'sword' && !h.dead) h.vx = -q.x * 140;
 }
 function dlCount(D, q, a) {   // what the hit really did
-  const R = D.R, k = G.cmb; R.hp = Math.min(R.hp, a[2]); if (a[0] !== 1) return;
-  floatText(R.x + rand(-5, 5), R.y - 52, Math.max(1, Math.round(a[1])) + (q.crit ? '!' : ''), q.crit ? '#f2c35a' : '#efe6d2', q.crit ? 19 : q.heavy ? 14 : 12);
+  const R = D.R, k = G.cmb; dlHealth(R, a[2], a[3]); dlTold(D, false, a, q.x, (q.crit ? 1 : 0) | (q.heavy ? 2 : 0) | (q.src === 'arrow' ? 4 : 0) | (q.power ? 8 : 0), q.hx, q.hy, q.at); if (a[0] !== 1) return; dlNumber(R, a[1], q);
   k.n++; k.t = 3; k.pop = 0; k.fade = 0; k.best = Math.max(k.best, k.n);
 }
+function dlNumber(R, d, q) { floatText(R.x + rand(-5, 5), R.y - 52, Math.max(1, Math.round(d)) + (q.crit ? '!' : ''), q.crit ? '#f2c35a' : '#efe6d2', q.crit ? 19 : q.heavy ? 14 : 12); }
 function dlAnswer(D, m) {
-  const q = D.hits.get(m[0]), R = D.R; if (!q || R.dead) return; D.hits.delete(q.i); const r = m[1] | 0, a = [r, clamp(m[2] / 10, 0, 60), clamp(m[3] / 10, 0, 100)];
+  const q = D.hits.get(m[0]), R = D.R; if (!q || R.dead) return; D.hits.delete(q.i); const r = m[1] | 0, a = [r, clamp(m[2] / 10, 0, 60), clamp(m[3] / 10, 0, 100), m[4]];
   if (r !== q.r && r > 0 && r < 4) { q.r = r; dlFeel(R, q); }
   if (r === 1) { R.inv = q.heavy ? DL_SAFE2 : DL_SAFE; R.hurtT = Math.max(R.hurtT, 0.15); R.atk = R.bow = null; } else { R.inv = 0; R.hurtT = 0; D.flyT = 0; }
   dlCount(D, q, a);
@@ -8846,7 +8875,7 @@ function dlStruck(D, m) {
   const crit = fl & 1 ? 1.5 : 1, most = 1 + crit * (arrow ? 22.5 * dlString(D.kit.bow) : dlBlade(D.kit.sword) * SWING[st].dmg);
   if (arrow && D.parried.has(id)) a = [3, 0, h.hp]; else if (arrow || Math.abs(h.x - D.R.x) < 200) a = dlSuffer(D, clamp(d / 10, 0, Math.min(60, most)), dir < 0 ? -1 : 1, !arrow && !!SWING[st].heavy);
   if (arrow && a[0]) for (const p of G.projs) if (p.kind === 'earrow' && p.id === id && !p.dead) { p.told = p.dead = true; if (a[0] === 2) dlBounce(p); }
-  dlSend(D, 'ans', [i, a[0], Math.round(a[1] * 10), Math.round(a[2] * 10)]); if (h.dead) dlFell(D);
+  dlSend(D, 'ans', [i, a[0], Math.round(a[1] * 10), Math.round(a[2] * 10), D.pots]); dlTold(D, true, a, dir < 0 ? -1 : 1, (fl & 3) | (arrow ? 4 : 0), dir < 0 ? 8 : -8, -28, T); if (h.dead) dlFell(D);
 }
 /* what a blow does to my knight: [0 nothing (rolling, or hit a moment ago) | 1 hurt | 2 on the shield, health lost, health left] */
 function dlSuffer(D, d, dir, heavy) {
@@ -8865,15 +8894,15 @@ function dlTell(D, p) { p.id = ++D.arrN; dlSend(D, 'arr', [p.id, Math.round(p.x 
 /* the rival's arrow on my screen. Over the line it is only to be seen (and to be struck down), the hit is reported by his side; a computer knight's arrow (hurt > 0) hits right here */
 function dlShot(R, x, y, vx, vy, grav, power, id, hurt) {
   R.bow = null; R.bowRel = 0.2; R.lastAng = Math.atan2(vy, Math.abs(vx)); sfx('bow'); if (power) { sfx('powerShot'); burst(x, y, 10, '#cdeeff', 0.2); ringFx(x, y, 2, 12, '#bfe6fa', 0.2); }
-  G.projs.push({ kind: 'earrow', x, y, vx, vy, grav, power, life: 2.4, id, hurt, update: dlArrowFly });
+  const p = { kind: 'earrow', x, y, vx, vy, grav, power, life: 2.4, id, hurt, update: dlArrowFly }; G.projs.push(p); return p;
 }
 function dlArrowFly(p, dt) {
-  const D = G && G.duel, h = G.hero; if (!D) return;
-  if (p.dead) { if (!p.told) { p.told = true; D.parried.add(p.id); dlSend(D, 'par', p.id); } return; }   // my blade struck it out of the air
+  const D = G && (G.duel || G.watch), h = G && G.hero; if (!D) return;
+  if (p.dead) { if (!p.told) { p.told = p.cut = true; D.parried.add(p.id); dlSend(D, 'par', p.id); } return; }   // my blade struck it out of the air
   if (p.stuck) return; p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt;
   if (p.power && Math.random() < 0.8) part({ kind: 'ember', x: p.x - p.vx * 0.012, y: p.y - p.vy * 0.012, vx: rand(-10, 10), vy: rand(-10, 10), life: rand(0.15, 0.3), size: 1, color: pick(['#cdeeff', '#9fd8ff', '#ffffff']) });
   if (p.hurt && !h.dead) {
-    const r = hRect(h); if (p.x > r.x0 - 4 && p.x < r.x1 + 4 && p.y > r.y0 - 4 && p.y < r.y1 + 4) { const a = dlSuffer(D, p.hurt, Math.sign(p.vx) || 1, false); if (a[0]) { p.told = p.dead = true; if (a[0] === 2) dlBounce(p); if (h.dead) dlFell(D); return; } }
+    const r = hRect(h); if (p.x > r.x0 - 4 && p.x < r.x1 + 4 && p.y > r.y0 - 4 && p.y < r.y1 + 4) { const s = Math.sign(p.vx) || 1, a = dlSuffer(D, p.hurt, s, false); if (a[0]) { dlTold(D, true, a, s, 4 | (p.power ? 8 : 0), p.x - h.x, p.y - h.y, T); p.told = p.dead = true; if (a[0] === 2) dlBounce(p); if (h.dead) dlFell(D); return; } }
   }
   if (p.y >= GROUND - 1) { p.y = GROUND - 1; p.stuck = true; p.life = Math.min(p.life, 1.2); dust(p.x, GROUND, 2); }
   if (p.x < -40 || p.x > WORLD_W + 40) p.told = p.dead = true;
@@ -8888,13 +8917,14 @@ function dlPicked(R) { R.arrows = Math.min(30, R.arrows + 5); sfx('arrowsPick');
 
 /* ---------- the rival: the same body as mine, moved by the other side or by the computer ---------- */
 function dlRival(D) {
-  return Object.assign(makeHero(), { type: 'rival', fly: true, hpShow: 0, anim: 0, kit: D.kit, takeHit: dlTakeHit, draw: (c, e) => drawFighter(c, e, e.kit), update: (e, dt) => {
+  return Object.assign(makeHero(), { type: 'rival', fly: true, hpShow: 0, anim: 0, pots: 0, kit: D.kit, takeHit: dlTakeHit, draw: (c, e) => drawFighter(c, e, e.kit), update: (e, dt) => {
     for (const k of DL_TICKS) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
-    if (e.dead) { e.deadT += dt; e.vx = approach(e.vx, 0, (e.downT ? 900 : 400) * dt); physics(e, dt, true); e.x = clamp(e.x, 12, WORLD_W - 12); if (e.onGround || e.downT) updateDeath(e, dt); return; }
+    if (e.dead) { dlLie(e, dt); return; }
     if (D.link) dlFollow(D, e, dt); else dlBody(e, G.phase === 'fight' ? dlThink(D.mind, e, G.hero, dt) : DL_IDLE, dt);
     if (e.onGround && Math.abs(e.vx) > 25) e.runPhase += Math.abs(e.vx) * dt * 0.075; e.h = e.block || e.roll ? 32 : 44;
   } });
 }
+function dlLie(e, dt) { e.deadT += dt; e.vx = approach(e.vx, 0, (e.downT ? 900 : 400) * dt); physics(e, dt, true); e.x = clamp(e.x, 12, WORLD_W - 12); if (e.onGround || e.downT) updateDeath(e, dt); }
 const DL_TICKS = ['inv', 'hurtT', 'landT', 'atkCd', 'comboT', 'bowCd', 'bowRel', 'rollCd'];
 const DL_SOFT = { ahead: 0.24, x: 9, y: 16 };   // how long (s) he goes on without news, and how fast he is pulled to where he should be
 /* he moves on from his last state the way he was going, and every new state pulls him softly to where he really is. Only a big gap makes him jump there */
@@ -8909,12 +8939,16 @@ function dlFollow(D, R, dt) {
     else { if (on) { R.x += S.vx * dt; if (!gr) R.y += vy * dt; } R.x += (x - R.x) * (1 - Math.exp(-dt * DL_SOFT.x)); R.y = Math.min(GROUND, R.y + (y - R.y) * (1 - Math.exp(-dt * DL_SOFT.y))); }
     R.x = clamp(R.x, 12, WORLD_W - 12); R.vx = on ? S.vx : 0; R.vy = vy; R.onGround = gr || y >= GROUND; if (R.onGround && GROUND - R.y < 1) R.y = GROUND;
   }
+  dlPose(R, S, dt, air);
+  if (R.atk) { if (S.n === D.seen && S.ph > R.atk.ph) { if (S.ph === 2) R.onGround = true; R.atk.ph = Math.min(S.ph, 1); } if (!(S.f & 256) && S.n >= D.seen && R.atk.t > 0.1 && R.atk.ph < 2) { R.atk = null; return; } dlSwing(R, dt, false); }
+}
+/* the rest of his body follows what he reports: landing, where he looks, weapon, shield, roll, bow */
+function dlPose(R, S, dt, air) {
   if (air && R.onGround) { dust(R.x, R.y, 6, true); R.landT = 0.12; }
   if (!R.atk) R.face = S.f & 1 ? 1 : -1; R.weapon = S.f & 4 ? 'bow' : 'sword'; R.block = !!(S.f & 8); if (S.f & 128) R.hurtT = Math.max(R.hurtT, 0.05); if (S.f & 64) R.inv = Math.max(R.inv, 0.07);
   if (S.f & 32) { if (!R.roll) { R.roll = { t: S.rt, dir: R.face }; R.atk = R.bow = null; sfx('dash'); dust(R.x, R.y, 6, true); } } else if (R.roll && R.roll.t > 0.12) R.roll = null;
   if (R.roll && (R.roll.t += dt) >= ROLL_T) R.roll = null;
   if (S.f & 512) { if (!R.bow) { R.bow = { ang: S.ang, pow: 0, full: false }; sfx('draw'); } const B = R.bow; B.ang += (S.ang - B.ang) * (1 - Math.exp(-dt * 18)); B.pow = S.pow; dlFull(R); } else R.bow = null;
-  if (R.atk) { if (S.n === D.seen && S.ph > R.atk.ph) { if (S.ph === 2) R.onGround = true; R.atk.ph = Math.min(S.ph, 1); } if (!(S.f & 256) && S.n >= D.seen && R.atk.t > 0.1 && R.atk.ph < 2) { R.atk = null; return; } dlSwing(R, dt, false); }
 }
 function dlFull(R) { const B = R.bow; if (B.pow < 0.97 || B.full) return; B.full = true; const o = bowOrigin(R, B.ang); burst(o.x, o.y, 7, '#cdeeff', 0.2); }   // the string is all the way back: a warning
 /* a strike of the rival: how it looks, and for the computer knight (own) also where it goes and whom it hits. The same clock as updateSwing and updateMove */
@@ -8940,7 +8974,7 @@ const dlAtk = (st) => ({ st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang
 function dlReach(R, k, x0, x1, y0, y1) {   // the computer knight's blade against my knight, once per strike
   const a = R.atk, h = G.hero, f = R.face, b = { x0: f > 0 ? R.x + x0 : R.x - x1, x1: f > 0 ? R.x + x1 : R.x - x0, y0: R.y + y0, y1: R.y + y1 }; if (a.hit || h.dead || !rectsHit(b, hRect(h))) return; a.hit = true; dlLand(R, k, a.st >= SPIN ? Math.sign(h.x - R.x) || f : f, SWING[a.st]);
 }
-function dlLand(R, k, dir, S) { const D = G.duel, a = dlSuffer(D, dlBlade(R.kit.sword) * k * (Math.random() < S.crit ? 1.5 : 1), dir, !!S.heavy); if (a[0] === 2) R.vx = -dir * 140; if (G.hero.dead) dlFell(D); }
+function dlLand(R, k, dir, S) { const D = G.duel, crit = Math.random() < S.crit, a = dlSuffer(D, dlBlade(R.kit.sword) * k * (crit ? 1.5 : 1), dir, !!S.heavy); dlTold(D, true, a, dir, (crit ? 1 : 0) | (S.heavy ? 2 : 0), -8 * dir, -28, T); if (a[0] === 2) R.vx = -dir * 140; if (G.hero.dead) dlFell(D); }
 function dlQuake(R) { const S = SWING[PUNCH], h = G.hero, r = hRect(h), x = R.x + R.face * 9, d = Math.max(0, r.x0 - x, x - r.x1); if (R.atk.hit || h.dead || d > S.reach || r.y1 < GROUND - 26) return; R.atk.hit = true; dlLand(R, lerp(S.dmg, 1, d / S.reach), Math.sign(h.x - x) || R.face, S); }
 
 /* ---------- the computer knight's body: the rules of updateHero for a second knight. inp is what a player would press ---------- */
@@ -9038,14 +9072,14 @@ const DL_MEET = 0.78, DL_BOLT = 3.08;   // nose to nose; both run off
 /* who does what, when (s): hiss and yowl in turns, then both at once, five quick slaps, a long stare */
 const DL_CUES = [[0.8, 'hiss', 0], [1.36, 'yowl', 1], [1.98, 'yowl', 0], [2.04, 'hiss', 1], [2.5, 'slap', 0], [2.6, 'slap', 1], [2.7, 'slap', 0], [2.8, 'slap', 1], [DL_BOLT, 'bolt', 0]];
 const DL_CRY = [[[0.8, 1.32], [1.98, 2.44]], [[1.36, 1.94], [2.04, 2.44]]];   // whose mouth is open when
-function dlCats(D) {
-  const seed = [...(D.uid || D.n)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7), mine = { fur: CAT, gear: save.look.kitty }, his = { fur: DL_FURS[seed % DL_FURS.length], gear: D.look.kitty }, two = D.left ? [mine, his] : [his, mine];
+const dlFur = (key) => DL_FURS[[...key].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % DL_FURS.length];
+function dlCats(two) {   // the left one and the right one: { fur, gear }
   return { type: 'cats', x: WORLD_W / 2, y: GROUND, w: 1, h: 1, phased: true, fly: true, flash: 0, hpShow: 0, anim: 0, t: 0, cue: 0, marks: [], update: dlCatsStep, draw: dlCatsDraw,
     cats: two.map((k, i) => Object.assign(k, { side: i ? 1 : -1, x: WORLD_W / 2 + (i ? DL_GAP - 20 : 20 - DL_GAP), y: GROUND, puff: 0, lean: 0, open: 0, paw: 0, shut: 0 })) };
 }
 const dlCrying = (i, t) => DL_CRY[i].some((q) => t >= q[0] && t < q[1]);
 function dlCatsStep(e, dt) {
-  if (G.phase === 'intro') return; const t = (e.t += dt), D = G.duel, soft = 1 - Math.exp(-dt * 15);
+  if (G.phase === 'intro') return; const t = (e.t += dt), D = G.duel || G.watch, soft = 1 - Math.exp(-dt * 15);
   D.zoom = approach(D.zoom, t > 0.12 && t < DL_BOLT && G.phase === 'cats' ? 1 : 0, dt * (G.phase === 'cats' ? 1.9 : 3.2));
   while (e.cue < DL_CUES.length && t >= DL_CUES[e.cue][0]) {
     const [at, what, i] = DL_CUES[e.cue++], k = e.cats[i], late = t - at > 0.3; if (late && what !== 'bolt') continue;
@@ -9106,45 +9140,54 @@ function dlCloseUp(c, z) {   // nearer to the cats: the finished picture of the 
 function dlSide(c, x, dir, h, who, name, col) {   // a portrait, hearts and a name; dir 1 to the right (mine), -1 to the left (his)
   medallion(c, x, 24, 15, who); const n = Math.round(h.maxHp / HEART_HP);
   for (let i = 0; i < n; i++) {
-    const f = clamp((h.hp - i * HEART_HP) / HEART_HP, 0, 1); let s = 15, y = 11; if (h.hp > 0 && h.hp <= HEART_HP && !i) s *= 1 + Math.max(0, Math.sin(T * 9)) * 0.2; if ((dir > 0 ? G.heartHit : h.flash) > 0 && f > 0 && f < 1) y += Math.sin(T * 70) * 1.5;
+    const f = clamp((h.hp - i * HEART_HP) / HEART_HP, 0, 1); let s = 15, y = 11; if (h.hp > 0 && h.hp <= HEART_HP && !i) s *= 1 + Math.max(0, Math.sin(T * 9)) * 0.2; if ((h === G.hero ? G.heartHit : h.flash) > 0 && f > 0 && f < 1) y += Math.sin(T * 70) * 1.5;
     drawHeart(c, x + dir * (29.5 + i * 19) - s / 2, y - (s - 15) / 2, 'hero', s, f);
   }
   outlined(c, name, x + dir * 22, 41, col, dir > 0 ? 'left' : 'right', 13);
 }
 const dlLineIcon = () => pixIcon('dl-line', 13, 11, () => { const g = '#e9dcbc'; rect(0, 8, 2, 3, g); rect(3, 6, 2, 5, g); rect(6, 3, 2, 8, '#8a7f6a'); rect(9, 0, 2, 11, '#8a7f6a'); line(7, 1, 12, 6, '#d0503e'); line(12, 1, 7, 6, '#d0503e'); });
 const DL_MINE = '#f6dc94', DL_HIS = '#efe3c8';
+/* names over the heads; when the two stand close, his moves up a line. who: his portrait, for when he is outside the picture */
+function dlNames(c, h, R, mine, his, col, who) {
+  const at = (e) => (e.x - G.camX) * ZOOM, up = (e) => (e.y - (e.block || e.roll ? 44 : 55) - VIEW_Y0) * ZOOM, x1 = at(h), x2 = at(R), y1 = up(h); let y2 = up(R); c.font = '700 11px "Germania One", "Pixelify Sans", monospace';
+  const w = (c.measureText(mine).width + c.measureText(his).width) / 2 + 6; if (Math.abs(x1 - x2) < w && Math.abs(y1 - y2) < 13) y2 = y1 - 13;
+  outlined(c, mine, x1, y1, col, 'center', 11); if (R.dead) return; if (x2 > 6 && x2 < VW - 6) outlined(c, his, x2, y2, DL_HIS, 'center', 11); else dlAway(c, x2 < 6, y2, who);
+}
+/* how many people are watching: an eye and a number, top middle, only when somebody does. It swells for a moment when one more comes */
+const dlEyeIcon = () => pixIcon('dl-eye', 17, 11, () => { poly([0, 5.5, 4, 1.4, 8.5, 0, 13, 1.4, 17, 5.5, 13, 9.6, 8.5, 11, 4, 9.6], '#2a1e15'); poly([1.6, 5.5, 4.6, 2.5, 8.5, 1.2, 12.4, 2.5, 15.4, 5.5, 12.4, 8.5, 8.5, 9.8, 4.6, 8.5], '#efe6d0'); disc(8.5, 5.5, 3.4, '#4f7d96'); disc(8.5, 5.5, 1.7, '#17130f'); dot(7, 4, '#ffffff'); });
+function dlEyes(c, D) {
+  if (!(D.eyes > 0)) return; const u = clamp((T - D.eyeT) / 0.45, 0, 1), k = 1 + Math.sin(u * Math.PI) * 0.32 * (1 - u * 0.5), txt = String(D.eyes); c.save(); c.translate(VW / 2, 23); c.scale(k, k); c.font = numFont(18); const w = c.measureText(txt).width;
+  drawIcon(c, dlEyeIcon(), -w / 2 - 3, 0, 1.3); outNum(c, txt, 12 - w / 2, 1, '#f2e8d0', 'left', 18); c.restore();
+}
 function dlHud(c) {
   const D = G.duel, h = G.hero, R = D.R, z = easeInOut(D.zoom), L = safe.l + 27, E = VW - safe.r - 61, mine = save.nick || 'Knight', p = G.phase;
-  if (z > 0.01) dlCloseUp(c, z); if (z > 0.98) { if (p === 'cats') dlSkipSign(c, D); return; }
+  if (z > 0.01) dlCloseUp(c, z); if (z > 0.98) { if (p === 'cats') dlSkipSign(c, D); dlEyes(c, D); return; }
   c.save(); c.globalAlpha = 1 - z;
-  /* names over the heads; when the two stand close, his moves up a line */
-  if (p === 'fight' || p === 'cats' || p === 'intro') {
-    const at = (e) => (e.x - G.camX) * ZOOM, up = (e) => (e.y - (e.block || e.roll ? 44 : 55) - VIEW_Y0) * ZOOM, x1 = at(h), x2 = at(R), y1 = up(h); let y2 = up(R); c.font = '700 11px "Germania One", "Pixelify Sans", monospace';
-    const w = (c.measureText(mine).width + c.measureText(D.n).width) / 2 + 6; if (Math.abs(x1 - x2) < w && Math.abs(y1 - y2) < 13) y2 = y1 - 13;
-    outlined(c, mine, x1, y1, DL_MINE, 'center', 11); if (!R.dead) { if (x2 > 6 && x2 < VW - 6) outlined(c, D.n, x2, y2, DL_HIS, 'center', 11); else dlAway(c, x2 < 6, y2); }
-  }
+  if (p === 'fight' || p === 'cats' || p === 'intro') dlNames(c, h, R, mine, D.n, DL_MINE, 'rival');
   dlSide(c, L, 1, h, 'knight', mine, DL_MINE); dlSide(c, E, -1, R, 'rival', D.n, DL_HIS);
   drawIcon(c, iconArrow(), L + 29, 60, 1.2); const w = outNum(c, String(h.arrows), L + 40, 60, h.arrows <= 3 ? '#f0a08e' : '#f2e8d0', 'left', 17); drawIcon(c, h.weapon === 'sword' ? iconSword(heroSword()) : iconBow(), L + 58 + w, 60, 0.8);
+  if (!touchMode && !G.noPotions) { c.globalAlpha = (1 - z) * (canDrink(h) ? 1 : 0.5); drawIcon(c, iconFlask(), L + 84 + w, 59, 1.1); outNum(c, String(save.potions || 0), L + 94 + w, 60, '#f2e8d0', 'left', 17); c.globalAlpha = 1 - z; }   // (on a phone the flask is a button)
   if (D.link && !D.over && p !== 'intro' && T - D.heard > 1 && (T * 2.4 | 0) % 2) drawIcon(c, dlLineIcon(), E - 28, 62, 1.6);   // nothing heard from the other side for a second
-  c.restore(); if (p === 'cats') dlSkipSign(c, D); else drawCombo(c, VW - safe.r - 16, 92);
+  c.restore(); dlEyes(c, D); if (p === 'cats') dlSkipSign(c, D); else drawCombo(c, VW - safe.r - 16, 92);
 }
 function dlSkipSign(c, D) {   // two arrow heads, one for each player: lit when that one has seen enough of the cats
   const x = VW / 2, y = 340; c.save(); c.globalAlpha = clamp((G.phaseT - 0.5) * 3, 0, 1); c.fillStyle = 'rgba(18,13,9,.55)'; rr(c, x - 21, y - 11, 42, 22, 11); c.fill();
   chevron(c, x - 6, y, Math.PI / 2, D.skip); chevron(c, x + 6, y, Math.PI / 2, D.link ? D.skip2 : D.skip); c.restore();
 }
-function dlAway(c, left, y) {   // he is outside the picture: his portrait at the edge, on that side and as high as he is
-  const x = left ? safe.l + 26 : VW - safe.r - 26; y = clamp(y + 30, 104, 196); medallion(c, x, y, 11, 'rival'); chevron(c, x + (left ? -19 : 19), y, left ? -Math.PI / 2 : Math.PI / 2, true);
+function dlAway(c, left, y, who) {   // he is outside the picture: his portrait at the edge, on that side and as high as he is
+  const x = left ? safe.l + 26 : VW - safe.r - 26; y = clamp(y + 30, 104, 196); medallion(c, x, y, 11, who); chevron(c, x + (left ? -19 : 19), y, left ? -Math.PI / 2 : Math.PI / 2, true);
 }
 
 /* ---------- the end ---------- */
 function dlOver(D, res, why) {   // res: win, lose, draw, none (does not count)
-  if (D.over || !(G && G.duel === D)) return; D.over = { res, why, at: T }; D.asking = false; if (state === 'play') showScreen(null); G.hitstop = 0; G.phase = 'over'; G.phaseT = 0; G.cut = true; sfx('setBoss', false);
+  if (D.over || !(G && G.duel === D)) return; D.over = { res, why, at: T }; D.asking = false; if (state === 'play') showScreen(null); G.hitstop = 0; G.phase = 'over'; G.phaseT = 0; G.cut = true; sfx('setBoss', false); if (D.show) D.show.flush();
 }
 function dlFell(D) {   // my knight is down (hurtHero has seen to the fall itself)
   if (D.fell) return; D.fell = true; dlSend(D, 'dead', 1); if (D.over) { G.phase = 'over'; return; } dlOver(D, 'lose', 'ko');
 }
+function dlDown(R) { Object.assign(R, { dead: true, deadT: 0, hp: 0, block: false, bow: null, atk: null, roll: null, hurtT: 0 }); sfx('die'); G.slow = 0.5; G.slowT = 1; }
 function dlFoeFell(D) {   // the rival is down. If I fell before he could know it, it is a draw: from then on nobody can be hurt any more
-  const R = D.R; if (R.dead) return; Object.assign(R, { dead: true, deadT: 0, hp: 0, block: false, bow: null, atk: null, roll: null, hurtT: 0 }); D.flyT = 0; sfx('die'); G.slow = 0.5; G.slowT = 1;
+  const R = D.R; if (R.dead) return; dlDown(R); D.flyT = 0;
   if (!D.over) dlOver(D, 'win', 'ko'); else if (D.fell && D.over.why === 'ko') D.over.res = 'draw';
 }
 function dlResult(D) {
@@ -9164,10 +9207,122 @@ function duelDone(r) {
   return pay;
 }
 
+/* ---------- my fight for those who watch it (Net.show asks for a picture 8 times a second, and only while somebody watches) ----------
+   A happening: [number, when, what, whose knight (0 the left one, 1 the right one), ...]
+     0 a strike: which, looks to    1 hit: how (1 hurt, 2 on the shield, 3 an arrow struck down), health lost * 10, from where, flags, where (x, y), health left * 10, his potions so far
+     2 a shot: number of the arrow, x * 10, y * 10, vx, vy, gravity, full power    3 an arrow is gone: its number, 1 = struck out of the air */
+function dlNews(D, me, what, at, ...more) { D.news.push([++D.newsN, at, what, me === D.left ? 0 : 1, ...more]); if (D.news.length > 30) D.news.shift(); }
+function dlTold(D, me, a, dir, fl, hx, hy, at) { if (D.show && a[0]) dlNews(D, me, 1, at, a[0], Math.round(a[1] * 10), dir, fl, Math.round(hx), Math.round(hy), Math.round(a[2] * 10), me ? D.pots : a[3] | 0); }
+function dlTrack(D) {   // every step: new strikes, arrows that fly off and arrows that are gone, and how many are watching
+  const h = G.hero, R = D.R, n = D.show.n, all = n + D.eyesHim; if (n !== D.eyesMe) { D.eyesMe = n; dlSend(D, 'eyes', n); } if (all > D.eyes) D.eyeT = T; D.eyes = all;
+  if (h.atk && h.atk !== D.sawMe) { D.sawMe = h.atk; dlNews(D, true, 0, T - h.atk.t, h.atk.st, h.face); }
+  if (R.atk && R.atk !== D.sawHim) { D.sawHim = R.atk; dlNews(D, false, 0, T - R.atk.t, R.atk.st, R.face); }
+  for (const p of G.projs) if (!p.no && !p.spent && (p.kind === 'harrow' || p.kind === 'earrow')) { p.no = ++D.airN; D.air.push(p); dlNews(D, p.kind === 'harrow', 2, T, p.no, Math.round(p.x * 10), Math.round(p.y * 10), Math.round(p.vx), Math.round(p.vy), Math.round(p.grav), p.power ? 1 : 0); }
+  if (D.air.length) D.air = D.air.filter((p) => { if (p.dead && !p.stuck) dlNews(D, p.kind === 'harrow', 3, T, p.no, p.cut ? 1 : 0); return !p.dead && !p.stuck; });
+}
+function dlFirst(D) {   // what never changes: the land, which of the two is me, names and looks (the left one first)
+  const two = [[save.nick || 'Knight', packLook(save.look)], [D.n, packLook(D.look)]]; if (!D.left) two.reverse(); return { land: D.land, me: D.left ? 0 : 1, n: two.map((q) => q[0]), l: two.map((q) => q[1]) };
+}
+function dlNow(D) {   // the newest picture: [clock, phase, how long already, how many watch, both knights, bundles of arrows, what happened lately (its time as ms ago), the end: who won (2 nobody, 3 it does not count), fell or not]
+  if (!(G && G.duel === D && D.R)) return null; const ms = Math.round(T * 1000), two = [dlStand(G.hero, D.pots), dlStand(D.R, D.R.pots)], O = D.over, me = D.left ? 0 : 1, p = O ? 3 : G.phase === 'intro' ? 0 : G.phase === 'cats' ? 1 : 2; if (!D.left) two.reverse();
+  while (D.news.length && T - D.news[0][1] > 1.6) D.news.shift();
+  return [ms, p, Math.round((p === 1 ? D.cats.t : G.phaseT) * 1000), D.eyes, two, [...D.drops].map(([i, q]) => [i, Math.round(q.x)]), D.news.map((q) => { const e = q.slice(); e[1] = ms - Math.round(q[1] * 1000); return e; }),
+    O ? [O.res === 'win' ? me : O.res === 'lose' ? 1 - me : O.res === 'draw' ? 2 : 3, O.why === 'ko' ? 1 : 0] : 0];
+}
+const dlStand = (h, pots) => [Math.round(h.x * 10), Math.round(h.y * 10), Math.round(h.vx), Math.round(h.vy), dlFlags(h), Math.round(h.hp * 10), h.bow ? Math.round(h.bow.ang * 100) : 0, h.bow ? Math.round(h.bow.pow * 100) : 0, h.roll ? Math.round(h.roll.t * 1000) : 0, pots];
+
+/* ---------- watching: the fight of two others, as the one shows it who was asked (Room.watch in 47-net.js, arView in 48-arena.js) ----------
+   His pictures come 8 times a second. What you see runs a third of a second behind them: so there is always a next picture to walk to, and every
+   strike, hit and arrow happens at its own moment. You have no knight here and nothing is counted (G.noHero) */
+const DW_LAG = 0.34, DW_DEAF = 6;   // how far behind (s); so long without a new picture, and it is over
+function startWatch(view) {
+  const F = view.first && typeof view.first === 'object' ? view.first : {}, at = (a, i) => (Array.isArray(a) ? a[i] : ''); dlBind();
+  const W = { view, land: DL_LANDS.includes(F.land) ? F.land : DL_LANDS[0], me: F.me === 1 ? 1 : 0, k: [0, 1].map((i) => dwKnight(i, dlName(at(F.n, i)), unpackLook(at(F.l, i)))), q: [], ev: [], n: -1, a: null, b: null, u: 0, at: 0, last: T, off: 0, late: 0, heard: T,
+    ph: -1, eyes: 0, eyeT: -9, zoom: 0, cats: null, drops: new Map(), over: false, say: 0, end: 0, left: false };
+  view.listen((m) => dwHear(W, m)); cloudTransition(() => dwField(W), { quick: true });
+}
+const dwKnight = (side, name, look) => Object.assign(makeHero(), { type: 'rival', fly: true, hpShow: 0, anim: 0, pots: 0, side, name, look, kit: lookKit(look), S: { f: 0, ang: 0, pow: 0, rt: 0 }, draw: (c, e) => drawFighter(c, e, e.kit), update: dwMove });
+const dwStand = (k) => ({ x: clamp(k[0] / 10, 12, WORLD_W - 12), y: clamp(k[1] / 10, -300, GROUND), vy: clamp(k[3], -900, 1000), f: k[4] | 0, hp: clamp(k[5] / 10, 0, 100), ang: clamp(k[6] / 100, -1.6, 1.6), pow: clamp(k[7] / 100, 0, 1), rt: clamp(k[8] / 1000, 0, ROLL_T), n: k[9] });
+function dwHear(W, m) {   // one picture (dlNow). Nothing is taken on trust: only numbers, and only inside their limits
+  if (!Array.isArray(m) || !dlNums(m.slice(0, 4), 4) || !Array.isArray(m[4]) || m[4].length !== 2 || !m[4].every((k) => dlNums(k, 9))) return;
+  const q = W.q, t = m[0] / 1000, first = !q.length, L = (a, n, most) => (Array.isArray(a) ? a.slice(-most).filter((e) => dlNums(e, n)) : []); if (!first && t <= q[q.length - 1].t) return;
+  W.heard = T; dlClock(W, T - t, first); q.push({ t, ph: clamp(m[1] | 0, 0, 3), pt: clamp(m[2] / 1000, 0, 9999), k: m[4].map(dwStand), drops: L(m[5], 2, 4), over: dlNums(m[7], 2) ? m[7] : [3, 0] }); if (q.length > 60) q.shift();
+  const n = clamp(Math.floor(m[3]), 0, 99); if (n > W.eyes) W.eyeT = T; W.eyes = n;
+  for (const e of L(m[6], 4, 40)) if (e[0] > W.n) { W.n = e[0]; if (!first || e[1] < DW_LAG * 1000) W.ev.push({ t: t - clamp(e[1], 0, 5000) / 1000, e }); }
+  W.ev.sort((x, y) => x.t - y.t); if (W.ev.length > 80) W.ev.splice(0, W.ev.length - 80);
+}
+function dwField(W) {   // behind the clouds: the land and both knights as they stand right now
+  newGame(modeLand(W.land), { mode: 'watch', watch: W, noHero: true, flow: dwFlow, focus: dwFocus, hud: dwHud, onPause: dwPause, finish: dwLeave, quit: dwLeave, noCoins: true, noPotions: true, noTimer: true, waveIdx: 0 });
+  G.hero.dead = true; G.enemies.push(...W.k); for (const i of [0, 1]) delete ICONS['pt-watch' + i]; showScreen('scr-watch'); if (!W.q.length) return;
+  dwSeek(W); const A = W.a, t = A.pt + W.at - A.t; W.k.forEach((e, i) => { const s = A.k[i]; Object.assign(e, { x: s.x, y: s.y, hp: s.hp, pots: clamp(Math.floor(s.n) || 0, 0, SHOP.potion.max), face: s.f & 1 ? 1 : -1, onGround: !!(s.f & 2) }); if (s.f & 16) Object.assign(e, { dead: true, hp: 0, downT: 1.4 }); });
+  if (A.ph < 2) { W.cats = dlCats([{ fur: CAT, gear: W.k[0].look.kitty }, { fur: dlFur(W.k[1].name), gear: W.k[1].look.kitty }]); if (A.ph) { W.cats.t = Math.max(0, t); for (const k of W.cats.cats) k.x = approach(k.x, WORLD_W / 2 + k.side * 16, 165 * t); } G.enemies.push(W.cats); }
+  dwDrops(W, A.drops, true); const vw = VW / ZOOM; G.camX = G.lastCam = clamp((A.ph < 2 ? WORLD_W / 2 : W.k[W.me].x) - vw / 2, 0, WORLD_W - vw);
+}
+function dwSeek(W) {   // the clock of the show runs a little faster or slower until it is where it should be; and the two pictures it stands between
+  const q = W.q, want = T - W.off - DW_LAG, gap = want - W.at; W.at = Math.min(q[q.length - 1].t, Math.abs(gap) > 1 ? want : W.at + (T - W.last) * clamp(1 + gap * 2.5, 0.75, 1.4)); W.last = T;
+  while (q.length > 1 && q[1].t <= W.at) q.shift(); const a = W.a = q[0], b = W.b = q[1] && W.at > a.t ? q[1] : a; W.u = b === a ? 0 : (W.at - a.t) / (b.t - a.t);
+}
+function dwFlow(dt) {
+  const W = G.watch, C = W.cats, start = W.ph < 0; G.phaseT += dt;
+  if (W.q.length) {
+    dwSeek(W); const A = W.a, p = A.ph; if (p > W.ph) {   // the next part begins
+      W.ph = p; G.phase = ['intro', 'cats', 'fight', 'over'][p]; G.phaseT = 0; if (p > 1) sfx('setBoss', p === 2); if (p === 2 && !start) sfx('horn'); if (p > 1 && C) C.t = Math.max(C.t, DL_BOLT);
+    }
+    if (p === 1 && C) { const t = A.pt + W.at - A.t; if (Math.abs(t - C.t) > 0.25) C.t = t; }
+    while (W.ev.length && W.ev[0].t <= W.at) dwPlay(W, W.ev.shift()); dwDrops(W, A.drops, false);
+  }
+  /* the end: somebody has won, or no pictures come any more */
+  if (W.left) return; const won = W.ph === 3, deaf = T - W.heard > (W.view.shut ? 0 : W.view.lost ? 3.5 : DW_DEAF);
+  if (!W.over && (won || deaf)) { W.over = true; W.say = T + (won && W.a.over[1] ? 0.9 : 0); if (!won) { G.phase = 'over'; sfx('setBoss', false); } }
+  if (W.over && !W.end && T >= W.say) { const who = won ? W.q[W.q.length - 1].over[0] : 3, K = W.k[who]; W.end = T + (K || who === 2 ? 3 : 2); G.banner = { t: 0, text: K ? lang('dlWon', { n: K.name }) : lang(who === 2 ? 'dlDraw' : 'dlEnded'), sub: '' }; if (K) sfx('victory'); }
+  if (W.end && T > W.end) dwLeave();
+}
+function dwMove(e, dt) {   // where a knight is between two pictures, and what he does there
+  const W = G.watch; for (const k of DL_TICKS) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt); if (e.dead) { dlLie(e, dt); return; } if (!W.a) return;
+  const a = W.a.k[e.side], b = W.b.k[e.side], u = W.u, d = W.b.t - W.a.t, s = u * d, r = d - s, near = u < 0.5 ? a : b, up = !(a.f & 2), up2 = !(b.f & 2), air = !e.onGround, S = e.S; dlHealth(e, a.hp, a.n); if (a.f & 16) { dwFall(e, 0); return; }
+  let y = lerp(a.y, b.y, u);
+  if (up && up2) { if (Math.abs(b.vy - a.vy - GRAV * d) < 150) y -= GRAV * s * r / 2; }   // a free flight is a curve
+  else if (up2) y = Math.min(GROUND, b.y - b.vy * r + GRAV * r * r / 2); else if (up) y = Math.min(GROUND, Math.max(y, a.y + a.vy * s + GRAV * s * s / 2));   // he jumps off, he lands: at the right moment
+  e.x = Math.abs(b.x - a.x) > 170 ? near.x : lerp(a.x, b.x, u); e.y = y; e.vx = d > 0 ? clamp((b.x - a.x) / d, -500, 500) : 0; e.vy = near.vy; e.onGround = y > GROUND - 0.6;
+  const roll = a.f & 32 ? a.rt + s : b.f & 32 ? b.rt - r : -1; S.f = (near.f & ~32) | (roll >= 0 && roll < ROLL_T ? 32 : 0); S.rt = Math.max(0, roll); S.ang = near.ang; S.pow = a.f & b.f & 512 ? lerp(a.pow, b.pow, u) : near.pow; dlPose(e, S, dt, air);
+  const k = e.atk; if (k) { if (k.st === PUNCH && !k.ph && k.t > 0.1 && (!up2 || b.vy > 500)) { k.ph = 1; sfx('dash'); } if (!(near.f & 256) && k.t > 0.18 && k.ph < 2) e.atk = null; else dlSwing(e, dt, false); }
+  if (e.onGround && Math.abs(e.vx) > 25) e.runPhase += Math.abs(e.vx) * dt * 0.075;
+}
+function dwFall(e, dir) { if (e.dead) return; dlDown(e); if (dir) { e.vx = dir * 230; e.vy = -230; e.onGround = false; } }
+function dwPlay(W, { t, e }) {   // something that happened, at its moment
+  const K = W.k[e[3] ? 1 : 0], O = W.k[e[3] ? 0 : 1], old = W.at - t > 0.8, lim = (i, a, b) => clamp(e[i], a, b), mine = (p) => p.kind === 'earrow' && !p.dead && p.by === K.side && p.id === e[4];
+  switch (e[2]) {
+    case 0: if (dlNums(e, 6) && SWING[e[4]] && !K.dead && !old) { K.face = e[5] < 0 ? -1 : 1; K.bow = K.roll = null; K.atk = dlAtk(e[4]); K.atk.t = clamp(W.at - t, 0, 0.2); } break;
+    case 1: {
+      if (!dlNums(e, 11) || ![1, 2, 3].includes(e[4])) return; const f = e[7] | 0, q = { r: e[4], x: e[6] < 0 ? -1 : 1, src: f & 4 ? 'arrow' : 'sword', crit: !!(f & 1), heavy: !!(f & 2), power: !!(f & 8), hx: lim(8, -40, 40), hy: lim(9, -70, 6), by: O };
+      if (!old) { dlFeel(K, q); if (q.r === 1) dlNumber(K, lim(5, 0, 600) / 10, q); }
+      if (q.r === 2 && f & 4) { const p = G.projs.find((o) => o.kind === 'earrow' && !o.dead && o.by === O.side && Math.abs(o.x - K.x) < 60); if (p) { p.told = p.dead = true; dlBounce(p); } }
+      if (q.r === 1) { const hp = lim(10, 0, 1000) / 10; if ((e[11] | 0) === K.pots) K.hp = Math.min(K.hp, hp); if (!K.dead) { K.hurtT = 0.22; K.atk = K.bow = null; if (hp <= 0) dwFall(K, q.x); } } break;
+    }
+    case 2: if (dlNums(e, 11) && !old) { K.face = e[7] < 0 ? -1 : 1; dlShot(K, lim(5, 0, WORLD_W * 10) / 10, lim(6, -2000, GROUND * 10) / 10, lim(7, -900, 900), lim(8, -900, 900), lim(9, 100, 500), !!e[10], e[4]).by = K.side; } break;
+    case 3: { const p = dlNums(e, 6) && G.projs.find(mine); if (p) { p.told = p.dead = true; if (e[5]) { clang(p.x, p.y, '#f3e2b0'); floatText(p.x, p.y - 10, 'Parry!', '#efe3c4'); } } }
+  }
+}
+function dwDrops(W, L, first) {   // the bundles of arrows on the ground
+  for (const [i, x] of L) if (!W.drops.has(i)) { const p = { kind: 'arrows', x: clamp(x, 40, WORLD_W - 40), y: first ? GROUND - 6 : -20, vx: 0, vy: 0, t: 0, spin: 0 }; W.drops.set(i, p); G.pickups.push(p); }
+  for (const [i, p] of W.drops) if (!L.some((d) => d[0] === i)) { W.drops.delete(i); p.gone = true; const K = Math.abs(W.k[0].x - p.x) < Math.abs(W.k[1].x - p.x) ? W.k[0] : W.k[1]; if (Math.abs(K.x - p.x) < 70) dlPicked(K); }
+}
+function dwFocus() { const W = G.watch; return W.ph < 2 ? WORLD_W / 2 : dlMid(W.k[W.me], W.k[1 - W.me]); }
+function dwHud(c) {
+  const W = G.watch, [a, b] = W.k, z = easeInOut(W.zoom), x = 110, A = W.k[W.me], B = W.k[1 - W.me]; if (z > 0.01) dlCloseUp(c, z);
+  if (z <= 0.98) {   // (the Back button stands at the top left)
+    c.save(); c.globalAlpha = 1 - z; if (G.phase !== 'over') dlNames(c, A, B, A.name, B.name, DL_HIS, 'watch' + B.side); dlSide(c, safe.l + x, 1, a, 'watch0', a.name, DL_HIS); dlSide(c, VW - safe.r - x, -1, b, 'watch1', b.name, DL_HIS);
+    if (!W.over && T - W.heard > 1.5 && (T * 2.4 | 0) % 2) drawIcon(c, dlLineIcon(), VW / 2, 46, 1.6); c.restore();
+  }
+  dlEyes(c, W);
+}
+function dwPause() { if ((document.hidden && !window.KP_TEST) || !$('rotate').hidden || Trans.blocking) return; sfx('ui'); dwLeave(); }   // Escape
+function dwLeave() { const W = G && G.watch; if (!W || W.left || Trans.blocking) return; W.left = true; W.view.close(); openArena(); }   // back to the old place in the arena
+
 /* test hook only: steps without drawing, and a stand-in for my own fingers that plays like a computer knight */
-if (window.KP_TEST) window.DUEL = { DL, get D() { return G && G.duel; }, start: startDuel, done: duelDone, open: openVersus, WITS: DL_WITS, POW: DL_POW, SOFT: DL_SOFT,
+if (window.KP_TEST) window.DUEL = { DL, get D() { return G && G.duel; }, get W() { return G && G.watch; }, watch: startWatch, hear: dwHear, now: dlNow, start: startDuel, done: duelDone, open: openVersus, WITS: DL_WITS, POW: DL_POW, SOFT: DL_SOFT,
   step(n, dt = 1 / 60) { for (let i = 0; i < (n || 1); i++) { T += dt; if (state === 'play' && G) { updateGame(dt); Msg.update(dt); } if (Trans.active) renderFx(dt); } },
-  auto(lvl) { const m = lvl ? dlMind(lvl) : null; if (m) m.foes = 'earrow'; DL.own = DL.own || Input.read; Input.read = !m ? DL.own : () => { const h = G.hero, D = G.duel; if (!D || G.phase !== 'fight') return Object.assign({}, NOINP); h.kit = myKit(); const o = dlThink(m, h, D.R, 1 / 60); return { x: o.x, y: o.y, hit: o.hit, hitHeld: o.hitHeld, swap: o.swap, jump: o.jump, roll: o.roll, potion: false, aim: h.weapon === 'bow' ? { dx: Math.cos(o.ang) * 40 * o.face, dy: Math.sin(o.ang) * 40 } : null, mAim: null, kAim: null, kHeld: false }; }; } };
+  auto(lvl) { const m = lvl ? dlMind(lvl) : null; if (m) m.foes = 'earrow'; DL.own = DL.own || Input.read; Input.read = !m ? DL.own : () => { const h = G.hero, D = G.duel; if (!D || G.phase !== 'fight') return Object.assign({}, NOINP); h.kit = myKit(); const o = dlThink(m, h, D.R, 1 / 60); return { x: o.x, y: o.y, hit: o.hit, hitHeld: o.hitHeld, swap: o.swap, jump: o.jump, roll: o.roll, potion: !!window.DUEL.thirst && h.hp < window.DUEL.thirst, aim: h.weapon === 'bow' ? { dx: Math.cos(o.ang) * 40 * o.face, dy: Math.sin(o.ang) * 40 } : null, mAim: null, kAim: null, kHeld: false }; }; } };
 
 /* =====================================================================
    ONLINE — everything that talks to Firebase: guest and e-mail login,
@@ -9527,7 +9682,7 @@ const Net = (() => {
       listen() {
         const chat = at + '/chat', since = B.time(); let past = [], last = 0;
         for (const ev of ['child_added', 'child_changed']) offs.push(B.on(at + '/p', ev, see), B.on('inv/' + uid, ev, (v, u) => invited(v, u, 0)));
-        offs.push(B.on(at + '/p', 'child_removed', (v, u) => gone(u)), B.on('inv/' + uid, 'child_removed', (v, u) => { const i = asked[u]; delete asked[u]; if (i && !i.done) tell(i.gone, i); }));
+        offs.push(B.on(at + '/p', 'child_removed', (v, u) => gone(u)), B.on('inv/' + uid, 'child_removed', (v, u) => { if (crowd.delete(u)) seats(); const i = asked[u]; delete asked[u]; if (i && !i.done) tell(i.gone, i); }));
         const hear = (m) => tell(on.chat, m);
         offs.push(B.on(chat, 'child_added', (v) => {
           const text = v && typeof v.t === 'number' && typeof v.m === 'string' && typeof v.u === 'string' ? cleanChat(v.m) : ''; if (!text || !here || v.t < last) return; last = v.t;   // (when somebody leaves and his lines go, older ones move up into the window: they were heard already)
@@ -9569,13 +9724,33 @@ const Net = (() => {
         })().catch(() => stop('late'));
         return p;
       },
+      /* watch the fight of somebody here. The promise gives { ok, view, why: 'over' | 'no' | 'gone' | 'late' | 'net' } and has a cancel().
+         view.first: what never changes, view.listen(fn): every newer picture, view.lost: the room is gone (it may come back), view.shut, view.close(): I leave */
+      watch(to) {
+        if (view) view.close(); let end, at = '', open = false, over = false, fn = null, last = null; const p = new Promise((ok) => { end = ok; }), path = 'inv/' + to + '/' + uid, O = [], stay = hold();
+        const V = view = { first: null, lost: false, shut: false, listen(f) { fn = f; if (last) tell(f, last); }, close: () => stop('late') };
+        const stop = (why) => { if (over) return; over = V.shut = true; if (view === V) view = null; clearTimeout(t); O.splice(0).forEach((f) => f()); if (live) { quiet(B.bye(path, true)); quiet(B.remove(path)); } stay(); if (!open) end({ ok: false, view: null, why }); };
+        const ask = () => { quiet(B.bye(path)); return B.set(path, { n: who.n, c: '*', l: who.l, t: B.TS }); }, word = (v) => { try { return typeof v === 'string' && v.length < 8000 ? JSON.parse(v) : null; } catch (e) { return null; } };
+        const ready = () => { if (open || over || !V.first || !last) return; open = true; clearTimeout(t); end({ ok: true, view: V, why: null }); };
+        const find = async (code) => {                                                                   // which of the two is he? His side of the room has the pictures
+          at = 'duel/' + code; const h = await lim(B.get(at + '/h/u'), 7000), my = at + '/s/' + (h === to ? 'h' : 'g') + '/w'; if (over) return; if (!h) return stop('over');
+          O.push(B.on(my + '0', 'value', (v) => { V.first = V.first || word(v); ready(); }), B.on(my, 'value', (v) => { const m = word(v); V.lost = open && !m; if (!m) return; last = m; if (fn) tell(fn, m); ready(); }));
+        };
+        const t = setTimeout(() => stop(live ? 'late' : 'net'), 10000), line = (on) => { if (on) quiet(ask()); }; lineSubs.add(line); O.push(() => lineSubs.delete(line)); p.cancel = () => stop('late');      // (my line was broken: the server has deleted my entry)
+        (async () => {
+          if (!people[to]) return stop('gone'); await lim(ask(), 8000); if (over) { quiet(B.remove(path)); return; }
+          O.push(B.on(path, 'value', (v) => { const a = v && v.a; if (at || over || typeof a !== 'string' || !a) return; if (/^[A-Z0-9]{4}$/.test(a)) find(a).catch(() => stop('net')); else stop(a === 'over' ? 'over' : 'no'); }));
+        })().catch(() => stop('net'));
+        return p;
+      },
       drop() { here = false; quiet(B.remove(my)); quiet(B.bye(my, true)); },
       async leave() {
-        if (!here) return; here = false; if (room === R) room = null; clearTimeout(moveT); offs.splice(0).forEach((f) => f()); if (out) out.stop('late');
+        if (!here) return; here = false; if (room === R) room = null; clearTimeout(moveT); offs.splice(0).forEach((f) => f()); if (out) out.stop('late'); if (view) view.close(); crowd.clear(); seats();
         const w = [post()]; if (live) for (const p of mine.concat(my)) w.push(B.remove(p), B.bye(p, true)); await quiet(lim(Promise.all(w.map(quiet)), 2500)); free();
       }
     };
     function invited(v, from, tries) {
+      if (here && v && v.c === '*') { guest(v, from); return; } if (crowd.delete(from)) seats();          // he does not want to fight me, only to watch
       if (!here || !v || v.a || typeof v.c !== 'string' || typeof v.t !== 'number' || (asked[from] && asked[from].code === v.c)) return; const path = 'inv/' + uid + '/' + from, old = () => B.time() - v.t > 40000;
       if (old()) { quiet(B.remove(path)); return; } if (!people[from]) { if (tries < 3) setTimeout(() => invited(v, from, tries + 1), 700); return; }   // only from somebody in this room
       const p = people[from], i = asked[from] = {
@@ -9628,15 +9803,61 @@ const Net = (() => {
     } catch (e) { return no('net'); }
   };
 
+  /* ---------- others watch my fight ----------
+     Whoever wants to watch me writes a '*' where an invitation has its code (Room.watch). My game answers with the code of the room where it shows
+     the fight, and as long as somebody is there it writes the newest picture 8 times a second: duel/{code}/s/{my side}/w, and once w0 with what never
+     changes. One message serves all of them; nobody there: nothing is written. A fight against a computer knight has no room, it gets one for this */
+  const crowd = new Map(); let stage = null, view = null;          // who wants to watch me: uid → '' (waits for an answer), the code he has got, or '-' (nothing to see); the fight they see; the one I watch
+  const reply = (u, a) => { if (live) quiet(B.update('inv/' + N.uid + '/' + u, { a })); }, turnAway = (why) => { for (const [u, a] of crowd) if (!a) { crowd.set(u, '-'); reply(u, why); } };
+  const seats = () => { if (stage) stage.look(); else turnAway('over'); };                                  // somebody came or went
+  function guest(v, u) { crowd.set(u, !v.a ? '' : stage && v.a === stage.code ? v.a : '-'); seats(); }
+  /* the duel calls it when it begins (link: the line of the two, null against a computer knight), then on(first, now) when both stand on the field: two
+     functions that give w0 and w. n: how many watch, flush(): show this moment at once, stop(): the fight is over */
+  N.show = (link) => {
+    let first = null, now = null, code = '', own = '', timer = 0, over = false, busy = false, out = 0, last = '', wait = 0; if (stage) stage.stop();
+    const text = (f) => { try { const m = f(); return m ? JSON.stringify(m) : ''; } catch (e) { console.error(e); return ''; } };
+    const put = (k, v) => (link ? link.show(k, v) : !live || !own ? null : v === null ? B.remove(own + '/s/h/' + k) : B.set(own + '/s/h/' + k, v));
+    const beat = () => {                                           // the newest picture; when the line is so slow that four are still on their way, this one is left out
+      const s = out < 4 ? text(now) : ''; if (!s || s === last || s.length > 7900) return; const p = put('w', s); if (!p) return;
+      last = s; out++; p.then(() => { out--; }, (e) => { out--; if (/denied/i.test(e.message)) back(); });
+    };
+    const seat = () => { const me = self(); return { h: me, g: me, t: B.TS }; };                             // both seats are mine, so nobody can come in here by accident
+    const back = () => { if (over || !own || !live || clock() < wait) return; wait = clock() + 3000; quiet(B.set(own, seat()).then(() => { quiet(B.bye(own)); if (timer) { quiet(put('w0', text(first))); last = ''; } })); };      // my line was broken and the server has deleted the room
+    const open = async () => {
+      for (let k = 0; k < 5 && live && !over; k++) {
+        const q = rid(CODE, ABC); if (cleanChat(q) !== q) continue;
+        try { await lim(B.set('duel/' + q, seat()), 6000); own = 'duel/' + q; code = q; quiet(B.bye(own)); return; } catch (e) { if (!/denied/i.test(e.message)) return; }
+      }
+    };
+    const wipe = () => { const at = own; own = ''; if (at) setTimeout(() => { if (live) { quiet(B.remove(at)); quiet(B.bye(at, true)); } }, 2500); }, line = (on) => { if (on) back(); };      // (the last picture may still be on its way to them)
+    const S = {
+      get code() { return code; }, get n() { let n = 0; if (code) for (const a of crowd.values()) if (a === code) n++; return n; },
+      on(f, w) { first = f; now = w; S.look(); },
+      async look() {
+        if (over || !now || busy) return;
+        if (![...crowd.values()].some((a) => !a || a === code)) { if (timer) { clearInterval(timer); timer = 0; last = ''; quiet(put('w', null)); quiet(put('w0', null)); } return; }
+        if (!code && link) code = link.code; else if (!code) { busy = true; await open(); busy = false; if (over) { wipe(); return; } if (!code) { turnAway('no'); return; } }
+        const come = [...crowd].filter((q) => !q[1]), w0 = come.length ? put('w0', text(first)) : null; if (w0) { quiet(w0); last = ''; beat(); for (const [u] of come) { crowd.set(u, code); reply(u, code); } }      // (the room may be missing for a moment: then the next beat tries again)
+        if (!timer) timer = setInterval(() => { beat(); if ([...crowd.values()].includes('')) S.look(); }, 125);
+      },
+      flush() { if (timer && !over) beat(); },
+      stop() {
+        if (over) return; S.flush(); over = true; clearInterval(timer); timer = 0; lineSubs.delete(line); if (stage === S) stage = null;
+        turnAway('over'); for (const u of crowd.keys()) crowd.set(u, '-'); wipe();
+      }
+    };
+    lineSubs.add(line); return (stage = S);
+  };
+
   /* ---------- the line between the two ----------
      Straight from phone to phone (WebRTC) when possible, otherwise through the database (m/h and m/g of the room). Both are always listened
      to; what we send goes straight as long as an answer came straight in the last 1.7 s. Every event has a number and every packet says how
      many events have arrived (a), so nothing gets lost or comes twice when the way changes in the middle of a fight.
      A packet: { i, y, d } event number i of type y, { s, d } state number s, { p } what time is it with you, { o, q } your time p was o, I kept it for q ms, { u } no direct line here */
   function openLink(role, at, foe, onEnd) {
-    const his = role === 'h' ? 'g' : 'h', out = at + '/m/' + role, sig = at + '/s/', free = hold(), born = clock(), offs = [], hs = {}, box = [], mail = [], early = {}, L = { role, kind: 'relay', peer: foe, rtt: 0, send, state, on, close };
+    const his = role === 'h' ? 'g' : 'h', out = at + '/m/' + role, sig = at + '/s/', free = hold(), born = clock(), offs = [], hs = {}, box = [], mail = [], early = {}, L = { role, code: at.slice(5), kind: 'relay', peer: foe, rtt: 0, send, state, on, close, show: (k, v) => (!db() || over ? null : v === null ? B.remove(sig + role + '/' + k) : B.set(sig + role + '/' + k, v)) };
     let pc = null, evc = null, stc = null, plain = RELAY || !window.RTCPeerConnection, hisPlain = false, direct = false, mute = false, open = false, over = false, bye = 0, left = false, deaf = false, there = true, wall = Date.now(), settle;
-    let outN = 0, inN = 0, seq = 0, seen = 0, pong = -1e9, heard = born, relayed = false, pingAt = 0, beat = -1e9, due = 0, st, stT = 0, echo = 0, echoAt = 0, told = 0; const ready = new Promise((ok) => { settle = ok; });
+    let outN = 0, inN = 0, seq = 0, seen = 0, pong = -1e9, heard = born, relayed = false, pingAt = 0, beat = -1e9, due = 0, st, stT = 0, echo = 0, echoAt = 0, told = 0, deafen = null; const ready = new Promise((ok) => { settle = ok; });
     links++;
     const db = () => live && there, canGo = (ch) => ch && ch.readyState === 'open' && !mute, pack = (m) => { if (inN) m.a = told = inN; return JSON.stringify(m); };
     const wire = (ch, m) => { if (canGo(ch)) try { ch.send(pack(m)); return true; } catch (e) { /* it just closed */ } return false; };
@@ -9675,6 +9896,7 @@ const Net = (() => {
     function tick() {
       const t = clock(), w = Date.now(), slept = w - wall > 8000; wall = w; if (over) return; if (t - pingAt > 500 && canGo(stc)) { pingAt = t; wire(stc, { p: Math.round(t) || 1 }); }
       const d = !!canGo(evc) && t - pong < 1700; if (d !== direct) { direct = d; L.kind = d ? 'p2p' : 'relay'; L.rtt = 0; if (!d) beat = -1e9; mail.forEach(carry); }
+      if (deafen && direct && t - born > 12000) { deafen(); deafen = null; }                                // both know the way straight: what else is written there is for those who watch
       if (!direct && !left) { if (t - beat > 1500) pulse(); for (const e of mail) if (t - e.w > 1200) carry(e); }
       if (bye) { if (t - bye > (left ? 400 : 1500) || (!left && !mail.length)) finish(); return; }                       // a goodbye waits for its answer, but not long
       if (!open) { if (direct || (relayed && (plain || hisPlain || t - born > 6000))) { open = true; settle(true); } else if (slept || t - born > (relayed ? 14000 : 8000)) finish(); return; }      // no sign of him for 8 s: he is not there
@@ -9688,8 +9910,8 @@ const Net = (() => {
       evc.onclose = () => { heard = Math.min(heard, clock() - 4000); };      // he shut his end: if the database is silent for 4 s too, he is gone
       pc.onicecandidate = (e) => { if (e.candidate) sign('c', { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex }); };
       const mine = async (d) => { await pc.setLocalDescription(d); sign('d', { type: pc.localDescription.type, sdp: pc.localDescription.sdp }); }, soon = []; let known = false, row = Promise.resolve();
-      offs.push(B.on(sig + his, 'child_added', (v, k) => {
-        row = row.then(async () => {
+      offs.push(deafen = B.on(sig + his, 'child_added', (v, k) => {
+        if (k[0] === 'w') return; row = row.then(async () => {
           const m = JSON.parse(v); if (over) return;
           if (k[0] === 'd') { await pc.setRemoteDescription(m); known = true; for (const c of soon.splice(0)) await quiet(pc.addIceCandidate(c)); if (role === 'g') await mine(await pc.createAnswer()); }
           else if (known) await quiet(pc.addIceCandidate(m)); else soon.push(m);
@@ -9738,7 +9960,7 @@ const Net = (() => {
   });
   window.addEventListener('pagehide', flushAll); window.addEventListener('online', () => { if (N.email && news()) later(1500); });
   if (CAN && rec.m) setTimeout(() => N.sync(), 1500);              // start-up: what happened on the other device? (only for players with an account)
-  if (TEST) { window.KPN = N; N.test = { cleanChat, cleanName, read, merge, rec, news, up, hold, post, host, get B() { return B; }, get live() { return live; }, get links() { return links; }, get holds() { return holds; }, get room() { return room; } }; }
+  if (TEST) { window.KPN = N; N.test = { cleanChat, cleanName, read, merge, rec, news, up, hold, post, host, get B() { return B; }, get live() { return live; }, get links() { return links; }, get holds() { return holds; }, get room() { return room; }, crowd, get stage() { return stage; }, get view() { return view; }, get lines() { return lineSubs.size; } }; }
   return N;
 })();
 
@@ -9813,13 +10035,13 @@ function netMock(Q) {
     on: (p, ev, fn, last) => { const s = { p, ev, fn, last, was: undefined }; op(() => { read(p); subs.add(s); look(s, load(DB)); }).catch(() => {}); return () => { s.fn = () => {}; subs.delete(s); }; },
     top: (p, by, n) => op(() => Object.entries(read(p) || {}).sort((a, b) => b[1][by] - a[1][by] || (a[0] < b[0] ? 1 : -1)).slice(0, n)),
     bye: (p, not) => op(() => { if (not) byes.delete(p); else { check([[p, null]], me.uid); byes.add(p); } }), line, onLine: (fn) => { lineFn = fn; fn(on); },
-    refused, db: () => load(DB), write, get up() { return on; }, test, mute, drop: (ms) => { line(false); line.t = setTimeout(() => line(true), ms); }, rules: check
+    refused, db: () => load(DB), write, get up() { return on; }, get ears() { return subs.size; }, test, mute, drop: (ms) => { line(false); line.t = setTimeout(() => line(true), ms); }, rules: check
   };
 }
 
 /* =====================================================================
    ARENA — the castle square where the players meet: walk about, write,
-   ask somebody for a 1v1, the tasks of the day, the leaderboard and your
+   ask somebody for a 1v1, watch a fight, the tasks of the day, the leaderboard and your
    career. 35-arena-art.js paints the place, Net (47-net.js) brings the
    other people; when nobody is there, computer knights stroll about.
    ===================================================================== */
@@ -9829,6 +10051,7 @@ const TEXT_ARENA = {
     arFight: 'Fight', arClose: 'Close', arCancel: 'Cancel', arYes: 'Accept', arNo: 'No', arSend: 'Send', arSay: 'Write something...',
     arBeaten: 'Players beaten: {n}', arIsBusy: 'In a fight right now', arLvl1: 'Easy', arLvl2: 'Medium', arLvl3: 'Hard',
     arWait: 'Waiting for {n}...', arSaidNo: '{n} said no.', arLate: '{n} did not answer.', arGone: '{n} left.', arFail: 'That did not work. Try again.', arBack: '{n} changed their mind.', arCall: 'wants to fight you!', arSoon: 'One moment...',
+    arWatch: 'Watch', arWatching: 'Watching a fight', arWOver: 'The fight is just over.', arWNo: 'You can\'t watch this fight.',
     arQuiet: 'Nobody has written anything yet.', arAlone: 'Nobody else is here right now.', arNoNet: 'No connection right now. You can still fight the computer knights.',
     arWeek: '{n} players beaten this week', arWeek1: '1 player beaten this week', arLast: '{n} players beaten last week', arLast1: '1 player beaten last week',
     arNew: 'New tasks in {h} h {m} min.', arTake: 'Take', arTaken: 'Taken',
@@ -9842,6 +10065,7 @@ const TEXT_ARENA = {
     arFight: 'Dövüş', arClose: 'Kapat', arCancel: 'Vazgeç', arYes: 'Kabul', arNo: 'Hayır', arSend: 'Gönder', arSay: 'Bir şey yaz...',
     arBeaten: 'Yendiği oyuncu: {n}', arIsBusy: 'Şu an dövüşüyor', arLvl1: 'Kolay', arLvl2: 'Orta', arLvl3: 'Zor',
     arWait: '{n} bekleniyor...', arSaidNo: '{n} hayır dedi.', arLate: '{n} cevap vermedi.', arGone: '{n} gitti.', arFail: 'Olmadı. Bir daha dene.', arBack: '{n} vazgeçti.', arCall: 'seninle dövüşmek istiyor!', arSoon: 'Bir saniye...',
+    arWatch: 'İzle', arWatching: 'Bir dövüşü izliyor', arWOver: 'Dövüş az önce bitti.', arWNo: 'Bu dövüş izlenemiyor.',
     arQuiet: 'Henüz kimse bir şey yazmadı.', arAlone: 'Şu an burada başka kimse yok.', arNoNet: 'Şu an bağlantı yok. Bilgisayar şövalyeleriyle yine de dövüşebilirsin.',
     arWeek: 'Bu hafta {n} oyuncu yendi', arWeek1: 'Bu hafta 1 oyuncu yendi', arLast: 'Geçen hafta {n} oyuncu yendi', arLast1: 'Geçen hafta 1 oyuncu yendi',
     arNew: 'Yeni görevler {h} sa {m} dk sonra.', arTake: 'Al', arTaken: 'Alındı',
@@ -9856,8 +10080,8 @@ const AR_SPEED = 120, AR_UP = 0.82, AR_REACH = 64, AR_TAU = Math.PI * 2, AR_CALL
 /* the computer knights: only here while no real player is (bot: how strong, 1-3) */
 const AR_BOTS = [{ n: 'Rowan', bot: 1, l: 'steel,forest,iron,b1,none' }, { n: 'Edda', bot: 2, l: 'bronze,earth,gold,b2,none' }, { n: 'Baldric', bot: 3, l: 'black,royal,blue,b3,none' }, { n: 'Osric', bot: 2, l: 'steel,midnight,gold,b2,none' }];
 const AR = { me: null, men: new Map(), bots: [], doves: [], flock: null, room: null, net: 'off', seat: 0, sent: null, cam: { x: 0, y: 0 }, t: 0, near: null, card: null, ask: null, call: null, page: '', chat: false, lines: [],
-  duel: false, best: null, king: null, bestT: 0, tops: {}, topId: 0, tab: 'k', words: '', bound: false, old: 0, eat: 0 };
-const arMan = (o) => Object.assign({ uid: '', n: '', l: '', k: 0, b: false, x: 500, y: 240, dx: 0, dy: 0, f: 1, view: 3, vt: 0, ph: 0, sp: 0, go: false, a: 1, out: false, age: 0, seed: Math.random() * 9, say: null, tag: null }, o);
+  duel: false, eye: false, best: null, king: null, bestT: 0, tops: {}, topId: 0, tab: 'k', words: '', bound: false, old: 0, eat: 0 };
+const arMan = (o) => Object.assign({ uid: '', n: '', l: '', k: 0, b: false, eye: false, x: 500, y: 240, dx: 0, dy: 0, f: 1, view: 3, vt: 0, ph: 0, sp: 0, go: false, a: 1, out: false, age: 0, seed: Math.random() * 9, say: null, tag: null }, o);
 const arEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const arName = () => save.nick || cleanName('');
 const arNum = (n) => Math.max(0, Math.floor(+n || 0)).toLocaleString(save.lang === 'tr' ? 'tr-TR' : 'en-US');
@@ -9889,6 +10113,15 @@ function arPush(p) {
 function arStep(p, dx, dy, dt) {   // one step; where two things stand too close together nobody gets in
   const x = p.x, y = p.y; p.x += dx * AR_SPEED * dt; p.y += dy * AR_SPEED * AR_UP * dt;
   if (!arPush(p)) { p.x = x; p.y = y; }
+  const w = Math.hypot(dx, dy) * AR_SPEED * dt; if (w > 0.15 && Math.hypot(p.x - x, p.y - y) < w * 0.5) arAround(p, dx, dy, w);
+}
+/* straight against the middle of something round (the statue, a lamp): quickly past its nearer side, so that one key is enough to get by */
+function arAround(p, dx, dy, w) {
+  const ud = Math.abs(dy) > Math.abs(dx); if (Math.min(Math.abs(dx), Math.abs(dy)) > 0.35 * Math.max(Math.abs(dx), Math.abs(dy))) return;
+  for (const s of ArenaArt.solids) {
+    if (!s.rx) continue; const u = (p.x + (ud ? 0 : Math.sign(dx) * 3) - s.x) / (s.rx + 9), v = (p.y + (ud ? Math.sign(dy) * 3 : 0) - s.y) / (s.ry + 5); if (u * u + v * v >= 1) continue;
+    const x = p.x + (ud ? (u < 0 ? -0.75 : 0.75) * w : 0), y = p.y + (ud ? 0 : (v < 0 ? -0.75 : 0.75) * w * AR_UP); if (!arIn(x, y)) { p.x = x; p.y = y; } return;
+  }
 }
 function arClear(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7); for (let i = 1; i <= n; i++) if (arIn(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n)) return false; return true; }
 /* the way around everything that stands between two points: a search over squares of 20 units, then straight lines wherever nothing is in between */
@@ -9918,8 +10151,8 @@ function updateArena(dt) {
   const me = AR.me; if (!me || state !== 'arena' || dt < 0.0005) return; AR.t += dt;
   arWalkMe(me, dt); for (const q of AR.men.values()) arWalkMan(q, dt); for (const b of AR.bots) arThink(b, dt);
   arKeepBots(dt); arBirds(dt); arSendMe(dt);
-  /* the nearest knight you could ask */
-  let near = null, bd = AR_REACH; for (const q of [...AR.men.values(), ...AR.bots]) { if (q.out || q.b || q.a < 0.6) continue; const d = Math.hypot(q.x - me.x, (q.y - me.y) * 1.3) - (q === AR.near ? 9 : 0); if (d < bd) { bd = d; near = q; } } AR.near = near;
+  /* the nearest knight you could ask, or whose fight you could watch (eye: he only watches one himself) */
+  let near = null, bd = AR_REACH; for (const q of [...AR.men.values(), ...AR.bots]) { if (q.out || q.eye || q.a < 0.6) continue; const d = Math.hypot(q.x - me.x, (q.y - me.y) * 1.3) - (q === AR.near ? 9 : 0); if (d < bd) { bd = d; near = q; } } AR.near = near;
   const C = AR.card; if (C && C.kind === 'man' && (C.p.out || Math.hypot(C.p.x - me.x, C.p.y - me.y) > 330)) arShut();
   arCam(1 - Math.exp(-dt * 4.5));
   for (const t of ArenaArt.things) { const hide = t.fade && me.y < t.base - 1 && me.y > t.y + 16 && me.x > t.x + 2 && me.x < t.x + t.w - 2; t.a += ((hide ? 0.42 : 1) - t.a) * Math.min(1, dt * 9); }   // you are behind a house: it gives way a little
@@ -9935,7 +10168,7 @@ function arWalkMe(me, dt) {
   if (m < 0.18) x = y = 0; else { const k = Math.min(1, (m - 0.18) / 0.5) / m; x *= k; y *= k; }
   me.dx = x; me.dy = y; const ox = me.x, oy = me.y, a = Math.sin(me.ph); if (x || y) arStep(me, x, y, dt);
   arGait(me, (me.x - ox) / dt, (me.y - oy) / dt, dt); if (me.go && (a < 0) !== (Math.sin(me.ph) < 0)) sfx('step');
-  if (inp.hit && !still) { if (AR.card) { if (AR.card.kind === 'man' && !AR.card.p.b) AR.card.go(); } else if (AR.near) arOpen(AR.near); }
+  if (inp.hit && !still) { if (AR.card) { if (AR.card.kind === 'man' && AR.card.go) AR.card.go(); } else if (AR.near) arOpen(AR.near); }
 }
 /* another player: q.net is where they should be (it walks on until the next news comes), what you see glides gently towards it */
 function arWalkMan(q, dt) {
@@ -10080,7 +10313,7 @@ function arWords(c, folk, z) {
   }
   for (const q of folk) {
     const p = arTag(q), x = q.lx, y = Y(q.y) - 53 * z - p.h - q.up; put(p, x - p.w / 2, y, q.a);
-    if (q.b) { const ic = MENU_ICONS.versus(), s = 1.15, by = y - 16 + Math.sin(T * 6) * 1.2; c.globalAlpha = 0.92 * q.a; c.fillStyle = 'rgba(62,20,16,.94)'; circ(c, x, by + 8, 11.5); c.strokeStyle = '#d4b05a'; c.lineWidth = 1.4; c.stroke(); c.imageSmoothingEnabled = false; c.drawImage(ic, x - (ic.width * s) / 2, by + 8 - (ic.height * s) / 2, ic.width * s, ic.height * s); c.imageSmoothingEnabled = true; }
+    if (q.b) { const ic = q.eye ? dlEyeIcon() : MENU_ICONS.versus(), s = q.eye ? 1 : 1.15, by = y - 16 + Math.sin(T * 6) * 1.2; c.globalAlpha = 0.92 * q.a; c.fillStyle = q.eye ? 'rgba(34,44,56,.94)' : 'rgba(62,20,16,.94)'; circ(c, x, by + 8, 11.5); c.strokeStyle = '#d4b05a'; c.lineWidth = 1.4; c.stroke(); c.imageSmoothingEnabled = false; c.drawImage(ic, x - (ic.width * s) / 2, by + 8 - (ic.height * s) / 2, ic.width * s, ic.height * s); c.imageSmoothingEnabled = true; }
   }
   arTalk(folk, X, Y, z, put); c.globalAlpha = 1;
 }
@@ -10107,9 +10340,9 @@ function arTalk(folk, X, Y, z, put) {
 function arButtons(c) {
   if (touchMode && !AR.page && !AR.chat) { c.save(); c.globalAlpha = clamp(save.ctrl.alpha || 1, 0.2, 1); drawWalkStick(c); c.restore(); }
   if (!AR.near || AR.card || AR.page || AR.chat || AR.duel) return;
-  const h = Input.hitPos(), r = Input.HR, k = r / 38, ic = MENU_ICONS.versus(), key = touchMode ? '' : (save.keys && save.keys.hit || []).find((q) => q && !/^Mouse/.test(q)); c.save();
+  const h = Input.hitPos(), r = Input.HR, k = r / 38, busy = AR.near.b, ic = busy ? dlEyeIcon() : MENU_ICONS.versus(), key = touchMode ? '' : (save.keys && save.keys.hit || []).find((q) => q && !/^Mouse/.test(q)); c.save();
   ring(c, h.x, h.y, r, 'rgba(112,40,33,.93)', '#d4b05a'); c.strokeStyle = 'rgba(20,10,7,.8)'; c.lineWidth = 2; c.beginPath(); c.arc(h.x, h.y, r + 2, 0, AR_TAU); c.stroke();
-  drawIcon(c, ic, h.x, h.y - 8 * k, 1.7 * k); outlined(c, lang('arFight'), h.x, h.y + 18 * k, '#f6e8c6', 'center', 13 * k);
+  drawIcon(c, ic, h.x, h.y - 8 * k, 1.7 * k); outlined(c, lang(busy ? 'arWatch' : 'arFight'), h.x, h.y + 18 * k, '#f6e8c6', 'center', 13 * k);
   if (key) { const t = keyName(key), w = Math.max(17, arWide(t, 11) + 9); c.fillStyle = '#2a1e15'; rr(c, h.x + r * 0.62 - w / 2, h.y - r - 5, w, 17, 4); c.fill(); c.fillStyle = '#e6d6ae'; rr(c, h.x + r * 0.62 - w / 2 + 1.5, h.y - r - 3.5, w - 3, 13, 3); c.fill(); c.font = arFont(11); c.fillStyle = '#2c2117'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, h.x + r * 0.62, h.y - r + 3.4); }
   c.restore();
 }
@@ -10136,8 +10369,8 @@ function arCard(kind, o) {
 function arShut() { clearTimeout(AR.cardTo); AR.card = null; $('ar-card').hidden = true; }
 function arNote(text) { arCard('note', { lines: [text], acts: [[lang('arClose'), 'wood', arShut]] }); AR.cardTo = setTimeout(() => { if (AR.card && AR.card.kind === 'note') arShut(); }, 3600); }
 function arOpen(q) {
-  if (AR.ask || AR.call || q.out) return; const sw = lookItem('sword', unpackLook(q.l).sword), go = () => arAsk(q);
-  arCard('man', { p: q, go, sword: sw, title: q.n, bot: !!q.bot, lines: [langName(sw.name), q.b ? lang('arIsBusy') : q.bot ? lang('arLvl' + q.bot) : lang('arBeaten', { n: arNum(q.k) })], acts: [[lang('arFight'), 'fight', go, q.b], [lang('arClose'), 'wood', arShut]] });
+  if (AR.ask || AR.call || q.out) return; const sw = lookItem('sword', unpackLook(q.l).sword), go = q.eye ? null : () => (q.b ? arView(q) : arAsk(q));
+  arCard('man', { p: q, go, sword: sw, title: q.n, bot: !!q.bot, lines: [langName(sw.name), q.eye ? lang('arWatching') : q.b ? lang('arIsBusy') : q.bot ? lang('arLvl' + q.bot) : lang('arBeaten', { n: arNum(q.k) })], acts: [[lang(q.b && !q.eye ? 'arWatch' : 'arFight'), 'fight', go, q.eye], [lang('arClose'), 'wood', arShut]] });
 }
 
 /* ---------- asking for a fight, and being asked ---------- */
@@ -10155,6 +10388,7 @@ function arUnask() { const a = AR.ask; AR.ask = null; if (a) { clearTimeout(a.to
 function arCalled(i) {
   const no = () => { try { i.decline(); } catch (e) { /* gone already */ } }, n = cleanName(i.n), foe = { uid: i.uid, n, l: i.l };
   if (state !== 'arena' || AR.duel || AR.call) { no(); return; }
+  if (AR.ask && AR.ask.look) { no(); return; }   // you are just going to watch a fight
   if (AR.ask) {   // you asked somebody yourself. If two ask each other at the same moment, the invitation of the smaller id counts and the other one says yes to it
     if (AR.ask.uid !== i.uid || AR.room && AR.room.uid < i.uid) { no(); return; } arUnask(); arAccept(i, foe); return;
   }
@@ -10168,9 +10402,23 @@ function arAccept(i, foe) {
   const done = (r) => { const link = r && r.ok && r.link; if (AR.call !== i) { if (link) link.close(); return; } AR.call = null; if (link) arFight({ link, foe }); else arNote(lang('arFail')); };
   i.accept().then(done, () => done(null));
 }
-function arFight(o) {   // off to the duel: for the others you are busy now, and you come back to this very spot
+/* he is fighting: ask his game to show you the fight (it answers by itself, he is not disturbed) */
+function arView(q) {
+  if (!q.b || q.eye || AR.duel) return; if (!AR.room || q.out) { arNote(lang('arGone', { n: q.n })); return; }
+  const ask = AR.ask = { uid: q.uid, n: q.n, l: q.l, look: true }, done = (r) => {
+    const view = r && r.ok && r.view; if (AR.ask !== ask) { if (view) view.close(); return; }   // you had changed your mind
+    AR.ask = null; if (!view) { arNote(lang({ over: 'arWOver', no: 'arWNo', gone: 'arGone', net: 'err_net' }[r && r.why] || 'arFail', { n: ask.n })); return; }
+    if (Trans.blocking) { arShut(); view.close(); return; } arOff(true); startWatch(view);
+  };
+  arCard('ask', { lines: [lang('arSoon')], acts: [[lang('arCancel'), 'wood', arUnask]] });
+  const p = AR.room.watch(q.uid); ask.stop = () => p.cancel(); p.then(done, () => done(null));
+}
+function arOff(eye) {   // away to a fight, your own one or one to watch (eye): for the others you are busy now, and you come back to this very spot
+  AR.duel = true; AR.eye = eye; AR.call = AR.ask = null; arShut(); arChat(false); arPage(''); AR.me.dx = AR.me.dy = 0; arSendMe(0, true); if (AR.room) AR.room.busy(true); AR.stay = 0;
+}
+function arFight(o) {   // off to the duel
   if (Trans.blocking) { AR.ask = AR.call = null; arShut(); if (o.link) o.link.close(); return; }   // you were just leaving
-  AR.duel = true; AR.call = AR.ask = null; arShut(); arChat(false); arPage(''); AR.me.dx = AR.me.dy = 0; arSendMe(0, true); if (AR.room) AR.room.busy(true); AR.stay = 0;
+  arOff(false);
   if (o.link) arCard('wait', { lines: [lang('arSoon')] });   // until both have heard each other
   startDuel({ link: o.link || null, bot: o.bot || null, foe: { uid: o.foe.uid || '', n: o.foe.n, l: o.foe.l }, from: 'arena' });
 }
@@ -10195,7 +10443,8 @@ function arNews(p) {   // somebody came in or turned
   if (fresh) { const x = clamp(+p.x || 500, 14, 986), y = clamp(+p.y || 240, 206, AR_LOW); q = arMan({ uid: p.uid, x, y, net: { x, y }, a: 0 }); arPush(q); AR.men.set(p.uid, q); }
   if (p.n != null) { const n = cleanName(p.n); if (n !== q.n) { q.n = n; q.tag = null; } } if (p.l != null && p.l !== q.l) { q.l = packLook(unpackLook(p.l)); q.blade = ''; } if (p.k != null) q.k = Math.max(0, +p.k || 0);
   if (p.x != null) { q.net.x = clamp(+p.x || 0, 14, 986); q.net.y = clamp(+p.y || 0, 206, AR_LOW); } q.dx = clamp(+p.dx || 0, -1, 1); q.dy = clamp(+p.dy || 0, -1, 1); const m = Math.hypot(q.dx, q.dy); if (m > 1) { q.dx /= m; q.dy /= m; } q.age = 0;
-  if (p.f) { q.look = Math.abs(p.f); q.lookF = p.f < 0 ? -1 : 1; } if (p.b != null && !!p.b !== q.b) { q.b = !!p.b; if (AR.card && AR.card.kind === 'man' && AR.card.p === q) arOpen(q); } if (fresh) arCount();
+  const was = [q.b, q.eye].join(), f = Math.abs(p.f || 0), eye = f > 10; if (f) { q.look = eye ? f - 10 : f; q.lookF = p.f < 0 ? -1 : 1; } if (p.b != null) { q.b = !!p.b; q.eye = q.b && eye; }   // (f: which way he looks when he stands, and 10 more while he watches a fight)
+  if ([q.b, q.eye].join() !== was && AR.card && AR.card.kind === 'man' && AR.card.p === q) arOpen(q); if (fresh) arCount();
 }
 function arBye(uid) { const q = AR.men.get(uid); if (!q) return; q.out = true; q.dx = q.dy = 0; arCount(); if (AR.ask && AR.ask.uid === uid) { arUnask(); arNote(lang('arGone', { n: q.n })); } else if (AR.call && AR.call.uid === uid && AR.card && AR.card.kind === 'call') { AR.call = null; arNote(lang('arGone', { n: q.n })); } }
 /* AR.sent is where the others believe you are: it walks on by itself with the last news. Only when that is wrong something is sent */
@@ -10203,7 +10452,7 @@ function arSendMe(dt, now) {
   const r = AR.room, me = AR.me; if (!r) return; let s = AR.sent; const q = (v) => Math.round(v * 20) / 20;
   if (!s) s = AR.sent = { x: me.x, y: me.y, dx: 0, dy: 0, f: 0, wait: 0, beat: 0 };
   s.wait -= dt; s.beat += dt; if (s.dx || s.dy) arStep(s, s.dx, s.dy, dt); if (s.wait > 0 && !now) return;
-  const dx = q(me.dx), dy = q(me.dy), go = !!(dx || dy), f = me.f * (me.view > 2 ? me.view : 1), was = !!(s.dx || s.dy);
+  const dx = q(me.dx), dy = q(me.dy), go = !!(dx || dy), f = me.f * ((me.view > 2 ? me.view : 1) + (AR.eye ? 10 : 0)), was = !!(s.dx || s.dy);
   if (go !== was || Math.hypot(me.x - s.x, me.y - s.y) > 11 || (!go && f !== s.f) || s.beat > (go ? 6 : 28) || now) {
     Object.assign(s, { x: Math.round(me.x), y: Math.round(me.y), dx, dy, f, wait: 0.2, beat: 0 }); r.move({ x: s.x, y: s.y, dx, dy, f });
   }
@@ -10325,14 +10574,14 @@ function arEnter() {
   ArenaArt.build(); state = 'arena'; G = null; Input.reset(); Msg.clear(); showScreen('scr-arena'); sfx('setSong', 'sunset'); sfx('setBoss', false); sfx('ambience', 'village');
   if (!AR.me) { const s = arStart(); AR.me = arMan({ x: s[0], y: s[1] }); } const me = AR.me; me.n = arName(); me.l = packLook(save.look); me.k = save.career.kills; me.tag = null; me.blade = ''; me.dx = me.dy = 0; for (const q of arPeople()) q.say = null;
   AR.bestT = AR.duel ? performance.now() + 14000 : 0; if (AR.duel && AR.room) arStatue();
-  AR.tops = {}; AR.duel = false; AR.call = AR.ask = null; arShut(); AR.chat = true; arChat(false); arPage(''); arBar(); arCam(1);
+  AR.tops = {}; AR.duel = AR.eye = false; AR.call = AR.ask = null; arShut(); AR.chat = true; arChat(false); arPage(''); arBar(); arCam(1);
   if (AR.room) { AR.room.busy(false, save.career.kills); AR.sent = null; arCount(); } else { AR.net = 'off'; arJoin(); if (AR.net === 'off') arFillBots(); else setTimeout(() => { if (state === 'arena' && AR.net === 'wait') arFillBots(); }, typeof Net !== 'undefined' && Net.state === 'on' ? 1400 : 0); }
   clearInterval(AR.watch); AR.watch = setInterval(arWatch, 1000);
 }
 function closeArena() { if (Trans.blocking || AR.duel) return; cloudTransition(() => { arOut(); goMenu(); }, { quick: true }); }
-function arOut() { clearInterval(AR.watch); arChat(false); arShut(); AR.page = ''; $('ar-page').hidden = true; AR.duel = false; arLeave(); AR.bots = []; AR.me = null; }
+function arOut() { clearInterval(AR.watch); arChat(false); arShut(); AR.page = ''; $('ar-page').hidden = true; AR.duel = AR.eye = false; arLeave(); AR.bots = []; AR.me = null; }
 function arWatch() {   // whoever goes on to somewhere else leaves the place properly; and a lost connection is tried again now and then
-  if (state === 'arena' && AR.duel && !Trans.blocking && (AR.stay = (AR.stay || 0) + 1) > 14) { AR.duel = false; arShut(); if (AR.room) AR.room.busy(false); }   // the duel never began: walk on
+  if (state === 'arena' && AR.duel && !Trans.blocking && (AR.stay = (AR.stay || 0) + 1) > 14) { AR.duel = AR.eye = false; arShut(); if (AR.room) AR.room.busy(false); }   // the duel never began: walk on
   if (state === 'arena') { arBest(); if (AR.net === 'off' && !document.hidden && (AR.again = (AR.again || 0) + 1) >= 45) { AR.again = 0; arJoin(); } return; }
   if (!Trans.blocking && (!AR.duel || ['title', 'menu', 'levels', 'shop', 'armory', 'trophies', 'account', 'mode', 'versus', 'story'].includes(state))) arOut();
   else if (AR.duel && (AR.beat = (AR.beat || 0) + 1) >= 25) { AR.beat = 0; arSendMe(0, true); }   // still here, only busy
@@ -10340,7 +10589,7 @@ function arWatch() {   // whoever goes on to somewhere else leaves the place pro
 function arHide() {   // the page is hidden: stop walking, and leave the others after a while
   clearTimeout(AR.hideT); if (!AR.me) return;
   if (!document.hidden) { if (state === 'arena' && !AR.room) arJoin(); return; }
-  Input.reset(); AR.me.dx = AR.me.dy = 0; arSendMe(0, true); AR.hideT = setTimeout(() => { if (document.hidden) { arLeave(); arShut(); arCount(); } }, AR.duel ? 60000 : 15000);
+  Input.reset(); AR.me.dx = AR.me.dy = 0; arSendMe(0, true); AR.hideT = setTimeout(() => { if (document.hidden) { arLeave(); arShut(); arCount(); } }, AR.duel && !AR.eye ? 60000 : 15000);
 }
 function arEsc() { if (AR.chat) arChat(false); else if (AR.page) { sfx('ui'); arPage(''); } else if (AR.card) { if (AR.card.kind === 'ask') arUnask(); else if (AR.card.kind === 'call') $('ar-card').querySelector('.btn.wood').click(); else if (AR.card.kind !== 'wait') arShut(); } else closeArena(); }
 function arBind() {
@@ -10370,9 +10619,11 @@ const KEY_ACTS = ['left', 'right', 'jump', 'block', 'hit', 'swap', 'roll', 'poti
 const KEY_DEF = { left: ['KeyA', ''], right: ['KeyD', ''], jump: ['KeyW', 'Space'], block: ['KeyS', ''], hit: ['Mouse0', 'KeyJ'], swap: ['Mouse2', 'KeyQ'],
   roll: ['ShiftLeft', 'KeyL'], potion: ['KeyE', 'KeyH'], pause: ['KeyP', ''] };
 const KEY_FIX = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'block', Escape: 'pause' };
+/* in the arena W A S D and the arrows always walk, whatever these keys are for in a fight: somebody who blocks with another key must still be able to go down */
+const KEY_WALK = { KeyW: 'jump', KeyA: 'left', KeyS: 'block', KeyD: 'right', ArrowUp: 'jump', ArrowLeft: 'left', ArrowDown: 'block', ArrowRight: 'right' };
 save.keys = Object.assign({}, save.keys);
 for (const a of KEY_ACTS) { const k = save.keys[a]; if (!Array.isArray(k) || k.length !== 2 || k.some((v) => typeof v !== 'string')) save.keys[a] = KEY_DEF[a].slice(); }
-function keyAct(code) { if (!code) return null; for (const a of KEY_ACTS) if (save.keys[a].includes(code)) return a; return KEY_FIX[code] || null; }
+function keyAct(code) { if (!code) return null; if (state === 'arena' && KEY_WALK[code]) return KEY_WALK[code]; for (const a of KEY_ACTS) if (save.keys[a].includes(code)) return a; return KEY_FIX[code] || null; }
 function keyName(code) {
   if (!code) return '';
   const m = /^Mouse(\d)$/.exec(code); if (m) return lang(['mouseL', 'mouseM', 'mouseR'][+m[1]] || 'mouseX', { n: +m[1] + 1 });
@@ -10409,6 +10660,7 @@ const Input = (() => {
       const hm = home(); if (joy.id === null && Math.hypot(p.x - hm.x, p.y - hm.y) < jr() * 1.7) grab(e, p); else arenaTap(p.x, p.y);
       return;
     }
+    if (G && G.noHero) return;   // you only watch: there is nothing to press on the field
     const pp = pausePos(), sp = swapPos();
     if (Math.hypot(p.x - pp.x, p.y - pp.y) < 24) { pauseGame(); return; }
     if (Math.hypot(p.x - sp.x, p.y - sp.y) < sr() * 1.5) { swapB.id = e.pointerId; edge.swap = true; capture(e); return; }
@@ -10447,6 +10699,7 @@ const Input = (() => {
     e.preventDefault(); touchMode = false; window.focus();
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     if (state === 'arena') { if (e.button === 0) arenaTap(p.x, p.y); return; }
+    if (G && G.noHero) return;
     const pp = pausePos(); if (e.button === 0 && Math.hypot(p.x - pp.x, p.y - pp.y) < 24) { pauseGame(); return; }
     const code = 'Mouse' + e.button, a = keyAct(code); if (a === 'pause') pauseGame(); else if (a) press(code, a);
   }
@@ -10665,7 +10918,7 @@ function drawBanner(c) {
   c.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 5; i++) c.fillRect(x0 + ((i * 97) % Math.max(1, w - 20)), y - 21, 2, 42);
   c.fillStyle = '#a8864c'; c.fillRect(x0, y - 21, w, 2); c.fillRect(x0, y + 19, w, 2);
   c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#220c09'; c.strokeText(bt, VW / 2, y + 1); c.fillStyle = '#efe3c8'; c.fillText(bt, VW / 2, y + 1);
-  outlined(c, '-  ' + upper(langName(b.sub)) + '  -', VW / 2, y - 32, '#d9c48e', 'center', 12);
+  if (b.sub) outlined(c, '-  ' + upper(langName(b.sub)) + '  -', VW / 2, y - 32, '#d9c48e', 'center', 12);
   c.restore();
 }
 
@@ -10680,6 +10933,7 @@ function drawPauseBtn(c) {
   ring(c, pp.x, pp.y, 13, 'rgba(22,16,12,.78)', '#8f7240'); c.fillStyle = '#e6d6b0'; c.fillRect(pp.x - 4.5, pp.y - 5.5, 3, 11); c.fillRect(pp.x + 1.5, pp.y - 5.5, 3, 11);
 }
 function drawControls(c) {
+  if (G && G.noHero) return;
   if (touchMode) drawTouchControls(c, G.hero); else drawPauseBtn(c);   // the keys stand in Settings > Keys
 }
 function drawWalkStick(c) {
