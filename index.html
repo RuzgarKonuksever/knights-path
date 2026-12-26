@@ -562,6 +562,8 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .ar-card .acts { flex: none; display: grid; gap: 7px; } .ar-card .acts .btn { width: 100%; } .ar-card .acts .btn:disabled { filter: grayscale(.8); opacity: .6; cursor: default; }
 .ar-card .fight { color: #f0e2c2; background: linear-gradient(#8a372e, #62241e); border-color: #1c100c; box-shadow: inset 0 0 0 2px #a8864c, 0 4px 0 #140a07, 0 8px 14px rgba(0, 0, 0, .35); text-shadow: 0 1px 0 #2a0f0b; } .ar-card .fight:active { box-shadow: inset 0 0 0 2px #a8864c, 0 1px 0 #140a07; }
 .ar-card.wide .acts { grid-template-columns: auto auto; }
+.ar-card.list { flex-direction: column; align-items: stretch; gap: 8px; max-height: calc(100% - var(--b) - clamp(44px, 14vh, 74px) - 58px); } .ar-card.list .who { text-align: center; flex: none; }   /* the fights to watch: one button each */
+.ar-card.list .acts { grid-auto-rows: max-content; flex: 0 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 5px; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8f7240 transparent; } .ar-card.list .acts .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ar-card .time { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: linear-gradient(#a8443b, #7a2e27); transform-origin: 0 0; animation: arTime 25s linear forwards; }
 @keyframes arUp { from { transform: translateY(10px); opacity: 0; } }
 @keyframes arTime { to { transform: scaleX(0); } }
@@ -781,7 +783,7 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 #tr-ok { position: relative; overflow: hidden; min-width: 9.5em; font-size: clamp(16px, 5vh, 24px); } #tr-ok:disabled { cursor: default; filter: saturate(.35) brightness(.72); } #tr-ok.done:disabled { filter: none; }
 #tr-ok i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: #f0d890; transform-origin: 0 0; animation: trlock 1.5s linear forwards; } @keyframes trlock { from { transform: scaleX(0); } }
 @media (min-height: 600px) { .tr-end { margin-top: clamp(20px, 6vh, 60px); } }
- (min-width: 1000px) and (min-height: 600px) { #tr-bag .inv { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; } .tr-men { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; } }
+@media (min-width: 1000px) and (min-height: 600px) { #tr-bag .inv { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; } .tr-men { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; } }
 
 /* somebody asks you: a small cloud with his words, painted by trCloudArt() */
 .tr-cloud { position: absolute; z-index: 13; left: 0; right: 0; margin-inline: auto; top: clamp(44px, 14vh, 130px); width: max-content; max-width: min(430px, 74vw); visibility: visible !important; text-align: center; font-family: var(--f-ui); color: #4a3a28; animation: trcloud .5s cubic-bezier(.3, 1.4, .5, 1), trfloat 4.4s ease-in-out .5s infinite; }
@@ -5180,8 +5182,8 @@ const ArenaArt = (() => {
   }
 
   /* ---------- two sign posts near the gate, where everybody comes past: on the left people trade, on the right waits the gift of the day ----------
-     doors: the spot right in front of each post where a knight stands; gate: the threshold of the castle gate */
-  const doors = { trade: [320, 260], gift: [680, 260], gate: [SX, FOOT + 16] };
+     doors: the spot right in front of each post where a knight stands; gate: inside the castle gate, under its arch; statue: before the golden plate, so far off that your own name does not hide it */
+  const doors = { trade: [320, 260], gift: [680, 260], gate: [SX, FOOT - 2], statue: [SX, 412] };
   function sign(x, by, field, dark, paint, o) {   // a stout post with a big board; x: its middle, by: its foot. Only the foot is in the way
     const W = 45, H = 37, bx = x - 22, y = by - 90, m = y + H;
     round(x, by - 1, 5, 3.5); shadow(x, by - 3, x + 46, by + 4, x + 47, by + 8, x, by + 1); shadow(x + 20, by + 5, x + 65, by + 5, x + 94, by + 10, x + 49, by + 10);
@@ -5306,6 +5308,8 @@ const ArenaArt = (() => {
     }
     c.putImageData(im, 0, 0); return inked(cv, 'rgba(26,22,32,0.86)');
   }
+  /* the golden plate on the pedestal. k: 0 as it is painted, about 0.25 a quiet shimmer (something is here for you), 1 it shines on the pedestal and the stones around it */
+  let plate = 0; const setPlate = (k) => { plate = clamp(+k || 0, 0, 1); };
   function paintStatue(look) {
     const kit = lookKit(look || { armor: 'steel', cape: 'snow', sword: 'iron', bow: 'b1' }), t = statue, c = t.cv.getContext('2d'), r = rng(77), x = SX;
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, t.cv.width, t.cv.height); spr(c, -t.x, -t.y, 1);
@@ -5388,6 +5392,12 @@ const ArenaArt = (() => {
     });
     Lv.flag = loop(8, 34, 18, 2, 5, (p) => { for (let x = 0; x < 28; x++) { const o = Math.round(Math.sin(p - x * 0.34) * 2 * (x / 28)), w = Math.cos(p - x * 0.34), h = Math.max(1, Math.round((1 - x / 29) * 9)); rect(x, o - 1 + ((9 - h) >> 1), 1, h, w > 0.35 ? '#b3513f' : w < -0.4 ? '#6a2722' : '#8d382f'); if (h > 4) rect(x, o - 1 + ((9 - h) >> 1) + (h >> 1), 1, 1, '#d4b05a'); } });
     for (const t of things) if (t.val) t.live = loop(12, t.val.w + 4, 14, 2, 1, (p) => { const V = t.val, sw = V.w / V.n; for (let i = 0; i < V.n; i++) { const a = Math.round(i * sw), z = Math.round((i + 1) * sw), h = 7 + Math.round(Math.sin(p - i * 0.75) * 1.5 + Math.sin(p * 2 + i) * 0.5), C = i % 2 ? V.cols : CREAM; rect(a, 0, z - a, h, C[2]); rect(a, 0, z - a, 1, C[1]); rect(a + 1, h, z - a - 2, 1, C[1]); rect(a + 3, h + 1, z - a - 6, 1, C[1]); rect(z - 1, 0, 1, h, C[0]); } });
+    Lv.plate = loop(24, 34, 29, 7, 7, (p, i) => {  // the light in the metal: a gleam runs across it, then a spark at one corner and at the other
+      rect(0, 0, 20, 15, '#6e4a14'); rect(0, 0, 20, 1, '#b98232'); rect(0, 0, 1, 15, '#a06e28'); poly([6, 3, 14, 3, 14, 8, 10, 13, 6, 8], '#8c6d2c');
+      for (let j = 0; j < 15; j++) for (let q = 0; q < 5; q++) { const x = Math.round(i * 3.4 - 3 - j * 0.6) + q; if (x >= 0 && x < 20) dot(x, j, q === 2 ? '#fff4cc' : q % 2 ? '#dcae58' : '#a07632'); }
+      for (const [at, x, y] of [[9, 18, 1], [16, 1, 13]]) { const n = [1, 2, 4, 3, 2, 1][i - at]; if (n) { rect(x - n, y, n * 2 + 1, 1, '#ffd978'); rect(x, y - n, 1, n * 2 + 1, '#ffd978'); rect(x - (n >> 1), y, (n >> 1) * 2 + 1, 1, '#ffffff'); rect(x, y - (n >> 1), 1, (n >> 1) * 2 + 1, '#ffffff'); } }
+    });
+    Lv.gilt = loop(1, 20, 15, 0, 0, () => { rect(0, 0, 20, 15, '#ffc848'); rect(0, 0, 20, 1, '#fff4c6'); rect(0, 0, 1, 15, '#ffe9a2'); rect(0, 14, 20, 1, '#e39c2e'); rect(19, 1, 1, 14, '#eeac38'); poly([6, 3, 14, 3, 14, 8, 10, 13, 6, 8], '#fffae6'); rect(10, 3, 1, 9, '#ffd566'); rect(6, 6, 8, 1, '#ffd566'); })[0];   // the same plate, freshly polished
     Lv.puff = [2, 3, 4, 5, 6, 7].map((q) => { const cv = mkCanvas(16, 16); spr(cv.getContext('2d'), 8, 8, 1); disc(0, 0, q, '#d8cbb8'); disc(-0.6, -0.8, q * 0.6, '#efe4d0'); return cv; });
     /* birds: flying (seen from above and from the side at once), and a pigeon on the ground */
     Lv.bird = loop(4, 17, 13, 8, 6, (p, i) => { const u = [-4, -1, 3, 0][i]; poly([-1, 0, -7, u, -5, u + 2, 0, 2], '#5a565e'); poly([1, 0, 7, u, 5, u + 2, 0, 2], '#3f3b45'); rect(-1, -1, 2, 5, '#6d6870'); dot(-1, -2, '#77727a'); });
@@ -5415,6 +5425,12 @@ const ArenaArt = (() => {
     for (const t of torches) { put(t.x, t.y - 4, 46, 0.62); put(t.x, FOOT + 10, 60, 0.26, FLAT); }
     for (const t of things) if (t.lamp) { const k = t.lamp[3] || 1; put(t.lamp[0], t.lamp[1], 30 * k, 0.66 * k); put(t.lamp[0], t.lamp[2], 62 * k, 0.34 * k, FLAT); }
     for (const t of things) if (t.shine) { const X = t.shine[0] + ox, Y = t.shine[1] + oy; b.globalAlpha = (0.15 + 0.09 * Math.sin(T * 1.5)) * t.a; b.drawImage(Lv.gold, X - 46, Y - 42, 92, 84); }   // a quiet warm shine on the gift board
+    if (plate > 0.004) {                          // the statue's plate: the metal first, then its light; the wide light only comes when it really shines
+      const k = plate, s = Math.max(0, (k - 0.3) / 0.7), X = SX + ox, Y = SY - 21 + oy, w = 0.9 + 0.1 * Math.sin(T * 2.6), lit = (pic, y, R, f, a) => { b.globalAlpha = Math.min(1, a * w); b.drawImage(pic, X - R, y - R * f, R * 2, R * 2 * f); };
+      lit(Lv.gold, Y, 22 + k * 20, 1, Math.min(0.32, k * 1.2) + k * 0.3);
+      if (s) { lit(Lv.glow, Y + 6, 88, 1, s * 0.62); lit(Lv.glow, Y + 46, 124, 0.5, s * 0.8); b.globalCompositeOperation = 'source-over'; b.globalAlpha = s; b.drawImage(Lv.gilt, X - 11, Y - 8); b.globalCompositeOperation = 'lighter'; }
+      b.globalAlpha = Math.min(1, k * 2.6) * (1 - s * 0.6); b.drawImage(Lv.plate[Math.floor(T * 9) % 24], X - 18, Y - 15);
+    }
     b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
   }
   function drawSmokes(b, ox, oy) {
@@ -5461,7 +5477,7 @@ const ArenaArt = (() => {
     for (const t of things) { t.w = t.cv.width; t.h = t.cv.height; } things.sort((a, b) => a.base - b.base); buildLive();
   }
 
-  return { AW, AH, FOOT, SX, SY, FLAT, CX, CY, CW, CH, build, frame, Lv, things, solids, doors, drawWall, drawLight, drawSmokes, setBest: paintStatue, get ground() { return ground; } };
+  return { AW, AH, FOOT, SX, SY, FLAT, CX, CY, CW, CH, build, frame, Lv, things, solids, doors, drawWall, drawLight, drawSmokes, setBest: paintStatue, setPlate, get ground() { return ground; } };
 })();
 
 /* =====================================================================
@@ -10219,7 +10235,7 @@ function dlHello(D) {   // both say hello until they hear each other, so nobody 
   if (code && D.tries === 14 && state === 'versus') dlSay(D.left ? 'l' : 'r', 'dlBack');
 }
 function dlRide(D) { dlClear(() => { if (DL.now === D) cloudTransition(() => { if (DL.now === D) dlField(D); }, { quick: true }); }); }
-function dlHang(D) { D.done = true; if (D.show) { D.show.stop(); D.show = null; } const L = D.link; if (L) setTimeout(() => { try { L.close(); } catch (e) { /* closed */ } }, 1200); }   // the last words still get through
+function dlHang(D) { D.done = true; if (D.from === 'arena') arEnded(); if (D.show) { D.show.stop(); D.show = null; } const L = D.link; if (L) setTimeout(() => { try { L.close(); } catch (e) { /* closed */ } }, 1200); }   // the last words still get through
 function dlFail(D) {   // they never met: back to where he came from
   if (DL.now !== D) return; DL.now = null; dlHang(D);
   if (D.from === 'arena') dlClear(() => { if (state !== 'arena') return; openArena(); setTimeout(() => dlClear(() => { if (state === 'arena' && typeof arNote === 'function') arNote(lang('dlNoLine')); }), 500); });
@@ -11037,9 +11053,10 @@ const Net = (() => {
     return { unlocked: int(o.unlocked, LEVELS.length, 1), stars: land(o.stars, 3), bestCombo: land(o.bestCombo, 9999), coins: int(int(o.coins, 9999999) + back, 9999999), earned: int(o.earned, 99999999), potions: int(o.potions, SHOP.potion.max), chests: int(o.chests, 999),
       owned, extra, trophies: list(o.trophies, (t) => TROPHIES.some((q) => q.id === t)), endless: { wave: int(E.wave, 9999), coins: int(E.coins, 9999999) }, tally: counts(o.tally, 9999999),
       career: { kills: int(C.kills, 999999), wins: int(C.wins, 999999), streak: int(C.streak, 999999), best: int(C.best, 999999), week: int(C.week, weekId() + 1), weekKills: int(C.weekKills, 99999), combo: int(C.combo, 9999) },
-      daily: { last: int(D.last, now), streak: int(D.streak, 9999) }, day: { d: int(Y.d, now), c: counts(Y.c, 99999), got: list(Y.got, (g) => /^[\w:-]{1,24}$/.test(g)).slice(0, 24) }, free: { d: int(F.d, now), n: int(F.n, 3) }, trades,
+      daily: { last: int(D.last, now), streak: int(D.streak, 9999) }, day: { d: int(Y.d, now), c: counts(Y.c, 99999), got: list(Y.got, (g) => /^[\w:-]{1,24}$/.test(g)).slice(0, 24) }, free: { d: int(F.d, now), n: int(F.n, 3) }, plate: past(o.plate), trades,
       look, gifts: list(given().concat(Array.isArray(o.gifts) ? o.gifts : [], marks), (g) => /^\w{1,12}$/.test(g)), nick: typeof o.nick === 'string' && o.nick ? cleanName(o.nick) : '', tutorial: o.tutorial === true, introSeen: o.introSeen === true, bowTip: o.bowTip === true, moveTip: o.moveTip === true, fxTip: o.fxTip === true };
   }
+  function past(v) { const t = Date.now() + clockAhead; v = int(v, 1e14); return v > t + 60000 ? t - (t % 108e5) : v; }      // a moment that cannot lie ahead (in whole 3 hours, so that it does not look new every time)
   function put(p) { Object.assign(save, JSON.parse(JSON.stringify(p))); applyLooks(); }                 // into the running game
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);                                        // both from read(), so in the same order
   /* c: the account's progress, l: this device's, b: what the two had in common when they last met, null: they never met, so the best of both counts.
@@ -11051,14 +11068,15 @@ const Net = (() => {
     const T = trMerge(c, l, b), fc = c.free, fl = l.free;   // the things, piece by piece (43-trade.js). What was bought on both devices is paid once
     const C = c.career, L = l.career, P = O.career, newer = (x, y) => (x > y ? c : l), dc = c.daily, dl = l.daily, last = Math.max(dc.last, dl.last);
     const dayOf = () => { const x = c.day, y = l.day, z = O.day; return x.d !== y.d ? newer(x.d, y.d).day : { d: x.d, c: sum(x.c, y.c, z.d === x.d ? z.c : {}), got: all(x.got, y.got) }; };
+    const twice = c.plate > O.plate && l.plate > O.plate && c.plate !== l.plate && Math.abs(c.plate - l.plate) < 108e5 ? 5 : 0;      // the statue's coins, taken on two devices within the same 3 hours: they count once
     /* days in a row: two runs that touch become one */
     const run = (() => { const a = dc.last >= dl.last ? dc : dl, o = a === dc ? dl : dc, from = a.last - a.streak + 1; return o.streak && a.streak && o.last >= from - 1 ? Math.max(a.streak, last - (o.last - o.streak + 1) + 1) : a.streak; })();
-    return read({ unlocked: Math.max(c.unlocked, l.unlocked), stars: top(c.stars, l.stars), bestCombo: top(c.bestCombo, l.bestCombo), coins: b ? Math.max(0, c.coins + l.coins - b.coins + T.back) : Math.max(c.coins, l.coins),
+    return read({ unlocked: Math.max(c.unlocked, l.unlocked), stars: top(c.stars, l.stars), bestCombo: top(c.bestCombo, l.bestCombo), coins: b ? Math.max(0, c.coins + l.coins - b.coins + T.back - twice) : Math.max(c.coins, l.coins),
       earned: add(c.earned, l.earned, O.earned), potions: add(c.potions, l.potions, O.potions), chests: add(c.chests, l.chests, O.chests), owned: T.owned, extra: T.extra, trades: T.trades, trophies: all(c.trophies, l.trophies), gifts: all(c.gifts, l.gifts),
       endless: { wave: Math.max(c.endless.wave, l.endless.wave), coins: Math.max(c.endless.coins, l.endless.coins) }, tally: sum(c.tally, l.tally, O.tally),
       career: { kills: add(C.kills, L.kills, P.kills), wins: add(C.wins, L.wins, P.wins), streak: b ? side(C.streak, L.streak, P.streak, 0, L.streak - C.streak) : Math.max(C.streak, L.streak), best: Math.max(C.best, L.best), combo: Math.max(C.combo, L.combo),
         week: Math.max(C.week, L.week), weekKills: C.week !== L.week ? newer(C.week, L.week).career.weekKills : add(C.weekKills, L.weekKills, P.week === C.week ? P.weekKills : 0) },
-      daily: { last, streak: run }, day: dayOf(), free: fc.d !== fl.d ? newer(fc.d, fl.d).free : { d: fc.d, n: Math.min(3, add(fc.n, fl.n, O.free.d === fc.d ? O.free.n : 0)) }, look: side(c.look, l.look, O.look, ct.l, lt.l), nick: side(c.nick, l.nick, O.nick, ct.n, lt.n) || l.nick || c.nick,
+      daily: { last, streak: run }, day: dayOf(), plate: Math.max(c.plate, l.plate), free: fc.d !== fl.d ? newer(fc.d, fl.d).free : { d: fc.d, n: Math.min(3, add(fc.n, fl.n, O.free.d === fc.d ? O.free.n : 0)) }, look: side(c.look, l.look, O.look, ct.l, lt.l), nick: side(c.nick, l.nick, O.nick, ct.n, lt.n) || l.nick || c.nick,
       tutorial: c.tutorial || l.tutorial, introSeen: c.introSeen || l.introSeen, bowTip: c.bowTip || l.bowTip, moveTip: c.moveTip || l.moveTip, fxTip: c.fxTip || l.fxTip });
   }
   /* what this device remembers about the account: u whose progress is in the save, m the e-mail while logged in, b the base (see merge), q uploads whose
@@ -11078,7 +11096,7 @@ const Net = (() => {
     keep(); if (N.email) later();                                 // (the save and what is known about it are always written together)
   };
   /* presents from the owner of the game: [name of the present, account ('*': every account), coins]. Each account gets each one once */
-  const GIFTS = [['t1', 'n5tZs2OOg8Xfjuxa0fFOv7N3TZ92', -10000]];   // t1: the owner wanted 10,000 of the coins that came from a mistake taken away again   (g1: given; see given())
+  const GIFTS = [];   // for example ['t2', '*', 100]. Used names never again: g1 (see given()), t1, f1
   function gift(st) {
     for (const [id, who, n] of GIFTS) if (N.email && (who === '*' || who === N.uid) && !(save.gifts || []).includes(id)) { save.gifts = (save.gifts || []).concat(id); save.coins = Math.max(0, save.coins + n); st.changed = st.gave = true; persist(); tell(N.onGift, n); }   // (not 'earned': a present is no money for the leaderboard)
   }
@@ -11667,7 +11685,7 @@ const TEXT_ARENA = {
     arFight: 'Fight', arClose: 'Close', arCancel: 'Cancel', arYes: 'Accept', arNo: 'No', arSend: 'Send', arSay: 'Write something...',
     arBeaten: 'Players beaten: {n}', arIsBusy: 'In a fight right now', arLvl1: 'Easy', arLvl2: 'Medium', arLvl3: 'Hard',
     arWait: 'Waiting for {n}...', arSaidNo: '{n} said no.', arLate: '{n} did not answer.', arGone: '{n} left.', arFail: 'That did not work. Try again.', arBack: '{n} changed their mind.', arCall: 'wants to fight you!', arSoon: 'One moment...',
-    arWatch: 'Watch', arWatching: 'Watching a fight', arTrade: 'Trade', arGift: 'Gift', arTrades: 'Trading right now', arWOver: 'The fight is just over.', arWNo: 'You can\'t watch this fight.',
+    arWatch: 'Watch', arWatching: 'Watching a fight', arTrade: 'Trade', arGift: 'Gift', arTrades: 'Trading right now', arWOver: 'The fight is just over.', arWNo: 'You can\'t watch this fight.', arNoFight: 'No fights right now.',
     arQuiet: 'Nobody has written anything yet.', arAlone: 'Nobody else is here right now.', arNoNet: 'No connection right now. You can still fight the computer knights.',
     arWeek: '{n} players beaten this week', arWeek1: '1 player beaten this week', arLast: '{n} players beaten last week', arLast1: '1 player beaten last week',
     arNew: 'New tasks in {h} h {m} min.', arTake: 'Take', arTaken: 'Taken',
@@ -11681,7 +11699,7 @@ const TEXT_ARENA = {
     arFight: 'Dövüş', arClose: 'Kapat', arCancel: 'Vazgeç', arYes: 'Kabul', arNo: 'Hayır', arSend: 'Gönder', arSay: 'Bir şey yaz...',
     arBeaten: 'Yendiği oyuncu: {n}', arIsBusy: 'Şu an dövüşüyor', arLvl1: 'Kolay', arLvl2: 'Orta', arLvl3: 'Zor',
     arWait: '{n} bekleniyor...', arSaidNo: '{n} hayır dedi.', arLate: '{n} cevap vermedi.', arGone: '{n} gitti.', arFail: 'Olmadı. Bir daha dene.', arBack: '{n} vazgeçti.', arCall: 'seninle dövüşmek istiyor!', arSoon: 'Bir saniye...',
-    arWatch: 'İzle', arWatching: 'Bir dövüşü izliyor', arTrade: 'Takas', arGift: 'Hediye', arTrades: 'Şu an takas yapıyor', arWOver: 'Dövüş az önce bitti.', arWNo: 'Bu dövüş izlenemiyor.',
+    arWatch: 'İzle', arWatching: 'Bir dövüşü izliyor', arTrade: 'Takas', arGift: 'Hediye', arTrades: 'Şu an takas yapıyor', arWOver: 'Dövüş az önce bitti.', arWNo: 'Bu dövüş izlenemiyor.', arNoFight: 'Şu an dövüş yok.',
     arQuiet: 'Henüz kimse bir şey yazmadı.', arAlone: 'Şu an burada başka kimse yok.', arNoNet: 'Şu an bağlantı yok. Bilgisayar şövalyeleriyle yine de dövüşebilirsin.',
     arWeek: 'Bu hafta {n} oyuncu yendi', arWeek1: 'Bu hafta 1 oyuncu yendi', arLast: 'Geçen hafta {n} oyuncu yendi', arLast1: 'Geçen hafta 1 oyuncu yendi',
     arNew: 'Yeni görevler {h} sa {m} dk sonra.', arTake: 'Al', arTaken: 'Alındı',
@@ -11696,18 +11714,27 @@ const AR_SPEED = 120, AR_UP = 0.82, AR_REACH = 64, AR_TAU = Math.PI * 2, AR_CALL
 /* the computer knights: only here while no real player is (bot: how strong, 1-3) */
 const AR_BOTS = [{ n: 'Rowan', bot: 1, l: 'steel,forest,iron,b1,none' }, { n: 'Edda', bot: 2, l: 'amethyst,earth,gold,b2,none' }, { n: 'Baldric', bot: 3, l: 'black,royal,blue,b3,none' }, { n: 'Osric', bot: 2, l: 'steel,midnight,gold,b2,none' }];
 const AR = { me: null, men: new Map(), bots: [], doves: [], flock: null, room: null, net: 'off', seat: 0, sent: null, cam: { x: 0, y: 0 }, t: 0, near: null, card: null, ask: null, call: null, page: '', chat: false, lines: [],
-  duel: false, eye: false, trade: false, door: null, knock: null, inside: null, best: null, king: null, bestT: 0, tops: {}, topId: 0, tab: 'k', words: '', bound: false, old: 0, eat: 0 };
+  duel: false, eye: false, trade: false, door: null, knock: null, gate: false, back: null, vs: 0, lit: -9, inside: null, best: null, king: null, bestT: 0, tops: {}, topId: 0, tab: 'k', words: '', bound: false, old: 0, eat: 0 };
 const arMan = (o) => Object.assign({ uid: '', n: '', l: '', k: 0, b: false, eye: false, deal: false, x: 500, y: 240, dx: 0, dy: 0, f: 1, view: 3, vt: 0, ph: 0, sp: 0, go: false, a: 1, out: false, age: 0, seed: Math.random() * 9, say: null, tag: null }, o);
 const arEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const arName = () => save.nick || cleanName('');
 const arNum = (n) => Math.max(0, Math.floor(+n || 0)).toLocaleString(save.lang === 'tr' ? 'tr-TR' : 'en-US');
 
-/* the two sign posts (ArenaArt.doors: the spot in front of each): the sign itself for a tap, the word and the picture on the round button, and what opens there. off: not there yet */
+/* the two sign posts (ArenaArt.doors: the spot in front of each) and the statue: the sign itself for a tap, the word and the picture on the round button, and what happens there. off: nothing there right now,
+   last: every knight near you comes first */
 const AR_DOOR = 42, AR_HOUSES = [
   { id: 'trade', x0: 294, y0: 146, x1: 346, y1: 250, word: 'arTrade', icon: 'trade', open: () => openTrade() },
-  { id: 'gift', x0: 654, y0: 146, x1: 706, y1: 250, word: 'arGift', icon: 'gift', open: () => openGifts(), off: () => typeof openGifts !== 'function' }
+  { id: 'gift', x0: 654, y0: 146, x1: 706, y1: 250, word: 'arGift', icon: 'gift', open: () => openGifts(), off: () => typeof openGifts !== 'function' },
+  { id: 'statue', x0: 476, y0: 302, x1: 524, y1: 358, word: 'giftClaim', icon: 'coin', open: () => plateTake(), off: () => !plateReady(), last: true }
 ];
 const arHouse = (q) => !q.off || !q.off();
+/* how far it is to there; more than AR_DOOR is too far. The statue counts from every side, one step around its foot */
+function arFar(q, p) { if (q.id === 'statue') return Math.hypot(p.x - ArenaArt.SX, (p.y - ArenaArt.SY) * 1.7) / 2; const [x, y] = ArenaArt.doors[q.id]; return Math.hypot(x - p.x, (y - p.y) * 1.3); }
+
+/* ---------- the golden plate on the statue: 5 coins, once every 3 hours. save.plate: when they were taken last, in the server's time (read() and merge() in 47-net.js know the field too) ---------- */
+function plateReady() { const t = Date.now() + clockAhead; if (save.plate > t + 60000) { save.plate = t - (t % 108e5); persist(); } return t - (save.plate || 0) >= 108e5; }   // (a time that lies ahead comes from a wrong clock)
+function plateTake() { if (!plateReady()) return; save.plate = Date.now() + clockAhead; save.coins += 5; persist(); refreshCoins(); AR.lit = AR.t; sfx('coin'); }   // (like the prizes of the chest they are not 'earned')
+function plateGlow() { const t = AR.t - AR.lit; return t < 0.15 ? 0.25 + t * 5 : t < 1.15 ? 1 : t < 1.6 ? (1.6 - t) / 0.45 : plateReady() ? 0.25 : 0; }   // for ArenaArt.setPlate: 0.25 shimmers, 1 is the full light
 /* the page behind such a door lies over the square like the tasks: you stay in the arena, and the others see you standing there. el: the page, esc: what Escape does (without it: leave).
    arOutside() closes it again, back to the square */
 function arInside(id, el, esc) {
@@ -11717,15 +11744,16 @@ function arOutside() { const q = AR.inside; if (!q) return; AR.inside = null; AR
 
 /* ---------- walking: a knight's feet are a flat oval; walls and things push it out sideways, so you slide along them ---------- */
 const AR_LOW = 525;   // further down your feet would be behind the career bar
+const arTop = (x) => (Math.abs(x - ArenaArt.SX) < 36 ? 186 : ArenaArt.FOOT + 15);   // how far up you can go: in the middle into the castle gate, else to the foot of the wall
 function arIn(x, y) {   // is there something on this spot?
-  const A = ArenaArt; if (x < 13 || x > A.AW - 13 || y < A.FOOT + 15 || y > AR_LOW + 0.5) return true;
+  const A = ArenaArt; if (x < 13 || x > A.AW - 13 || y < arTop(x) || y > AR_LOW + 0.5) return true;
   for (const s of A.solids) { if (s.rx) { const u = (x - s.x) / (s.rx + 9), v = (y - s.y) / (s.ry + 5); if (u * u + v * v < 0.996) return true; } else if (x > s.x0 - 8.9 && x < s.x1 + 8.9 && y > s.y0 - 3.9 && y < s.y1 + 4.9) return true; }
   return false;
 }
 function arPush(p) {
   const A = ArenaArt;
   for (let k = 0; k < 4; k++) {
-    let hit = false; p.x = clamp(p.x, 14, A.AW - 14); p.y = clamp(p.y, A.FOOT + 16, AR_LOW);
+    let hit = false; p.x = clamp(p.x, 14, A.AW - 14); p.y = clamp(p.y, arTop(p.x) + 1, AR_LOW);
     for (const s of A.solids) {
       if (s.rx) {
         const rx = s.rx + 9, ry = s.ry + 5, u = (p.x - s.x) / rx, v = (p.y - s.y) / ry, d = Math.sqrt(u * u + v * v); if (d >= 1) continue;
@@ -11783,9 +11811,10 @@ function updateArena(dt) {
   /* the nearest knight you could ask, or whose fight you could watch (eye: he only watches one himself) */
   let near = null, bd = AR_REACH; for (const q of [...AR.men.values(), ...AR.bots]) { if (q.out || q.eye || q.deal || q.a < 0.6) continue; const d = Math.hypot(q.x - me.x, (q.y - me.y) * 1.3) - (q === AR.near ? 9 : 0); if (d < bd) { bd = d; near = q; } }
   /* or a sign post, if no knight is nearer. A tap on the sign counts for a while too */
-  let door = AR.knock && AR.t < AR.knock.till ? AR.knock.house : null, dd = door ? 0 : AR_DOOR; if (!door) for (const q of AR_HOUSES) { const [x, y] = ArenaArt.doors[q.id], d = Math.hypot(x - me.x, (y - me.y) * 1.3); if (d < dd && arHouse(q)) { dd = d; door = q; } } if (door && near && bd + 8 < dd) door = null;   // (whoever stands in front of the post does not block it)
+  let door = AR.knock && AR.t < AR.knock.till && arHouse(AR.knock.house) ? AR.knock.house : null, dd = door ? 0 : AR_DOOR; if (!door) for (const q of AR_HOUSES) { const d = arFar(q, me); if (d < dd && !(q.last && near) && arHouse(q)) { dd = d; door = q; } } if (door && near && bd + 8 < dd) door = null;   // (whoever stands in front of the post does not block it)
   AR.door = door; AR.near = door ? null : near;
-  const C = AR.card; if (C && C.kind === 'man' && (C.p.out || Math.hypot(C.p.x - me.x, C.p.y - me.y) > 330)) arShut();
+  if (me.y > 200) AR.gate = false; else if (!AR.gate && !AR.ask && !AR.call && !AR.page) { AR.gate = true; arGate(); }   // he has walked into the castle gate: once, until he comes out again
+  const C = AR.card; if (C && C.kind === 'gate') arGateNews(C); else if (C && C.kind === 'man' && (C.p.out || Math.hypot(C.p.x - me.x, C.p.y - me.y) > 330)) arShut();
   arCam(1 - Math.exp(-dt * 4.5));
   for (const t of ArenaArt.things) { const hide = t.fade && me.y < t.base - 1 && me.y > t.y + 16 && me.x > t.x + 2 && me.x < t.x + t.w - 2; t.a += ((hide ? 0.42 : 1) - t.a) * Math.min(1, dt * 9); }   // you are behind a house: it gives way a little
   if (AR.old && performance.now() > AR.old) arFade();
@@ -11800,7 +11829,7 @@ function arWalkMe(me, dt) {
   if (m < 0.18) x = y = 0; else { const k = Math.min(1, (m - 0.18) / 0.5) / m; x *= k; y *= k; }
   me.dx = x; me.dy = y; const ox = me.x, oy = me.y, a = Math.sin(me.ph); if (x || y) arStep(me, x, y, dt);
   arGait(me, (me.x - ox) / dt, (me.y - oy) / dt, dt); if (me.go && (a < 0) !== (Math.sin(me.ph) < 0)) sfx('step');
-  if (inp.hit && !still) { if (AR.card) { if (AR.card.kind === 'man' && AR.card.go) AR.card.go(); } else if (AR.door) { sfx('ui'); AR.door.open(); } else if (AR.near) arOpen(AR.near); }
+  if (inp.hit && !still) { if (AR.card) { if (AR.card.kind === 'man' && AR.card.go) AR.card.go(); } else if (AR.door) arDoor(); else if (AR.near) arOpen(AR.near); }
 }
 /* another player: q.net is where they should be (it walks on until the next news comes), what you see glides gently towards it */
 function arWalkMan(q, dt) {
@@ -11877,7 +11906,7 @@ function renderArena(c) {
   arCam(0); const z = AR.z, w = Math.ceil(VW / z) + 1, h = Math.ceil(H / z) + 1, ix = Math.floor(AR.cam.x), iy = Math.floor(AR.cam.y), ox = -ix, oy = -iy;
   if (!AR.buf || AR.buf.width !== w || AR.buf.height !== h) { AR.buf = mkCanvas(w, h); AR.b = AR.buf.getContext('2d', { alpha: false }); }
   const b = AR.b, folk = arPeople().filter((q) => q.a > 0.02 && q.x + ox > -44 && q.x + ox < w + 44 && q.y + oy > -10 && q.y + oy < h + 70).sort((p, q) => p.y - q.y);
-  b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.imageSmoothingEnabled = false;
+  b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.imageSmoothingEnabled = false; A.setPlate(plateGlow());
   b.drawImage(A.ground, ox, oy); if (iy < 165) A.drawWall(b, ox, oy);
   for (const q of folk) { b.globalAlpha = 0.36 * q.a; b.drawImage(A.Lv.cast, Math.round(q.x) + ox - 12, Math.round(q.y) + oy - 9); } b.globalAlpha = 1;
   if (AR.near && !AR.page) arRing(b, AR.near, ox, oy);
@@ -11947,6 +11976,7 @@ function arWords(c, folk, z) {
     const p = arTag(q), x = q.lx, y = Y(q.y) - 53 * z - p.h - q.up; put(p, x - p.w / 2, y, q.a);
     if (q.b) { const ic = q.eye ? dlEyeIcon() : q.deal ? AR_ICONS.trade() : MENU_ICONS.versus(), s = q.eye ? 1 : 1.15, by = y - 16 + Math.sin(T * 6) * 1.2; c.globalAlpha = 0.92 * q.a; c.fillStyle = q.eye ? 'rgba(34,44,56,.94)' : 'rgba(62,20,16,.94)'; circ(c, x, by + 8, 11.5); c.strokeStyle = '#d4b05a'; c.lineWidth = 1.4; c.stroke(); c.imageSmoothingEnabled = false; c.drawImage(ic, x - (ic.width * s) / 2, by + 8 - (ic.height * s) / 2, ic.width * s, ic.height * s); c.imageSmoothingEnabled = true; }
   }
+  const up = AR.t - AR.lit; if (up < 1.6) { c.globalAlpha = clamp((1.6 - up) / 0.4, 0, 1); outlined(c, '+5', X(A.SX), Y(A.SY - 20) - 34 * (1 - (1 - Math.min(1, up / 1.1)) ** 2), '#ffdf7a', 'center', 20); }   // the coins from the plate
   arTalk(folk, X, Y, z, put); c.globalAlpha = 1;
 }
 /* a name at the edge of the screen is held back so that you can still read it, and leaves together with its knight */
@@ -11979,21 +12009,23 @@ function arButtons(c) {
   c.restore();
 }
 
+const arDoor = () => { const q = AR.door; AR.knock = null; sfx('ui'); q.open(); };
 /* a tap on the place (Input calls this for everything that is not the stick): true when the tap was used */
 function arenaTap(x, y) {
   if (state !== 'arena' || !AR.me || AR.page || AR.duel) return false; if (performance.now() < AR.eat) return true;   // this tap only closed the writing or a page
-  const h = Input.hitPos(); if ((AR.near || AR.door) && !AR.card && Math.hypot(x - h.x, y - h.y) < Input.HR * 1.2) { sfx('ui'); if (AR.door) AR.door.open(); else arOpen(AR.near); return true; }
+  const h = Input.hitPos(); if ((AR.near || AR.door) && !AR.card && Math.hypot(x - h.x, y - h.y) < Input.HR * 1.2) { if (AR.door) arDoor(); else { sfx('ui'); arOpen(AR.near); } return true; }
   const wx = x / AR.z + AR.cam.x, wy = y / AR.z + AR.cam.y; let hit = null;
   for (const q of arPeople()) if (q !== AR.me && !q.out && Math.abs(wx - q.x) < 21 && wy > q.y - 70 && wy < q.y + 12 && (!hit || q.y > hit.y)) hit = q;
   if (hit) { sfx('ui'); arOpen(hit); return true; }
   const hs = AR.card ? null : AR_HOUSES.find((q) => wx > q.x0 && wx < q.x1 && wy > q.y0 && wy < q.y1 && arHouse(q)); if (hs) { sfx('ui'); AR.knock = { house: hs, till: AR.t + 6 }; return true; }
-  if (AR.card && (AR.card.kind === 'man' || AR.card.kind === 'note')) { arShut(); return true; }
+  if (!AR.card && Math.abs(wx - ArenaArt.SX) < 36 && wy > 112 && wy < 206) { sfx('ui'); arGate(); return true; }
+  if (AR.card && ['man', 'note', 'gate'].includes(AR.card.kind)) { arShut(); return true; }
   return false;
 }
 
 /* ---------- the small card: who is this, waiting, the answer, somebody asks you ---------- */
 function arCard(kind, o) {
-  const el = $('ar-card'), who = arEl('div', 'who'), acts = arEl('div', 'acts'); clearTimeout(AR.cardTo); AR.card = Object.assign({ kind }, o); el.replaceChildren(); el.className = 'ar-card' + (o.wide ? ' wide' : ''); el.hidden = false;
+  const el = $('ar-card'), who = arEl('div', 'who'), acts = arEl('div', 'acts'); clearTimeout(AR.cardTo); AR.card = Object.assign({ kind }, o); el.replaceChildren(); el.className = 'ar-card' + (o.wide ? ' wide' : o.list ? ' list' : ''); el.hidden = false;
   if (o.sword) { const i = arEl('img'); i.src = shopThumb('sword', o.sword.id); i.alt = ''; el.append(i); }
   if (o.title) { const t = arEl('b', '', o.title); if (o.bot) t.append(arEl('span', 'bot', lang('arBot'))); who.append(t); } for (const s of o.lines || []) who.append(arEl('span', '', s)); el.append(who);
   for (const [txt, cls, fn, off] of o.acts || []) { const a = arEl('button', 'btn small ' + cls, txt); a.type = 'button'; a.disabled = !!off; a.addEventListener('click', () => { a.blur(); sfx('ui'); fn(); }); acts.append(a); } if (acts.childNodes.length) el.append(acts);
@@ -12038,22 +12070,39 @@ function arAccept(i, foe) {
   i.accept().then(done, () => done(null));
 }
 /* he is fighting: ask his game to show you the fight (it answers by itself, he is not disturbed) */
-function arView(q) {
+function arView(q, gate) {   // gate: he came through the castle gate; gate.other: the second one of the fight, if he is here too
   if (!q.b || q.eye || AR.duel) return; if (!AR.room || q.out) { arNote(lang('arGone', { n: q.n })); return; }
   const ask = AR.ask = { uid: q.uid, n: q.n, l: q.l, look: true }, done = (r) => {
     const view = r && r.ok && r.view; if (AR.ask !== ask) { if (view) view.close(); return; }   // you had changed your mind
-    AR.ask = null; if (!view) { arNote(lang({ over: 'arWOver', no: 'arWNo', gone: 'arGone', net: 'err_net' }[r && r.why] || 'arFail', { n: ask.n })); return; }
-    if (Trans.blocking) { arShut(); view.close(); return; } arOff(true); startWatch(view);
+    AR.ask = null; if (!view && gate && gate.other && gate.other.b && !(r && r.why === 'over')) { arView(gate.other, {}); return; }
+    if (!view) { arNote(lang({ over: 'arWOver', no: 'arWNo', gone: 'arGone', net: 'err_net' }[r && r.why] || 'arFail', { n: ask.n })); return; }
+    if (Trans.blocking) { arShut(); view.close(); return; } if (gate && AR.me.y < 206) AR.back = [ArenaArt.SX + rand(-26, 26), rand(236, 246)]; AR.vs = 0; arOff(true); startWatch(view);   // (AR.back: out of the gate again, a few steps in front of it)
   };
   arCard('ask', { lines: [lang('arSoon')], acts: [[lang('arCancel'), 'wood', arUnask]] });
   const p = AR.room.watch(q.uid); ask.stop = () => p.cancel(); p.then(done, () => done(null));
 }
+/* ---------- the castle gate: whoever walks into it (or taps it) sees a fight. Only one is going on: at once. Several: he picks one from a small list ----------
+   Who fights whom: during a fight the entry of a knight carries a number in f, behind the point (older pages do not notice it): the same one for both, made out of their two ids.
+   AR.vs, q.vs: this number, or one of the two below: he fights a computer knight, or his fight is over and he only reads the result */
+const AR_VSBOT = 950000, AR_VSEND = 960000;
+function arPair(a, b) { let h = 7; for (const ch of a < b ? a + b : b + a) h = (h * 131 + ch.charCodeAt(0)) % 899981; return h + 1; }
+function arFights() {   // the fights in this room: [[knight, the other one, if he is known]]
+  const F = [...AR.men.values()].filter((q) => q.b && !q.eye && !q.deal && !q.out && q.vs !== AR_VSEND), L = [];
+  while (F.length) { const p = F.shift(), i = F.findIndex((q) => { const n = arPair(p.uid, q.uid); return n === p.vs || n === q.vs; }); L.push(i < 0 ? [p] : [p, F.splice(i, 1)[0]]); } return L;
+}
+const arVs = (f) => (f[1] ? f[0].n + ' - ' + f[1].n : f[0].vs === AR_VSBOT ? f[0].n + ' - ' + lang('arBot') : f[0].n);
+function arGate() { const L = arFights(); if (AR.duel || AR.ask || AR.call) return; if (!L.length) arNote(lang('arNoFight')); else if (L.length === 1) arView(L[0][0], { other: L[0][1] }); else arGateList(L, AR.me.x, AR.me.y); }
+function arGateList(L, x, y) { arCard('gate', { list: true, title: lang('arWatch'), x, y, now: L.map(arVs).join(), acts: L.map((f) => [arVs(f), 'fight', () => arView(f[0], { other: f[1] })]).concat([[lang('arClose'), 'wood', arShut]]) }); }
+function arGateNews(C) {   // the list is open: a fight has begun or ended, or he walks away
+  if (Math.hypot(AR.me.x - C.x, AR.me.y - C.y) > 60) { arShut(); return; } const L = arFights(); if (L.map(arVs).join() === C.now) return; if (L.length) arGateList(L, C.x, C.y); else arNote(lang('arNoFight'));
+}
+function arEnded() { if (AR.vs) { AR.vs = AR_VSEND; if (AR.me) arSendMe(0, true); } }   // (46-duel.js) nobody can watch it any more
 function arOff(eye) {   // away to a fight, your own one or one to watch (eye): for the others you are busy now, and you come back to this very spot
   AR.duel = true; AR.eye = eye; AR.call = AR.ask = null; arShut(); arChat(false); arPage(''); AR.me.dx = AR.me.dy = 0; arSendMe(0, true); if (AR.room) AR.room.busy(true); AR.stay = 0;
 }
 function arFight(o) {   // off to the duel
   if (Trans.blocking) { AR.ask = AR.call = null; arShut(); if (o.link) o.link.close(); return; }   // you were just leaving
-  arOff(false);
+  AR.vs = o.link ? arPair(AR.room ? AR.room.uid : '', o.foe.uid || '') : AR_VSBOT; arOff(false);
   if (o.link) arCard('wait', { lines: [lang('arSoon')] });   // until both have heard each other
   startDuel({ link: o.link || null, bot: o.bot || null, foe: { uid: o.foe.uid || '', n: o.foe.n, l: o.foe.l }, from: 'arena' });
 }
@@ -12077,8 +12126,8 @@ function arNews(p) {   // somebody came in or turned
   let q = AR.men.get(p.uid); const fresh = !q || q.out;
   if (fresh) { const x = clamp(+p.x || 500, 14, 986), y = clamp(+p.y || 240, 206, AR_LOW); q = arMan({ uid: p.uid, x, y, net: { x, y }, a: 0 }); arPush(q); AR.men.set(p.uid, q); }
   if (p.n != null) { const n = cleanName(p.n); if (n !== q.n) { q.n = n; q.tag = null; } } if (p.l != null && p.l !== q.l) { q.l = packLook(unpackLook(p.l)); q.blade = ''; } if (p.k != null) q.k = Math.max(0, +p.k || 0);
-  if (p.x != null) { q.net.x = clamp(+p.x || 0, 14, 986); q.net.y = clamp(+p.y || 0, 206, AR_LOW); } q.dx = clamp(+p.dx || 0, -1, 1); q.dy = clamp(+p.dy || 0, -1, 1); const m = Math.hypot(q.dx, q.dy); if (m > 1) { q.dx /= m; q.dy /= m; } q.age = 0;
-  const was = [q.b, q.eye, q.deal].join(), f = Math.abs(p.f || 0), eye = f > 10, deal = f % 1 === 0.5; if (f) { q.look = eye ? Math.floor(f - 10) : f; q.lookF = p.f < 0 ? -1 : 1; } if (p.b != null) { q.b = !!p.b; q.eye = q.b && eye && !deal; q.deal = q.b && deal; }   // (f: which way he looks when he stands, 10 more while he watches a fight, and 11.5 while he trades)
+  if (p.x != null) { q.net.x = clamp(+p.x || 0, 14, 986); q.net.y = clamp(+p.y || 0, arTop(q.net.x) + 1, AR_LOW); } q.dx = clamp(+p.dx || 0, -1, 1); q.dy = clamp(+p.dy || 0, -1, 1); const m = Math.hypot(q.dx, q.dy); if (m > 1) { q.dx /= m; q.dy /= m; } q.age = 0;
+  const was = [q.b, q.eye, q.deal].join(), f = Math.abs(p.f || 0), eye = f > 10, deal = f % 1 === 0.5; if (f) { q.look = Math.floor(eye ? f - 10 : f); q.lookF = p.f < 0 ? -1 : 1; q.vs = eye || deal ? 0 : Math.floor((f % 1) * 1e6); } if (p.b != null) { q.b = !!p.b; q.eye = q.b && eye && !deal; q.deal = q.b && deal; }   // (f: which way he looks when he stands, 10 more while he watches a fight, 11.5 while he trades, and with the number of his fight behind the point)
   if ([q.b, q.eye, q.deal].join() !== was && AR.card && AR.card.kind === 'man' && AR.card.p === q) arOpen(q); if (fresh) arCount();
 }
 function arBye(uid) { const q = AR.men.get(uid); if (!q) return; q.out = true; q.dx = q.dy = 0; arCount(); if (AR.ask && AR.ask.uid === uid && !AR.ask.trade) { arUnask(); arNote(lang('arGone', { n: q.n })); } else if (AR.call && AR.call.uid === uid && AR.card && AR.card.kind === 'call') { AR.call = null; arNote(lang('arGone', { n: q.n })); } else if (AR.call && AR.call.uid === uid && AR.call.trade) trCloudOff(lang('arGone', { n: q.n })); }
@@ -12087,7 +12136,7 @@ function arSendMe(dt, now) {
   const r = AR.room, me = AR.me; if (!r) return; let s = AR.sent; const q = (v) => Math.round(v * 20) / 20;
   if (!s) s = AR.sent = { x: me.x, y: me.y, dx: 0, dy: 0, f: 0, wait: 0, beat: 0 };
   s.wait -= dt; s.beat += dt; if (s.dx || s.dy) arStep(s, s.dx, s.dy, dt); if (s.wait > 0 && !now) return;
-  const dx = q(me.dx), dy = q(me.dy), go = !!(dx || dy), f = me.f * (AR.trade ? 11.5 : (me.view > 2 ? me.view : 1) + (AR.eye ? 10 : 0)), was = !!(s.dx || s.dy);
+  const dx = q(me.dx), dy = q(me.dy), go = !!(dx || dy), f = me.f * (AR.trade ? 11.5 : AR.vs ? 1 + (AR.vs + 0.5) / 1e6 : (me.view > 2 ? me.view : 1) + (AR.eye ? 10 : 0)), was = !!(s.dx || s.dy);
   if (go !== was || Math.hypot(me.x - s.x, me.y - s.y) > 11 || (!go && f !== s.f) || s.beat > (go ? 6 : 28) || now) {
     Object.assign(s, { x: Math.round(me.x), y: Math.round(me.y), dx, dy, f, wait: 0.2, beat: 0 }); r.move({ x: s.x, y: s.y, dx, dy, f });
   }
@@ -12174,7 +12223,7 @@ function arTopList(box) {
 }
 function arPage(id) {
   arOutside();
-  const el = $('ar-page'); AR.page = id; el.hidden = !id; $('scr-arena').classList.toggle('paged', !!id); if (!id) { arDot(); return; } arChat(false); Input.reset(); if (AR.card && (AR.card.kind === 'man' || AR.card.kind === 'note')) arShut();
+  const el = $('ar-page'); AR.page = id; el.hidden = !id; $('scr-arena').classList.toggle('paged', !!id); if (!id) { arDot(); return; } arChat(false); Input.reset(); if (AR.card && ['man', 'note', 'gate'].includes(AR.card.kind)) arShut();
   el.className = 'screen page dim ar-page ' + id; $('ar-ptitle').textContent = lang(id === 'top' ? 'arTop' : id === 'gift' ? 'giftTitle' : 'arTasks'); $('ar-coins').textContent = save.coins; const tabs = $('ar-tabs'), box = $('ar-list'); tabs.hidden = id !== 'top'; box.replaceChildren();
   if (id === 'tasks') { arTaskList(box); return; } if (id === 'gift') { giftShow(); return; }
   tabs.innerHTML = tabsHTML([['k', 'arKills'], ['m', 'arMoney'], ['s', 'arSwords']], AR.tab); arTopList(box);
@@ -12189,6 +12238,7 @@ const AR_ICONS = {
   helm: () => pixIcon('ar-helm', 13, 13, () => { poly([5, 3, 7, 0, 12, 0, 13, 5, 9, 4], '#a8443b'); rect(2, 3, 9, 9, '#2a2420'); rect(3, 2, 7, 1, '#2a2420'); rect(3, 3, 7, 8, '#b4babb'); rect(3, 3, 2, 8, '#e2e5e2'); rect(8, 3, 2, 8, '#858c8e'); rect(3, 6, 7, 1, '#1b1614'); rect(6, 3, 1, 8, '#e2e5e2'); dot(5, 8, '#1b1614'); dot(8, 8, '#1b1614'); }),
   swords: () => MENU_ICONS.versus(),
   trade: () => pixIcon('ar-trade', 17, 14, () => { for (const [d, a, b] of [[1, '#2a1e15', '#2a1e15'], [0, '#e8c872', '#c79a4a']]) { rect(1 - d, 2 - d, 10 + d, 3 + d * 2, a); poly([10 - d, -d * 1.4, 10 - d, 7 + d * 1.4, 16 + d * 1.6, 3.5], a); rect(6, 9 - d, 10 + d, 3 + d * 2, b); poly([7 + d, 7 - d * 1.4, 7 + d, 14 + d * 1.4, 1 - d * 1.6, 10.5], b); } }),
+  coin: () => pixIcon('ar-coin', 14, 14, () => { disc(7, 7, 6.9, '#2a1e15'); disc(7, 7, 5.9, '#b07f2c'); disc(6.8, 6.8, 5.2, '#e8b944'); disc(6.6, 6.6, 3.9, '#c8952f'); disc(6.8, 6.8, 3.3, '#f2cc5a'); rect(6, 4, 2, 6, '#a87528'); rect(3, 3, 2, 1, '#fff0b8'); rect(2, 4, 1, 2, '#fff0b8'); }),
   gift: () => pixIcon('ar-gift', 15, 14, () => { rect(0, 3, 15, 5, '#2a1e15'); rect(1, 7, 13, 7, '#2a1e15'); rect(1, 4, 13, 3, '#c8584a'); rect(2, 8, 11, 5, '#a8443b'); rect(6, 4, 3, 9, '#f0c860'); oval(4.5, 2, 3, 2, '#2a1e15'); oval(10.5, 2, 3, 2, '#2a1e15'); oval(4.5, 2, 2, 1.2, '#f0c860'); oval(10.5, 2, 2, 1.2, '#f0c860'); }),
   flame: () => pixIcon('ar-flame', 11, 13, () => { poly([5, 0, 8, 4, 10, 6, 10, 10, 8, 13, 3, 13, 1, 10, 1, 7, 3, 5, 4, 6], '#a83f22'); poly([5, 3, 7, 6, 9, 8, 8, 12, 3, 12, 2, 9, 4, 7], '#e8873a'); poly([5, 7, 7, 9, 7, 12, 4, 12, 4, 9], '#ffd77e'); }),
   skull: () => pixIcon('ar-skull', 12, 12, () => { oval(6, 5, 6, 5, '#2a2420'); rect(3, 8, 6, 4, '#2a2420'); oval(6, 5, 5, 4.2, '#e6dcc0'); rect(4, 8, 4, 3, '#e6dcc0'); rect(3, 5, 2, 2, '#2a2420'); rect(7, 5, 2, 2, '#2a2420'); dot(5, 8, '#2a2420'); dot(6, 10, '#a89a7c'); dot(4, 10, '#a89a7c'); }),
@@ -12211,16 +12261,16 @@ function arStart() { for (let i = 0; i < 40; i++) { const x = rand(384, 616), y 
 function arEnter() {
   standsPrep();   // the place for the fights is painted bit by bit while people walk around here
   ArenaArt.build(); state = 'arena'; G = null; Input.reset(); Msg.clear(); showScreen('scr-arena'); sfx('setSong', 'sunset'); sfx('setBoss', false); sfx('ambience', 'village');
-  if (!AR.me) { const s = arStart(); AR.me = arMan({ x: s[0], y: s[1] }); } const me = AR.me; me.n = arName(); me.l = packLook(save.look); me.k = save.career.kills; me.tag = null; me.blade = ''; me.dx = me.dy = 0; for (const q of arPeople()) q.say = null;
+  if (!AR.me) { const s = arStart(); AR.me = arMan({ x: s[0], y: s[1] }); } const me = AR.me; me.n = arName(); me.l = packLook(save.look); me.k = save.career.kills; me.tag = null; me.blade = ''; me.dx = me.dy = 0; if (AR.back) { [me.x, me.y] = AR.back; me.view = 3; AR.back = null; } for (const q of arPeople()) q.say = null;
   AR.bestT = AR.duel ? performance.now() + 14000 : 0; if (AR.duel && AR.room) arStatue();
-  AR.tops = {}; AR.duel = AR.eye = false; AR.trade = !!TR; AR.call = AR.ask = AR.knock = null; arShut(); AR.chat = true; arChat(false); arPage(''); arBar(); arCam(1);
+  AR.tops = {}; AR.duel = AR.eye = false; AR.vs = 0; AR.gate = true; AR.trade = !!TR; AR.call = AR.ask = AR.knock = null; arShut(); AR.chat = true; arChat(false); arPage(''); arBar(); arCam(1);
   if (AR.room) { AR.room.busy(false, save.career.kills); AR.sent = null; arCount(); } else { AR.net = 'off'; arJoin(); if (AR.net === 'off') arFillBots(); else setTimeout(() => { if (state === 'arena' && AR.net === 'wait') arFillBots(); }, typeof Net !== 'undefined' && Net.state === 'on' ? 1400 : 0); }
   clearInterval(AR.watch); AR.watch = setInterval(arWatch, 1000);
 }
 function closeArena() { if (Trans.blocking || AR.duel) return; cloudTransition(() => { arOut(); goMenu(); }, { quick: true }); }
-function arOut() { clearInterval(AR.watch); arChat(false); arShut(); arOutside(); AR.page = ''; $('ar-page').hidden = true; AR.duel = AR.eye = false; arLeave(); AR.bots = []; AR.me = null; }
+function arOut() { clearInterval(AR.watch); arChat(false); arShut(); arOutside(); AR.page = ''; $('ar-page').hidden = true; AR.duel = AR.eye = false; AR.vs = 0; AR.back = null; arLeave(); AR.bots = []; AR.me = null; }
 function arWatch() {   // whoever goes on to somewhere else leaves the place properly; and a lost connection is tried again now and then
-  if (state === 'arena' && AR.duel && !Trans.blocking && (AR.stay = (AR.stay || 0) + 1) > 14) { AR.duel = AR.eye = false; arShut(); if (AR.room) AR.room.busy(false); }   // the duel never began: walk on
+  if (state === 'arena' && AR.duel && !Trans.blocking && (AR.stay = (AR.stay || 0) + 1) > 14) { AR.duel = AR.eye = false; AR.vs = 0; arShut(); if (AR.room) AR.room.busy(false); }   // the duel never began: walk on
   if (state === 'arena') { arBest(); if (AR.net === 'off' && !document.hidden && (AR.again = (AR.again || 0) + 1) >= 45) { AR.again = 0; arJoin(); } return; }
   if (!Trans.blocking && (!AR.duel || ['title', 'menu', 'levels', 'shop', 'armory', 'trophies', 'account', 'mode', 'versus', 'story'].includes(state))) arOut();
   else if (AR.duel && (AR.beat = (AR.beat || 0) + 1) >= 25) { AR.beat = 0; arSendMe(0, true); }   // still here, only busy
@@ -12245,7 +12295,7 @@ function arBind() {
   window.addEventListener('offline', () => { if (state === 'arena' && AR.room) { arLeave(); arShut(); arFillBots(); arCount(); arList(); } });
 }
 /* test hook only: the arena without waiting for the screen */
-if (window.KP_TEST) window.KPA = { AR, open: openArena, close: closeArena, enter: () => { arBind(); arEnter(); }, tap: arenaTap, chat: arChat, page: arPage, today: arToday, isIn: arIn, way: arWay, walk: arStep, push: arPush,
+if (window.KP_TEST) window.KPA = { AR, open: openArena, close: closeArena, enter: () => { arBind(); arEnter(); }, tap: arenaTap, chat: arChat, page: arPage, today: arToday, fights: arFights, gate: arGate, fight: arFight, plate: { ready: plateReady, take: plateTake, glow: plateGlow }, isIn: arIn, way: arWay, walk: arStep, push: arPush,
   step(sec) { const dt = 1 / 60; for (let t = 0; t < (sec || dt); t += dt) { T += dt; updateArena(dt); } c.setTransform(DPR * SCALE, 0, 0, DPR * SCALE, 0, 0); c.globalAlpha = 1; renderArena(c, dt); } };
 
 /* =====================================================================
