@@ -761,6 +761,66 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 @media (prefers-reduced-motion: reduce) { .ch-pic img, .ch-res, .ch-res::before, .ch-leg { animation: none; } }
 </style>
 <style>
+/* the trading house (43-trade.js): dark like the shop. On the left what you give and your things, on the right who you trade with and what he gives */
+#tr-page { gap: clamp(4px, 1.6vh, 12px); }
+.tr-two { flex: 1 1 auto; min-height: 0; width: min(1080px, 100%); display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(12px, 2.4vw, 28px); text-align: left; }
+.tr-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: clamp(4px, 1.5vh, 10px); }
+#tr-page h3 { margin: 0; display: flex; align-items: center; gap: .5em; font-size: clamp(17px, 5.4vh, 26px); line-height: 1.1; overflow: hidden; white-space: nowrap; } #tr-page h3 span { overflow: hidden; text-overflow: ellipsis; padding-bottom: .08em; }
+#tr-page h3 em { margin-left: auto; font-family: var(--f-ui); font-style: normal; font-weight: 700; font-size: .72em; color: #cdbb92; } #tr-page h3 em.ok { color: #c4e08a; }
+.tr-six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(4px, .8vw, 9px); }
+.tr-six .no { border: 2px dashed #7d6438; border-radius: 3px; aspect-ratio: 1; box-sizing: border-box; opacity: .55; }
+#tr-his { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, clamp(196px, 60vh, 330px)); margin-inline: auto; }
+#tr-note { min-height: 1.25em; margin: 0; font-size: clamp(12px, 3.7vh, 17px); line-height: 1.25; font-weight: 700; color: #f0c860; }
+#tr-bag, #tr-men { flex: 1 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #7d6438 transparent; }
+#tr-bag .inv { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); } #tr-bag .used { opacity: .34; } #tr-page.busy #tr-bag, #tr-page.busy #tr-mine { opacity: .6; pointer-events: none; } #tr-bag p, #tr-men p { margin: 4vh 8px; text-align: center; font-weight: 600; font-size: clamp(13px, 4vh, 18px); line-height: 1.35; color: #cdbb92; }
+.tr-men { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 7px; padding: 3px 4px 6px 3px; }
+.tr-man { appearance: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 5px 4px 6px; border: 2px solid #a8864c; border-radius: 3px; background: linear-gradient(#3c3a44, #25222a); color: #f6e6c0; font-family: var(--f-ui); font-weight: 700; font-size: clamp(12px, 3.7vh, 16px); }
+.tr-man img, .tr-wait img { image-rendering: pixelated; height: clamp(50px, 17vh, 84px); } .tr-man span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tr-man:disabled { cursor: default; filter: grayscale(.6); opacity: .55; } .tr-man:focus-visible { outline: 3px solid #e9d7a9; }
+.tr-wait { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 2.4vh, 14px); text-align: center; font-weight: 700; font-size: clamp(14px, 4.4vh, 20px); }
+.tr-end { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: clamp(3px, 1.2vh, 8px); text-align: center; } .tr-end p { margin: 0; min-height: 1.2em; font-weight: 700; font-size: clamp(13px, 3.9vh, 17px); line-height: 1.2; color: #ead9b0; }
+#tr-ok { position: relative; overflow: hidden; min-width: 9.5em; font-size: clamp(16px, 5vh, 24px); } #tr-ok:disabled { cursor: default; filter: saturate(.35) brightness(.72); } #tr-ok.done:disabled { filter: none; }
+#tr-ok i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: #f0d890; transform-origin: 0 0; animation: trlock 1.5s linear forwards; } @keyframes trlock { from { transform: scaleX(0); } }
+@media (min-height: 600px) { .tr-end { margin-top: clamp(20px, 6vh, 60px); } }
+ (min-width: 1000px) and (min-height: 600px) { #tr-bag .inv { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; } .tr-men { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; } }
+
+/* somebody asks you: a small cloud with his words, painted by trCloudArt() */
+.tr-cloud { position: absolute; z-index: 13; left: 0; right: 0; margin-inline: auto; top: clamp(44px, 14vh, 130px); width: max-content; max-width: min(430px, 74vw); visibility: visible !important; text-align: center; font-family: var(--f-ui); color: #4a3a28; animation: trcloud .5s cubic-bezier(.3, 1.4, .5, 1), trfloat 4.4s ease-in-out .5s infinite; }
+.tr-cloud canvas { position: absolute; inset: auto; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 6px 7px rgba(20, 12, 8, .42)); }
+.tr-cloud .in { position: relative; display: flex; flex-direction: column; align-items: center; gap: clamp(5px, 1.9vh, 11px); padding: clamp(15px, 5.4vh, 30px) clamp(30px, 6vw, 48px) clamp(13px, 4.6vh, 26px); }
+.tr-cloud p { margin: 0; max-width: 17em; font-weight: 700; font-size: clamp(15px, 4.9vh, 23px); line-height: 1.18; text-wrap: balance; overflow-wrap: anywhere; } .tr-cloud p b { color: #8a372e; }
+.tr-cloud .pics { display: flex; justify-content: center; gap: clamp(3px, .8vw, 7px); } .tr-cloud .slot { width: clamp(30px, 10.4vh, 50px); cursor: default; flex: none; } .tr-cloud .row { gap: 12px; flex-wrap: nowrap; }
+@keyframes trcloud { from { transform: translateY(-14px) scale(.72); opacity: 0; } } @keyframes trfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .tr-cloud { animation: none; } }
+</style>
+
+<!-- both lie over the arena's square: 43-trade.js moves them into #scr-arena -->
+<div id="tr-page" class="screen page dark ar-page" role="dialog" data-ta="trTitle" aria-label="Trading house" hidden>
+  <header class="topbar">
+    <button id="tr-back" class="btn wood small" type="button" data-t="back">Back</button>
+    <h2 class="ribbon" data-t="trTitle">Trading house</h2>
+    <span></span>
+  </header>
+  <div class="tr-two">
+    <div class="tr-col">
+      <h3><span data-t="trGive">You give</span><em id="tr-n"></em></h3>
+      <div id="tr-mine" class="tr-six"></div>
+      <p id="tr-note" role="status" aria-live="polite"></p>
+      <div id="tr-bag"></div>
+    </div>
+    <div class="tr-col">
+      <h3><span id="tr-who"></span><em id="tr-hok" class="ok" hidden></em></h3>
+      <div id="tr-men"></div>
+      <div id="tr-wait" class="tr-wait" hidden><img id="tr-wpic" alt=""><span id="tr-wtext" role="status"></span><button id="tr-cancel" class="btn wood small" type="button" data-t="arCancel">Cancel</button></div>
+      <div id="tr-his" class="tr-six" hidden></div>
+      <div id="tr-end" class="tr-end" hidden><p id="tr-state" role="status" aria-live="polite"></p><button id="tr-ok" class="btn leaf" type="button"></button></div>
+    </div>
+  </div>
+  <div id="tr-ov" class="ch-ov" role="dialog" aria-modal="true" hidden>
+    <div id="tr-res" class="ch-res"><em id="tr-leg" class="ch-leg" hidden></em><span id="tr-item" class="ip"></span><b id="tr-name"></b><small id="tr-sub"></small><div id="tr-acts" class="row"></div></div>
+  </div>
+</div>
+<div id="tr-cloud" class="tr-cloud" role="dialog" aria-live="assertive" hidden><canvas id="tr-puff" aria-hidden="true"></canvas><div class="in"><p id="tr-ask"></p><div id="tr-pics" class="pics"></div><div class="row"><button id="tr-yes" class="btn leaf small" type="button" data-t="arYes">Accept</button><button id="tr-no" class="btn wood small" type="button" data-t="arNo">No</button></div></div></div>
+<style>
 /* the gift house: three chests side by side, dark like the shop */
 .ar-page.gift .panel { width: min(820px, 100%); flex: 0 1 auto; margin-block: auto; padding: clamp(10px, 4vh, 28px) 18px; background: radial-gradient(ellipse at 50% 0, #3a2d22, #2a211a 48%, #201811); border: 3px solid #a8864c; border-radius: 5px; box-shadow: 0 12px 32px rgba(0, 0, 0, .55); }
 .ar-page.gift .panel::before, .ar-page.gift .panel::after { content: none; } .ar-page.gift .shop-items { display: block; overflow: visible; padding: 0; }
@@ -5094,14 +5154,14 @@ const ArenaArt = (() => {
     const g = 46, u = 32, ov = 5, gh = Math.round(w * 0.38), dp = 34, y1 = by - g, y2 = y1 - u, ax = x + w / 2, ay = y2 - gh, hw = w / 2 + ov + 5, up = (X) => ay - 4 + (Math.abs(X + 0.5 - ax) / hw) * (gh + 8), RO = o.thatch ? THATCH : TILE;
     const roof = (xa, xb, l) => (o.thatch ? straw(xa, xb, (X) => up(X) - dp, up, l, r) : tiles(xa, xb, (X) => up(X) - dp, up, TILE, l, true, ax));
     roof(Math.round(ax - hw), Math.round(ax), 0.74); roof(Math.round(ax), Math.round(ax + hw), 0.34); rect(ax - 2, ay - 4 - dp, 4, dp, RO[3]); rect(ax - 2, ay - 4 - dp, 1, dp, RO[4]); rect(ax + 2, ay - 4 - dp, 1, dp, RO[0]);
-    storey(x, by, w, g, r, [0, 0.36, 1]); footing(x + 1, by, w - 2, r); brace(x + w - 6, by - 10, x + w - 18, by - g + 5);
+    storey(x, by, w, g, r, [0, 0.36, 1]); footing(x + 1, by, w - 2, r); if (!o.win) brace(x + w - 6, by - 10, x + w - 18, by - g + 5);
     for (let k = 4; k < w; k += 14) { rect(x + k, y1, 5, 5, WOOD[2]); rect(x + k, y1 + 4, 5, 1, WOOD[0]); }
     storey(x - ov, y1, w + ov * 2, u, r, [0, 0.33, 0.67, 1]); brace(x - ov + 5, y1 - 5, x - ov + 14, y2 + 5); brace(x + w + ov - 5, y1 - 5, x + w + ov - 14, y2 + 5);
     for (let y = ay; y < y2; y++) { const h = ((y - ay) / gh) * (w / 2 + ov); for (let X = Math.round(ax - h); X < ax + h; X++) dot(X, y, tone([PL.dd, PL.d, PL.wall, PL.l], 0.66 - ((X - ax) / w) * 0.5 - (y - ay < 5 ? 0.3 : 0), X, y)); }
     beam(ax - 2, ay + 3, 4, gh - 3); brace(ax - w * 0.27, y2 - 1, ax - 3, ay + gh * 0.42); brace(ax + w * 0.27, y2 - 1, ax + 3, ay + gh * 0.42);
     line(x - ov - 5, y2 + 4, ax, ay - 1, WOOD[1], 4); line(x - ov - 5, y2 + 2, ax, ay - 3, WOOD[3]); line(x + w + ov + 4, y2 + 4, ax, ay - 1, WOOD[0], 4); line(x + w + ov + 4, y2 + 2, ax, ay - 3, WOOD[1]); rect(ax - 1, ay - 11, 3, 9, WOOD[2]); rect(ax - 1, ay - 11, 1, 9, WOOD[3]);
     pane(Math.round(ax - 6), Math.round(y2 - gh * 0.42), 11, 13); pane(x + 8, y1 - 24, 13, 15, o.shut); pane(x + w - 22, y1 - 24, 13, 15, o.shut); pane(Math.round(ax - 7), y1 - 24, 13, 15);
-    door(x + (o.door || 12), by, 21, 36); pane(x + w - 44, by - 34, 20, 15, o.shut, true, r);
+    door(x + (o.door || 12), by, 21, 36); pane(x + (o.win || w - 44), by - 34, 20, 15, o.shut, true, r);
   }
   function houseSide(x, by, w, o, r) {            // the eaves look at us: a broad roof
     const wh = 46, rh = 56, y1 = by - wh, f1 = () => y1 + 7, f0 = () => y1 - rh, RO = o.thatch ? THATCH : TILE, lift = (X) => (o.thatch ? Math.round(Math.pow(Math.abs((X - x - w / 2) / (w / 2 + 8)), 6) * 5) : 0);
@@ -5116,7 +5176,53 @@ const ArenaArt = (() => {
       for (let k = 0; k < 17; k++) { const y = dy - 21 - k; rect(dx - 5 + k, y - 13, 1, 14, RO[k % 5 === 4 ? 2 : 3]); rect(dx + W + 4 - k, y - 13, 1, 14, RO[k % 5 === 4 ? 0 : 1]); } rect(m - 1, dy - 51, 2, 14, RO[4]); line(dx - 5, dy - 20, m, dy - 38, WOOD[1], 2); line(dx + W + 4, dy - 20, m, dy - 38, WOOD[0], 2);
       poly([dx + 2, dy - 22, m, dy - 34, dx + W - 2, dy - 22], PL.d);
     }
-    door(x + o.door, by, 21, 36); for (const p of o.panes) pane(x + p, by - 33, 15, 15, o.shut, p === o.panes[0], r);
+    door(x + o.door, by, 21, 36); for (const p of o.panes) pane(x + p, by - 33, 15, 15, o.shut, p === (o.box || o.panes[0]), r);
+  }
+
+  /* ---------- two houses with a job: on the left people trade, on the right waits the gift of the day ----------
+     doors: the spot in front of each door where a knight stands. The signs reach out into the square, so that both can be seen from its middle */
+  const doors = { trade: [100, 288], gift: [908, 280] };
+  const map = (x, y, rows, cols) => rows.forEach((s, j) => { for (let i = 0; i < s.length; i++) if (cols[s[i]]) dot(x + i, y + j, cols[s[i]]); });
+  const SWAP = [                                  // one thing goes, the other one comes
+    '.......aaaaaa........', '.....aAAAAAAAAa......', '....aAAAAAAAAAAA.....', '...aAAA......AAAA....', '..aAAA........AAA....', '..AAA.......aaaaaaaaa', '..AA.........AAAAAAA.',
+    '....b.........AAAAA..', '...bBb.........AAA...', '..bBBBb.........A....', '.bBBBBBb.........BB..', 'BBBBBBBBB.......BBB..', '....BBB........BBBB..', '....BBBb......bBBB...', '.....BBBbbbbbbBBB....', '......BBBBBBBBBB.....', '........BBBBBB.......'];
+  const CHEST = [
+    '....ooooooooooooo....', '..oowwwwwwwwwwwwwoo..', '.oGGwWWWWWWWWWWWwGGo.', '.oGgwwwwwwwwwwwwwGgo.', 'oGggwwwwwwwwwwwwwGggo', 'oGggddddddddddddddggo', 'oGGGGGGGGGGGGGGGGGGGo', 'oYYYYYYYYYYYYYYYYYYYo',
+    'oGggggggGGGGGggggggGo', 'oGggwWWwGoooGwWWwGggo', 'oGggwwwwGGoGGwwwwGggo', 'oGggwwwwwGoGwwwwwGggo', 'oGggwwwwwwgwwwwwwGggo', 'oGggddddddddddddddggo', 'oggggggggggggggggggGo', 'ooooooooooooooooooooo'];
+  function sign(x, by, d, field, dark, rows, cols) {   // a board on two chains at the arm of a post; d: to which side it reaches
+    const W = 33, H = 29, bx = d > 0 ? x + 8 : x - 4 - W, y = by - 93;
+    return thing(Math.min(x, bx) - 3, by - 103, Math.max(x + 4, bx + W) + 3, by + 3, by, () => {
+      rect(x - 2, by - 3, 8, 5, STONE[3]); rect(x - 2, by - 3, 8, 1, STONE[5]); rect(x + 4, by - 2, 2, 4, STONE[1]);
+      const a = d > 0 ? x : bx - 1, b = d > 0 ? bx + W + 1 : x + 4; line(x + 1 + d * 2, y + 9, x + 1 + d * 11, by - 96, WOOD[1], 3); beam(a, by - 98, b - a, 4); beam(x, by - 101, 4, 99); rect(x - 1, by - 102, 6, 2, WOOD[3]);
+      for (const k of [6, W - 7]) for (let j = 0; j < 4; j++) rect(bx + k - (j & 1), y - 3 + j, 1 + (j & 1), 1, j & 1 ? '#a59c90' : IRON[1]);
+      rect(bx, y, W, H, WOOD[0]); rect(bx + 1, y + 1, W - 2, H - 2, WOOD[3]); rect(bx + 1, y + 1, W - 2, 1, '#c9a878'); rect(bx + 1, y + 1, 1, H - 2, WOOD[4]); rect(bx + 1, y + H - 2, W - 2, 1, WOOD[1]); rect(bx + W - 2, y + 2, 1, H - 3, WOOD[1]);
+      rect(bx + 3, y + 3, W - 6, H - 6, WOOD[0]); rect(bx + 4, y + 4, W - 8, H - 8, field); rect(bx + 4, y + 4, W - 8, 1, dark); rect(bx + 4, y + 4, 1, H - 8, dark);
+      for (const [i, j] of [[2, 2], [W - 3, 2], [2, H - 3], [W - 3, H - 3]]) dot(bx + i, y + j, '#e2bf6a');
+      const ix = bx + ((W - rows[0].length) >> 1), iy = y + ((H - rows.length) >> 1), all = {}; for (const k in cols) all[k] = dark; map(ix + 1, iy + 1, rows, all); map(ix, iy, rows, cols);
+    }, { fade: true });
+  }
+  function counter(x, by) {                       // the trader's table: a cloth with a golden hem, and scales with goods in one pan and coins in the other
+    const w = 34, C = ['#1f3b44', '#2f5660', '#417480', '#5f959c'];
+    rect(x + 2, by - 8, 3, 8, WOOD[1]); rect(x + 2, by - 8, 1, 8, WOOD[3]); rect(x + w - 5, by - 8, 3, 8, WOOD[1]); rect(x + w - 5, by - 8, 1, 8, WOOD[3]); rect(x + 5, by - 7, w - 10, 6, 'rgba(26,16,22,0.55)');
+    rect(x, by - 23, w, 8, C[2]); rect(x, by - 23, w, 1, C[3]); rect(x + 3, by - 21, w - 6, 1, C[3]);
+    for (let i = 0; i < w; i++) { const s = Math.sin(i * 0.92), h = 9 + (s > 0.2 ? 1 : 0); rect(x + i, by - 15, 1, h, C[s > 0.45 ? 2 : s < -0.45 ? 0 : 1]); rect(x + i, by - 15 + h - 2, 1, 2, s > 0 ? '#e0b654' : '#a87c30'); }
+    const cx = x + (w >> 1), y = by - 19, O = '#3a2412', G = '#e6b84e', L = '#ffe9a6';
+    rect(cx - 5, y - 1, 11, 3, O); rect(cx - 4, y - 1, 9, 2, G); rect(cx - 4, y - 1, 9, 1, L); rect(cx - 1, y - 18, 3, 17, O); rect(cx, y - 18, 1, 17, G); disc(cx, y - 19, 1.6, G); dot(cx - 1, y - 20, L);
+    rect(cx - 13, y - 16, 27, 3, O); rect(cx - 12, y - 16, 25, 2, G); rect(cx - 12, y - 16, 25, 1, L);
+    for (const s of [-11, 11]) { const px = cx + s; line(px, y - 13, px - 4, y - 6, O); line(px, y - 13, px + 4, y - 6, O); rect(px - 5, y - 6, 11, 2, O); rect(px - 4, y - 4, 9, 1, O); rect(px - 4, y - 6, 9, 1, G); rect(px - 3, y - 5, 7, 1, '#a87c30'); }
+    rect(cx - 13, y - 9, 5, 3, '#b3384a'); rect(cx - 12, y - 10, 3, 1, '#e8788a'); dot(cx - 13, y - 9, '#e8788a'); rect(cx + 9, y - 8, 5, 2, '#f2cc5a'); rect(cx + 10, y - 9, 3, 1, L);
+  }
+  function bale(x, by) {                          // a bale of goods, wrapped in plum cloth and tied with rope
+    const w = 27, L = ['#3a1a28', '#5a2939', '#7c3c4c', '#9c5762'], R = ['#8a7046', '#d8c08c'];
+    for (let j = 0; j < 18; j++) { const e = j < 1 ? 3 : j < 2 ? 2 : j < 4 || j > 16 ? 1 : 0; for (let i = e; i < w - e; i++) dot(x + i, by - 18 + j, j < 5 ? tone(L, 0.98 - i / 90, x + i, by + j) : tone(L, 0.74 - i / 44 - (j > 14 ? 0.22 : 0) + (i < 2 ? 0.2 : 0), x + i, by + j)); }
+    rect(x + 1, by - 13, w - 2, 1, L[1]); for (const k of [6, w - 8]) { rect(x + k, by - 18, 2, 18, R[0]); rect(x + k, by - 18, 1, 18, R[1]); } rect(x, by - 8, w, 2, R[0]); rect(x, by - 8, w, 1, R[1]); for (const k of [6, w - 8]) { rect(x + k - 1, by - 9, 4, 4, R[0]); rect(x + k - 1, by - 9, 3, 3, R[1]); dot(x + k, by - 8, R[0]); }
+  }
+  function coffer(x, by) {                        // the open gift chest, full of gold
+    const w = 25, r = rng(41), G = ['#7a5218', '#c08c30', '#efc654', '#fff0b4'], B = ['#33200f', '#573418', '#7d4c25', '#a26a38'];
+    for (let j = 0; j < 12; j++) { const e = j < 3 ? 3 - j : 0; rect(x + 1 + e, by - 28 + j, w - 2 - e * 2, 1, j < 1 ? G[2] : G[1]); if (j > 1) rect(x + 3 + (e ? 1 : 0), by - 28 + j, w - 6 - (e ? 2 : 0), 1, mix(B[0], '#e8a63c', j / 15)); } for (const k of [8, w - 10]) rect(x + k, by - 26, 2, 10, G[1]);
+    rect(x, by - 17, w, 6, B[0]); rect(x + 2, by - 16, w - 4, 5, '#c98a2a'); for (let i = 0; i < w - 4; i++) { const h = Math.round(Math.sin(((i + 1) / (w - 3)) * Math.PI) * 4); rect(x + 2 + i, by - 15 - h, 1, h + 5, '#dca038'); } for (let i = 0; i < 44; i++) { const a = r() * (w - 6), h = Math.sin(((a + 1) / (w - 4)) * Math.PI) * 4, y = by - 12 - r() * (h + 3); rect(x + 3 + a, y, 2, 1, r() < 0.5 ? G[2] : G[3]); }
+    rect(x, by - 12, w, 12, B[2]); rect(x, by - 12, w, 2, G[2]); rect(x, by - 11, w, 1, G[1]); for (const k of [3, 7]) rect(x, by - 10 + k, w, 1, B[1]); rect(x, by - 10, w, 1, B[3]); rect(x, by - 1, w, 1, B[0]);
+    for (const k of [0, w - 3]) { rect(x + k, by - 12, 3, 12, G[1]); rect(x + k, by - 12, 1, 12, G[2]); dot(x + k + 1, by - 3, G[3]); } rect(x + (w >> 1) - 2, by - 12, 5, 7, G[0]); rect(x + (w >> 1) - 2, by - 12, 4, 6, G[2]); rect(x + (w >> 1), by - 9, 1, 2, B[0]); dot(x + (w >> 1) - 2, by - 12, G[3]);
   }
 
   /* ---------- market stalls, the well, trees, lanterns, barrels ... ---------- */
@@ -5302,7 +5408,7 @@ const ArenaArt = (() => {
     Lv.bird = loop(4, 17, 13, 8, 6, (p, i) => { const u = [-4, -1, 3, 0][i]; poly([-1, 0, -7, u, -5, u + 2, 0, 2], '#5a565e'); poly([1, 0, 7, u, 5, u + 2, 0, 2], '#3f3b45'); rect(-1, -1, 2, 5, '#6d6870'); dot(-1, -2, '#77727a'); });
     Lv.dove = loop(3, 13, 12, 6, 10, (p, i) => { oval(0, -4, 4, 2.6, '#7b7780'); poly([-3, -4, -7, -3, -3, -2], '#514d58'); oval(-0.5, -4.4, 2.6, 1.5, '#96929a'); if (i === 1) { rect(3, -3, 2, 2, '#5d6a66'); dot(5, -1, '#c9a24e'); } else { rect(2, -7, 2, 3, '#5d6a66'); dot(4, -6, '#c9a24e'); dot(3, -7, '#1b1614'); } rect(-1, -1, 1, 1, '#a8544a'); rect(1 + (i === 2 ? 1 : 0), -1, 1, 1, '#a8544a'); });
     const glow = (R, col) => { const cv = mkCanvas(R * 2, R * 2), c = cv.getContext('2d'), g = c.createRadialGradient(R, R, 0, R, R, R); g.addColorStop(0, rgba(col, 0.75)); g.addColorStop(0.3, rgba(col, 0.32)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.fillRect(0, 0, R * 2, R * 2); return cv; };
-    Lv.glow = glow(64, '#ffa84e'); Lv.blade = {}; for (const w of SWORDS) if (w.glow) Lv.blade[w.id] = glow(24, w.glow);
+    Lv.glow = glow(64, '#ffa84e'); Lv.gold = glow(48, '#ffd25c'); Lv.blade = {}; for (const w of SWORDS) if (w.glow) Lv.blade[w.id] = glow(24, w.glow);
     Lv.cast = mkCanvas(74, 20); spr(Lv.cast.getContext('2d'), 12, 9, 1); poly([0, -4, 14, -4, 40, -1, 50, 1, 50, 7, 38, 7, 12, 4, 0, 4], '#26162f'); oval(0, 0, 9, 4.4, '#26162f'); oval(52, 4, 6, 3.6, '#26162f');
   }
   /* the castle wall's flags, banners and torches; ox, oy: from the world to the buffer */
@@ -5320,9 +5426,10 @@ const ArenaArt = (() => {
   /* light that really falls on people and stones: a glow around every flame and a flat pool on the ground below */
   function drawLight(b, ox, oy, vw, vh) {
     b.globalCompositeOperation = 'lighter';
-    const put = (x, y, r, k, flat) => { const X = x + ox, Y = y + oy; if (X < -r || X > vw + r || Y < -r || Y > vh + r) return; b.globalAlpha = k * (0.86 + 0.14 * Math.sin(T * 7 + x) * Math.sin(T * 3.1 + y)); b.drawImage(Lv.glow, X - r, Y - r * (flat || 1), r * 2, r * 2 * (flat || 1)); };
+    const put = (x, y, r, k, flat, pic) => { const X = x + ox, Y = y + oy; if (X < -r || X > vw + r || Y < -r || Y > vh + r) return; b.globalAlpha = pic ? k : k * (0.86 + 0.14 * Math.sin(T * 7 + x) * Math.sin(T * 3.1 + y)); b.drawImage(pic || Lv.glow, X - r, Y - r * (flat || 1), r * 2, r * 2 * (flat || 1)); };
     for (const t of torches) { put(t.x, t.y - 4, 46, 0.62); put(t.x, FOOT + 10, 60, 0.26, FLAT); }
     for (const t of things) if (t.lamp) { const k = t.lamp[3] || 1; put(t.lamp[0], t.lamp[1], 30 * k, 0.66 * k); put(t.lamp[0], t.lamp[2], 62 * k, 0.34 * k, FLAT); }
+    for (const t of things) if (t.gold) { const k = 0.5 + 0.5 * Math.sin(T * 1.9); put(t.gold[0], t.gold[1], 38 + k * 8, 0.34 + k * 0.5, 1, Lv.gold); put(t.gold[0], t.gold[2], 62, 0.2 + k * 0.3, 0.5, Lv.gold); }   // the gift chest: its light breathes slowly
     b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
   }
   function drawSmokes(b, ox, oy) {
@@ -5337,7 +5444,8 @@ const ArenaArt = (() => {
     const long = (x, by, d, n) => shadow(x - 2, by - d, x + n * 0.86, by - d * 0.8, x + n, by - d * 0.3, x + n * 0.86, by + 5, x - 2, by + 3);   // the shadow of a big thing falls to the right
     /* left: a tiled house with its gable to the square, the fruit stall, a thatched house, the baker's stall, a tree, a hay cart */
     wall(-20, 200, 124, 276); long(124, 276, 46, 66);
-    thing(-10, 100, 138, 282, 276, () => houseFront(4, 276, 118, { shut: '#5d6a44', door: 12 }, rng(3)), { fade: true });
+    thing(-10, 100, 138, 282, 276, () => { houseFront(4, 276, 118, { shut: '#5d6a44', door: 86, win: 14 }, rng(3)); bale(14, 280); counter(50, 280); }, { fade: true });
+    sign(129, 277, 1, '#27454e', '#162b32', SWAP, { A: '#eebc4c', a: '#ffe7a0', B: '#d8e4dc', b: '#ffffff' }); shadow(46, 278, 88, 278, 92, 283, 52, 284); shadow(130, 275, 200, 285, 201, 288, 130, 279);
     stall(226, 268, 92, { cols: AWN.red, goods: GOODS.fruit, n: 10 }, rng(5)); wall(178, 234, 274, 268); long(272, 268, 34, 58);
     wall(-20, 398, 112, 452); long(112, 452, 48, 66);
     thing(-20, 312, 126, 458, 452, () => houseSide(-32, 452, 142, { thatch: true, shut: '#7a3a30', door: 106, panes: [76], posts: [0, 0.44, 0.7, 1], chim: 52, dormer: 88 }, rng(7)), { fade: true });
@@ -5345,7 +5453,8 @@ const ArenaArt = (() => {
     tree(40, 540, 38, LEAF[0], 21); cart(312, 518, rng(13));
     /* right: the house with the smoking chimney, the cloth stall, a thatched gable, the well, two trees, a bench */
     wall(880, 200, 1020, 268);
-    thing(866, 134, 1000, 274, 268, () => houseSide(882, 268, 142, { shut: '#5d6a44', door: 16, panes: [56, 88], posts: [0, 0.32, 0.56, 0.8, 1], chim: 20, dormer: 66 }, rng(17)), { fade: true });
+    thing(866, 134, 1000, 274, 268, () => { houseSide(882, 268, 142, { shut: '#5d6a44', door: 16, panes: [56, 88], box: 88, posts: [0, 0.32, 0.56, 0.8, 1], chim: 20, dormer: 66 }, rng(17)); coffer(926, 272); }, { fade: true, gold: [938.5, 256, 272] });
+    sign(870, 268, -1, '#ead8a8', '#b59a66', CHEST, { o: '#23120b', w: '#9f5a2b', W: '#c98242', d: '#6b3b1b', G: '#f6c348', g: '#c28628', Y: '#fff6c8' }); shadow(871, 266, 940, 275, 941, 278, 871, 270); shadow(948, 268, 964, 271, 962, 275, 930, 274);
     stall(780, 270, 92, { cols: AWN.gold, goods: GOODS.cloth, n: 10 }, rng(19)); wall(732, 236, 828, 270); long(826, 270, 34, 54);
     wall(886, 382, 1020, 450);
     thing(872, 274, 1000, 456, 450, () => houseFront(888, 450, 118, { thatch: true, shut: '#7a3a30', door: 12 }, rng(23)), { fade: true });
@@ -5368,7 +5477,7 @@ const ArenaArt = (() => {
     for (const t of things) { t.w = t.cv.width; t.h = t.cv.height; } things.sort((a, b) => a.base - b.base); buildLive();
   }
 
-  return { AW, AH, FOOT, SX, SY, FLAT, CX, CY, CW, CH, build, frame, Lv, things, solids, drawWall, drawLight, drawSmokes, setBest: paintStatue, get ground() { return ground; } };
+  return { AW, AH, FOOT, SX, SY, FLAT, CX, CY, CW, CH, build, frame, Lv, things, solids, doors, drawWall, drawLight, drawSmokes, setBest: paintStatue, get ground() { return ground; } };
 })();
 
 /* =====================================================================
@@ -9529,6 +9638,277 @@ if (window.KP_TEST) window.KPS = {
 };
 
 /* =====================================================================
+   TRADING HOUSE — the left house in the arena: put things in, pick a
+   player, he puts in his, both confirm, and the things change hands.
+     the books   how often each thing is there and what a trade does to it
+                 (read() and merge() in 47-net.js count with them too)
+     the trade   the two offers over the line of a 1v1, and the exchange
+     the page    06-trade.html, and the cloud somebody sees who is asked
+   ===================================================================== */
+
+/* ---------- the books ----------
+   A thing is 'kind:id'. The first piece of it is in save.owned, more pieces are counted in save.extra. save.trades is the memory of the trades:
+     { id, r: 'h' I asked, 'g' I was asked, s: state, z: 1 the room of the trade knows that it is booked, give: [...], get: [...], n: his name, t: when }
+     s 0  my part lies aside, until it is certain that both said yes      1  done      2  it came to nothing, my part is back
+   Nothing leaves the bag without such an entry, and each entry counts once, however many devices of an account hear of it.
+   So a page that is closed in the middle of a trade ends it later, and nothing is doubled or lost */
+const TR_MAX = 6, TR_KEEP = 24;   // pieces in one offer; so many finished trades are remembered
+const trItem = (k) => { const p = typeof k === 'string' ? k.split(':') : [], L = p.length === 2 && LOOK_KEYS.includes(p[0]) ? SHOP[p[0]] : null; return (L && L.find((q) => q.id === p[1] && q.price > 0)) || null; };   // null: there is no such thing, or everybody has it from the start
+const trOffer = (L) => Array.isArray(L) && L.length > 0 && L.length <= TR_MAX && L.every(trItem);
+function trClean(t) {   // one entry, whatever it was: a clean one, or null
+  if (!t || typeof t !== 'object' || typeof t.id !== 'string' || !/^[A-Z2-9]{8}$/.test(t.id) || !trOffer(t.give) || !trOffer(t.get)) return null;
+  return { id: t.id, r: t.r === 'g' ? 'g' : 'h', s: t.s === 1 || t.s === 2 ? t.s : 0, z: t.z ? 1 : 0, give: t.give.slice(), get: t.get.slice(), n: dlKnown(t.n), t: typeof t.t === 'number' && t.t > 0 && t.t < 1e14 ? Math.floor(t.t) : 0 };
+}
+function trList(L) {   // the open ones and the last finished ones, the oldest first
+  const had = new Set(), A = (Array.isArray(L) ? L.slice(-80) : []).map(trClean).filter((t) => t && !had.has(t.id) && had.add(t.id)).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)), old = A.filter((t) => t.s).slice(-TR_KEEP); return A.filter((t) => !t.s || old.includes(t));
+}
+function trMove(n, t, k) {   // what a trade does to the numbers n of a bag (k -1: as if it had not been)
+  if (t.s !== 2) for (const q of t.give) n[q] = (n[q] || 0) - k; if (t.s === 1) for (const q of t.get) n[q] = (n[q] || 0) + k;
+}
+/* the things of an account from two sides: c in the cloud, l on this device, b what both had when they last met (null: they never met, then the most of both).
+   Every piece is counted three-way like the coins, and a trade that both know counts once. back: coins for what was bought on both devices */
+function trMerge(c, l, b) {
+  if (b && b.owned.length && !l.owned.length && !l.trades.length) l = b;   // (all things gone without a single trade: the storage of this device was emptied, and that must not empty the account)
+  const bag = (s) => { const n = {}; if (s) for (const k of s.owned) n[k] = 1 + (s.extra[k] || 0); return n; }, C = bag(c), L = bag(l), B = bag(b), at = (s, id) => (s ? s.trades.find((t) => t.id === id) : null), rank = (t) => (!t ? 0 : t.s === 1 ? 3 : t.s === 2 ? 2 : 1), all = [], open = []; let back = 0;
+  for (const id of new Set(c.trades.concat(l.trades).map((t) => t.id))) {
+    const x = at(c, id), y = at(l, id), z = at(b, id), t = Object.assign({}, rank(x) >= rank(y) ? x : y, { z: (x && x.z) || (y && y.z) ? 1 : 0 });
+    if (b && !(z && z.s)) {   // (finished when they last met: then it is in all three numbers)
+      if (x) trMove(C, x, -1); if (y) trMove(L, y, -1); if (z) trMove(B, z, -1); if (z && !(x && y)) continue;   // one of them has long forgotten it, so his numbers contain it
+      open.push(t);
+    }
+    all.push(t);
+  }
+  const keys = [...new Set(c.owned.concat(l.owned, Object.keys(B), ...open.map((t) => t.give.concat(t.get))))], n = {};
+  for (const k of keys) {
+    const x = C[k] || 0, y = L[k] || 0, z = B[k] || 0; if (!b) { n[k] = Math.max(x, y); continue; }
+    n[k] = x + y - z;
+    if (z < 1 && x > 0 && y > 0) { n[k]--; back += trItem(k).price; }
+  }
+  for (const t of open) trMove(n, t, 1);
+  for (const k of keys) for (let i = open.length - 1; i >= 0 && n[k] < 0; i--) { const t = open[i]; if (!t.s && t.give.includes(k)) { trMove(n, t, -1); t.s = 2; } }   // the same piece on its way on two devices: what is not certain yet is called off
+  const owned = keys.filter((k) => n[k] > 0), extra = {}; for (const k of owned) if (n[k] > 1) extra[k] = n[k] - 1; return { owned, extra, trades: all, back };
+}
+
+/* ---------- the trade: both can change their side until both have confirmed the same two offers ----------
+   Over the line go: of [number, things] my side, ok [my number, his number] I confirm exactly these two, go [id, text] from the one who asked: both have confirmed,
+   say yes now, stop [id] it does not work. What happens then is decided in one place (Net.deal), and nobody's things move before it is decided:
+     1  my part goes from the bag into an entry of save.trades (and an account in the cloud hears of it)
+     2  I say yes there. When both have, the trade is done, otherwise it is off; there is only one answer, for both
+     3  his things come into my bag, or mine come back */
+const TR_LOCK = 1500;   // after every change nobody can confirm for this long (ms), so that nothing can be swapped away in the last moment
+let TR = null;          // the trade that is going on, see trBegin
+const trHas = (k) => (save.owned.includes(k) ? 1 + copies(k) : 0), trFits = (L) => L.every((k) => trHas(k) >= L.filter((q) => q === k).length);   // do I have every piece of this?
+const trFit = (L) => L.filter((k, i) => trItem(k) && trHas(k) >= L.slice(0, i + 1).filter((q) => q === k).length);   // the part of it that I have
+const trOpen = (id) => (save.trades || []).find((t) => t.id === id && !t.s) || null;
+const trText = (X) => { const a = X.mine.slice().sort(), b = X.his.slice().sort(); return JSON.stringify(X.host ? [a, b] : [b, a]); };   // the same on both sides
+function trLose(k) { if (copies(k)) { if (!--save.extra[k]) delete save.extra[k]; } else save.owned = save.owned.filter((q) => q !== k); }
+function trAside(id, role, give, get, n) {   // 1: false when I do not have it (any more), or when this is the number of an old trade
+  if (!trOffer(give) || !trOffer(get) || !trFits(give) || (save.trades || []).some((t) => t.id === id)) return false; for (const k of give) trLose(k);
+  save.trades = trList(save.trades).concat({ id, r: role, s: 0, z: 0, give: give.slice(), get: get.slice(), n, t: Net.deal.now() }); persist(); return true;
+}
+function trSettle(id, yes) {   // 3: what I got: [{ key, had: I had one already }]
+  const t = trOpen(id), got = []; if (!t) return got;
+  for (const k of yes ? t.get : t.give) { if (yes) got.push({ key: k, had: trHas(k) > 0 }); ownMore(k); }
+  t.s = yes ? 1 : 2; save.trades = trList(save.trades); trWear(); persist(); return got;
+}
+function trWear() {   // whoever gave away what he wears has the first thing of that kind on again
+  let off = false; for (const k of LOOK_KEYS) { const it = lookItem(k, save.look[k]), key = k + ':' + it.id; if (it.price && !save.owned.includes(key) && !save.trades.some((t) => !t.s && t.give.includes(key))) { save.look[k] = SHOP[k][0].id; off = true; } }
+  if (off) { applyLooks(); if (AR.me) { AR.me.l = packLook(save.look); AR.me.blade = ''; } if (AR.room) AR.room.wear(packLook(save.look)); }
+}
+function trBegin(o) {   // o: { link, foe: { uid, n, l }, host: I asked him, mine: what I put in before }
+  const X = TR = { link: o.link, foe: o.foe, host: !!o.host, mine: (o.mine || []).slice(), his: [], v: 1, hv: 0, ok: false, hok: false, till: 0, work: false, slow: false, id: '', halt: null, over: false }, L = X.link;
+  const on = (type, fn) => L.on(type, (m) => { if (TR === X && !X.over) fn(m); });
+  on('of', (m) => {
+    if (!Array.isArray(m) || !Number.isInteger(m[0]) || m[0] <= X.hv || !Array.isArray(m[1])) return;
+    X.hv = m[0]; X.his = m[1].slice(0, TR_MAX).filter(trItem); trChanged(X); if (X.hv > 1) sfx('type'); trPaint();
+  });
+  on('ok', (m) => { if (Array.isArray(m) && m[0] === X.hv && m[1] === X.v && !X.work) { X.hok = true; trPaint(); trTry(X); } });
+  on('go', (m) => { if (Array.isArray(m) && typeof m[0] === 'string' && /^[A-Z2-9]{8}$/.test(m[0]) && !X.work && X.ok && X.hok && m[1] === trText(X) && trFits(X.mine)) trDeal(X, m[0], 'g'); else L.send('stop', Array.isArray(m) ? m[0] : ''); });
+  on('stop', (m) => { if (X.halt && m === X.id) X.halt(); else if (!X.work) { if (X.ok) trSay('trFail'); trChanged(X); trPaint(); } });
+  on('close', () => { if (X.halt) X.halt(); X.gone = true; if (!X.work) trEnd(X, 'trLeft'); });
+  L.send('of', [X.v, X.mine]); trPaint(); return X;
+}
+const trChanged = (X) => { X.ok = X.hok = false; X.till = performance.now() + TR_LOCK; clearTimeout(X.free); X.free = setTimeout(() => { if (TR === X) trPaint(); }, TR_LOCK + 20); };
+function trPut(L) { const X = TR; if (!X || X.work || X.over) return; X.mine = L; X.v++; trChanged(X); X.link.send('of', [X.v, X.mine]); trPaint(); }
+const trReady = (X) => !X.work && !X.ok && performance.now() >= X.till && trOffer(X.mine) && trOffer(X.his) && trFits(X.mine);   // may I confirm?
+function trConfirm() { const X = TR; if (!X || X.over || !trReady(X)) return; X.ok = true; X.link.send('ok', [X.v, X.hv]); trPaint(); trTry(X); }
+function trTry(X) {   // the one who asked begins as soon as both have confirmed; if the other one never hears of it, his confirmation is over after a while
+  if (!X.ok || !X.hok || X.work) return; if (X.host) { trDeal(X, Net.deal.id(), 'h'); return; }
+  clearTimeout(X.free); X.free = setTimeout(() => { if (TR === X && !X.work && X.ok && X.hok) { trChanged(X); trPaint(); } }, 20000);
+}
+async function trDeal(X, id, role) {
+  const text = trText(X), halt = new Promise((ok) => { X.halt = () => ok(null); }); let r = null; clearTimeout(X.free); X.work = true; X.id = id; trPaint();
+  const slow = setTimeout(() => { X.slow = true; trPaint(); }, 7000);   // (then he may leave the page: it goes on without him)
+  if (trAside(id, role, X.mine, X.his, X.foe.n)) {
+    try {
+      if ((await Net.deal.told(id)) && trOpen(id)) {   // (the account may have called it off: the thing was given away on another device)
+        r = await Net.deal.say(id, role, text, X.foe); if (role === 'h' && r === null) { X.link.send('go', [id, text]); r = await Promise.race([Net.deal.wait(id, 15000), halt]); }
+      }
+    } catch (e) { console.warn('trade', e.message); }
+    r = await trSure(id, r);
+  } else r = false;
+  const got = trSettle(id, r); clearTimeout(slow); X.slow = false; X.halt = null; if (!r) X.link.send('stop', id); trHeal(); trAfter(X, r, got);
+}
+async function trSure(id, r) {   // without a clear answer it is off, unless both have said yes. Only the room of the trade can tell, so ask until it does
+  while (r !== true && r !== false) { try { r = await Net.deal.off(id); } catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); } } return r;
+}
+/* trades that were cut off, by a closed page or a broken line: ask how they ended. And of the ones that are done the room has to know that they are booked */
+let trHealing = false, trHealT = 0;
+async function trHeal() {
+  const left = () => (save.trades || []).filter((t) => (t.s ? t.s === 1 && !t.z : !(TR && TR.work && TR.id === t.id))); clearTimeout(trHealT); if (trHealing || !left().length) return; trHealing = true;
+  try {
+    const now = () => Net.deal.now(), old = (t) => Math.abs(now() - t.t) > 30000;   // (a young one may still be going on, on another device of the account)
+    if (left().some((t) => !t.s && old(t)) && Net.email && !(await Net.sync()).ok) throw new Error('offline');   // another device may have ended it long ago
+    for (const { id } of left()) {
+      const t = (save.trades || []).find((q) => q.id === id); if (!t) continue;
+      if (!t.s) { if (!old(t)) continue; const r = await Net.deal.off(id); if (!trOpen(id)) continue; trSettle(id, r); trNews(t, r); if (!r) continue; }
+      if (!(await Net.deal.told(id))) continue; try { await Net.deal.booked(id, t.r); } catch (e) { if (!/denied/i.test(e.message) && now() - t.t < 6e8) throw e; } const q = save.trades.find((k) => k.id === id); if (q) { q.z = 1; persist(); }
+    }
+  } catch (e) { if (!TRV.told && left().some((t) => !t.s)) { TRV.told = true; TRV.news.push(lang('trOpenYet')); trTell(); } }   // no connection: later
+  trHealing = false; if (left().length) trHealT = setTimeout(trHeal, 20000);
+}
+/* two windows of one browser share the storage. The one that did not trade takes over what the other one wrote; and if a window of an older version, which knows nothing of trades,
+   has written the old things back, this one puts it right. (Only for guests: the devices and windows of an account sort that out in the cloud) */
+function trOther() {
+  if (Net.email || (TR && TR.work)) return; const s = store.get('save', null), mine = trList(save.trades); if (!s) return; const his = trList(s.trades), knows = (L, t) => L.some((q) => q.id === t.id && (q.s || !t.s));
+  if (his.some((t) => !knows(mine, t))) { for (const k of ['owned', 'extra', 'trades', 'look', 'coins']) if (s[k] != null) save[k] = s[k]; applyLooks(); } else if (mine.some((t) => !knows(his, t))) persist();
+}
+
+/* ---------- the page ----------
+   TRV.at   pick: put things in and choose a player, ask: waiting for his answer, deal: the two offers, got: what you got, one thing after the other */
+const TEXT_TRADE = {
+  en: {
+    trTitle: 'Trading house', trGive: 'You give', trGives: '{n} gives', trWho: 'Trade with', trHint: 'Tap your things to put them in.', trPick: 'Now pick a player.', trFirst: 'Put something in first.', trMax: 'You can put in {n} things.',
+    trNone: 'You have nothing to trade yet. Things from the shop and the chest can be traded.', trNoNet: 'No connection right now. Try again later.', trIsBusy: '{n} is busy right now.', trLogin: 'Log in to your account to trade.',
+    trWants: '{n} wants to trade with you.', trChoosing: '{n} is choosing...', trYou: 'Your turn: tap what you want to give.', trLook: 'Look at both sides, then confirm.', trOk: 'Confirm', trOkd: 'Confirmed', trHeOk: 'Confirmed', trWaitOk: 'Waiting for {n}...', trWork: 'One moment...', trSlow: 'No connection. It goes on by itself as soon as it is back.',
+    trLeft: '{n} left. You both keep your things.', trOff: 'The trade is off. You both keep your things.', trOpenYet: 'Your last trade is still open. It ends by itself as soon as there is a connection.', trFail: 'That did not work. You both keep your things.', trDoneYes: 'Your trade with {n} is done. Look into your inventory.', trDoneNo: 'Your trade with {n} did not work. You have your things back.'
+  },
+  tr: {
+    trTitle: 'Takas evi', trGive: 'Sen veriyorsun', trGives: '{n} veriyor', trWho: 'Kiminle takas?', trHint: 'Vermek istediğin eşyalara dokun.', trPick: 'Şimdi bir oyuncu seç.', trFirst: 'Önce bir eşya koy.', trMax: 'En fazla {n} eşya koyabilirsin.',
+    trNone: 'Henüz takas edecek eşyan yok. Dükkândan ve sandıktan gelen eşyalar takas edilebilir.', trNoNet: 'Şu an bağlantı yok. Sonra tekrar dene.', trIsBusy: '{n} şu an meşgul.', trLogin: 'Takas için hesabına giriş yap.',
+    trWants: '{n} seninle takas yapmak istiyor.', trChoosing: '{n} seçiyor...', trYou: 'Sıra sende: vermek istediğine dokun.', trLook: 'İki tarafa da bak, sonra onayla.', trOk: 'Onayla', trOkd: 'Onayladın', trHeOk: 'Onayladı', trWaitOk: '{n} bekleniyor...', trWork: 'Bir saniye...', trSlow: 'Bağlantı yok. Gelince kendiliğinden devam eder.',
+    trLeft: '{n} gitti. İkinizin eşyaları da duruyor.', trOff: 'Takas iptal oldu. İkinizin eşyaları da duruyor.', trOpenYet: 'Son takasın hâlâ açık. Bağlantı gelince kendiliğinden biter.', trFail: 'Olmadı. İkinizin eşyaları da duruyor.', trDoneYes: '{n} ile takasın tamam. Envanterine bak.', trDoneNo: '{n} ile takasın olmadı. Eşyaların geri geldi.'
+  }
+};
+const TRV = { at: '', mine: [], note: '', foe: '', bound: false, got: [], k: 0, news: [], told: false, pics: new Map(), timer: 0, cloudT: 0 };
+const trMine = () => (TR ? TR.mine : TRV.mine), trSay = (key, v) => { TRV.note = key ? lang(key, v) : ''; };
+const trPut2 = (id, html) => { const e = $(id); if (e.trHtml !== html) { e.trHtml = html; e.innerHTML = html; } };   // (only what changed is written again, so nothing flickers and nothing loses its place)
+function trSlot(k, act, o) {
+  const [kind, id] = k.split(':'), it = lookItem(kind, id); o = o || {};
+  return '<' + (act ? 'button type="button" data-' + act + '="' + k + '"' : 'span role="img"') + ' class="slot' + (o.cls || '') + '"' + tint(kind, it) + ' aria-label="' + fullName(kind, it) + '"><span class="ip">' + thumbImg(kind, id) + '</span>' + (o.n > 1 ? '<i class="n">x' + o.n + '</i>' : '') + (o.on ? '<i class="eq">' + lang('equipped') + '</i>' : '') + '</' + (act ? 'button' : 'span') + '>';
+}
+const trSix = (L, act) => Array.from({ length: TR_MAX }, (_, i) => (L[i] ? trSlot(L[i], act) : '<span class="no"></span>')).join('');
+function trPic(l) {   // a knight from the front, cut out of the arena's pictures
+  if (!TRV.pics.has(l)) { if (TRV.pics.size > 40) TRV.pics.clear(); const A = ArenaArt, cv = mkCanvas(34, 54), x = cv.getContext('2d'); x.drawImage(A.frame(l, 3, 8), 17 - A.CX, 52 - A.CY); TRV.pics.set(l, cv.toDataURL()); } return TRV.pics.get(l);
+}
+function openTrade() {
+  trBind(); if (TR) { trOpenAt('deal'); return; } if (typeof Net !== 'undefined' && !Net.deal.may()) { arNote(lang('trLogin')); return; }   // (TR: one is still being decided)
+  trSay(''); trOpenAt('pick');
+}
+function trOpenAt(at) { TRV.at = at; if (AR.page !== 'trade') { arInside('trade', $('tr-page'), trBack); $('tr-bag').scrollTop = 0; } trPaint(); }
+function trBack() {   // back to the square. Before both have confirmed nothing has happened; while it is being decided you wait for the moment that takes
+  if (TR && TR.work && !TR.slow) return; if (TRV.at === 'got') { trNext(); return; } trQuit(); arOutside();
+}
+function trQuit(why) { if (AR.ask && AR.ask.trade) { const a = AR.ask; AR.ask = null; clearTimeout(a.to); a.stop(); if (why) { trSay(''); trOpenAt('pick'); } } if (AR.call && AR.call.trade) trCloudOff(''); if (TR && !TR.work) trEnd(TR, AR.page === 'trade' ? why : ''); }
+function trPaint() {
+  clearTimeout(TRV.timer); if (AR.page !== 'trade') return; if (TR ? !TR.work && !TR.over && !trFits(TR.mine) : !trFits(TRV.mine)) { if (TR) { trPut(trFit(TR.mine)); return; } TRV.mine = trFit(TRV.mine); }   // (another device of the account may have sold or traded something)
+  const X = TR, at = TRV.at, mine = trMine(), L = bag('all').filter((q) => q.it.price), n = (k) => mine.filter((q) => q === k).length, busy = at === 'ask' || (X && X.work);
+  $('tr-n').textContent = mine.length + ' / ' + TR_MAX; trPut2('tr-mine', trSix(mine, 'out'));
+  trPut2('tr-bag', L.length || mine.length ? '<div class="inv">' + L.map((q) => trSlot(q.key, 'in', { n: q.n - n(q.key), cls: q.n > n(q.key) ? '' : ' used', on: save.look[q.kind] === q.it.id })).join('') + '</div>' : '<p>' + lang('trNone') + '</p>');
+  $('tr-note').textContent = TRV.note || (at === 'pick' && L.length ? lang(mine.length ? 'trPick' : 'trHint') : ''); $('tr-page').classList.toggle('busy', !!busy);
+  $('tr-men').hidden = at !== 'pick'; $('tr-wait').hidden = at !== 'ask'; $('tr-his').hidden = $('tr-end').hidden = at !== 'deal'; $('tr-hok').hidden = !(X && X.hok);
+  if (at === 'pick') {
+    $('tr-who').textContent = lang('trWho'); const M = AR.room ? [...AR.men.values()].filter((q) => !q.out && !q.b).sort((a, b) => (a.n < b.n ? -1 : a.n > b.n ? 1 : a.uid < b.uid ? -1 : 1)) : [], box = $('tr-men'), key = JSON.stringify([save.lang, !!AR.room, !mine.length, M.map((q) => [q.uid, q.n, q.l])]);
+    if (box.trKey !== key) {
+      box.trKey = key; const g = arEl('div', 'tr-men'); for (const q of M) { const b = arEl('button', 'tr-man'), im = arEl('img'); b.type = 'button'; b.dataset.uid = q.uid; b.disabled = !mine.length; im.alt = ''; im.src = trPic(q.l); b.append(im, arEl('span', '', q.n)); g.append(b); } box.replaceChildren(M.length ? g : arEl('p', '', lang(AR.room ? 'arAlone' : 'trNoNet')));
+    }
+  } else if (at === 'ask') { $('tr-who').textContent = lang('trWho'); $('tr-wtext').textContent = lang('arWait', { n: AR.ask ? AR.ask.n : '' }); if (AR.ask) $('tr-wpic').src = trPic(AR.ask.l); }
+  else if (at === 'deal' && X) {
+    const who = { n: X.foe.n }, wait = X.till - performance.now(), full = X.mine.length && X.his.length, b = $('tr-ok'); $('tr-who').textContent = lang('trGives', who); $('tr-hok').textContent = '\u2713 ' + lang('trHeOk'); trPut2('tr-his', trSix(X.his, 'look'));
+    $('tr-state').textContent = X.work || (X.ok && X.hok) ? lang(X.slow ? 'trSlow' : 'trWork') : !X.mine.length ? lang('trYou') : !X.his.length ? lang('trChoosing', who) : X.ok ? lang('trWaitOk', who) : lang('trLook');
+    b.disabled = !trReady(X); b.className = 'btn leaf' + (X.ok ? ' done' : ''); trPut2('tr-ok', (X.ok ? '\u2713 ' + lang('trOkd') : lang('trOk')) + (full && !X.ok && wait > 0 ? '<i style="animation-delay:-' + Math.round(TR_LOCK - wait) + 'ms"></i>' : ''));
+  }
+  if (at === 'pick' || at === 'deal') TRV.timer = setTimeout(trPaint, 500);   // (people come and go)
+}
+function trTap(k, take) {   // a thing goes in or out; while something is on its way nothing can be changed
+  if (TRV.at === 'ask' || (TR && TR.work)) return; const L = trMine().slice(), [kind, id] = k.split(':'), it = lookItem(kind, id);
+  if (take) { const i = L.lastIndexOf(k); if (i < 0) return; L.splice(i, 1); } else if (trHas(k) <= L.filter((q) => q === k).length) return; else if (L.length >= TR_MAX) { sfx('ui'); trSay('trMax', { n: TR_MAX }); trPaint(); return; } else L.push(k);
+  sfx('ui'); TRV.note = take ? '' : trAbout(kind, it); if (TR) trPut(L); else { TRV.mine = L; trPaint(); }
+}
+const trAbout = (kind, it) => [fullName(kind, it)].concat(itemLines(kind, it)).join('  \u00b7  ');
+/* ---------- asking somebody, and being asked ---------- */
+function trAsk(uid) {
+  const q = AR.men.get(uid), mine = TRV.mine.slice(); if (TRV.at !== 'pick' || AR.ask || AR.call || TR) return; if (!mine.length) { trSay('trFirst'); trPaint(); return; }
+  if (!AR.room || !q || q.out) { trSay(AR.room ? 'arGone' : 'trNoNet', { n: q ? q.n : '' }); trPaint(); return; } if (q.b) { trSay('trIsBusy', { n: q.n }); trPaint(); return; }
+  const ask = AR.ask = { uid, n: q.n, l: q.l, trade: true }, done = (r) => {
+    clearTimeout(ask.to); const link = r && r.ok && r.link; if (AR.ask !== ask) { if (link) link.close(); return; }   // you had changed your mind
+    AR.ask = null; if (link) { trMeet({ link, foe: ask, host: true, mine }); return; } trSay(r && r.why === 'no' ? 'arSaidNo' : r && r.why === 'gone' ? 'arGone' : 'arLate', { n: ask.n }); trOpenAt('pick');
+  };
+  trSay(''); ask.to = setTimeout(() => done(null), (AR_CALL + 9) * 1000); const p = AR.room.invite(uid, JSON.stringify(mine)); ask.stop = () => p.cancel(); p.then(done, () => done(null)); trOpenAt('ask');
+}
+function trCalled(i, foe, no) {   // the cloud: who wants to trade, and what he offers
+  let L = []; try { L = JSON.parse(i.offer); } catch (e) { /* then without pictures */ } L = (Array.isArray(L) ? L : []).slice(0, TR_MAX).filter(trItem); if (!Net.deal.may()) { no(); return; }
+  trBind(); AR.call = i; i.foe = foe; i.no = no; arChat(false); arShut(); sfx('clouds', true); sfx('love', 2); buzz(60); i.gone = () => { if (AR.call === i) trCloudOff(lang('arBack', { n: foe.n })); };
+  const [a, b] = lang('trWants', { n: '\u0001' }).split('\u0001'), p = $('tr-ask'), box = $('tr-cloud'); p.replaceChildren(a, arEl('b', '', foe.n), b || ''); trPut2('tr-pics', L.map((k) => trSlot(k, '')).join('')); $('tr-pics').hidden = !L.length; box.hidden = false; trCloudArt(); box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
+  clearTimeout(TRV.cloudT); TRV.cloudT = setTimeout(() => { if (AR.call === i) trCloudOff(''); }, AR_CALL * 1000);
+}
+function trCloudOff(text) { clearTimeout(TRV.cloudT); $('tr-cloud').hidden = true; if (AR.call && AR.call.trade) AR.call = null; if (text) arNote(text); }
+function trNo() { const i = AR.call; trCloudOff(''); sfx('ui'); if (i && i.no) i.no(); }
+function trYes(i, foe) {
+  if (AR.ask && AR.ask.trade) { const a = AR.ask; AR.ask = null; clearTimeout(a.to); a.stop(); } clearTimeout(TRV.cloudT); trBind(); $('tr-cloud').hidden = true; AR.call = i; arCard('wait', { lines: [lang('arSoon')] });   // (when two ask each other at the same moment, what you had put in stays)
+  const mine = AR.page === 'trade' ? TRV.mine.slice() : [], done = (r) => { const link = r && r.ok && r.link; if (AR.call !== i) { if (link) link.close(); return; } AR.call = null; arShut(); if (link) trMeet({ link, foe, host: false, mine }); else { arNote(lang('arFail')); if (AR.page === 'trade') trOpenAt('pick'); } };
+  i.accept().then(done, () => done(null));
+}
+function trMeet(o) { if (Trans.blocking || state !== 'arena' || AR.duel) { o.link.close(); return; } trBind(); AR.trade = true; AR.room.busy(true); arSendMe(0, true); trSay(''); TRV.at = 'deal'; trBegin(o); trOpenAt('deal'); }
+/* the other side has gone, or you have: nothing was traded, and what you had put in stays there for the next one */
+function trEnd(X, why) {
+  if (X.over) return; X.over = true; clearTimeout(X.free); TRV.mine = X.mine; X.link.close(); if (TR === X) TR = null; trFree(); if (AR.page !== 'trade') return; if (why) { trSay(why, { n: X.foe.n }); sfx('ui'); } trOpenAt('pick');
+}
+function trFree() { AR.trade = false; if (AR.room) AR.room.busy(false); if (AR.me && state === 'arena') arSendMe(0, true); }
+/* ---------- it is decided: what you got, one thing after the other like at the chest ---------- */
+function trAfter(X, yes, got) {
+  const away = AR.page !== 'trade';   // he did not want to wait for it any longer
+  if (!yes) { X.work = false; X.id = ''; if (away || X.gone) { trEnd(X, 'trLeft'); if (away) trNews({ n: X.foe.n }, false); return; } trSay('trFail'); trChanged(X); trPaint(); return; }
+  X.over = true; X.link.close(); if (TR === X) TR = null; TRV.mine = []; if (away) { trFree(); trNews({ n: X.foe.n }, true); return; }
+  TRV.got = got; TRV.k = 0; TRV.at = 'got'; trShow();
+}
+function trShow() {
+  const g = TRV.got[TRV.k], [kind, id] = g.key.split(':'), it = lookItem(kind, id), r = rareOf(it), N = TRV.got.length, had = g.had && copies(g.key) > 0, R = $('tr-res'); R.className = 'ch-res r' + r; R.setAttribute('style', tint(kind, it).slice(8, -1)); $('tr-ov').hidden = false; R.style.animation = 'none'; void R.offsetWidth; R.style.animation = '';
+  $('tr-item').innerHTML = thumbImg(kind, id); $('tr-name').textContent = fullName(kind, it); $('tr-leg').hidden = !it.sp; $('tr-leg').textContent = lang('chestLeg'); $('tr-sub').textContent = (N > 1 ? [TRV.k + 1 + ' / ' + N] : []).concat(lang(had ? 'chestHave' : 'chestNew'), itemLines(kind, it)).join('  \u00b7  '); $('tr-sub').className = had ? '' : 'new';
+  $('tr-acts').innerHTML = (had ? '<button type="button" class="btn brass small" data-tr="sell">' + lang('chestSell', { n: halfOf(it) }) + '</button>' : '') + '<button type="button" class="btn leaf small" data-tr="keep">' + lang('chestKeep') + '</button>'; sfx('chestwin', r);
+}
+function trNext(sell) {   // sell: only what you have more than once
+  const g = TRV.got[TRV.k]; if (!g) return; const [kind, id] = g.key.split(':'); if (sell && g.had && copies(g.key)) { trLose(g.key); save.coins += sellPrice(lookItem(kind, id)); persist(); sfx('coin'); } else { ARM.sel = g.key; sfx('ui'); }
+  if (++TRV.k < TRV.got.length) { trShow(); return; } $('tr-ov').hidden = true; TRV.got = []; TRV.at = ''; trFree(); arOutside();
+}
+/* a trade that was cut off and has been decided since: told in one line, as soon as there is a place for it */
+function trNews(t, yes) { TRV.news.push(lang(yes ? 'trDoneYes' : 'trDoneNo', { n: t.n })); trTell(); }
+function trTell() {
+  clearTimeout(TRV.newsT); if (!TRV.news.length) return; const quiet = !Trans.blocking; if (quiet && state === 'menu') menuNote(TRV.news.shift()); else if (quiet && state === 'arena' && !AR.page && !AR.duel && !AR.card && !AR.call) arNote(TRV.news.shift()); if (state === 'armory') buildArmory(); if (TRV.news.length) TRV.newsT = setTimeout(trTell, 2500);
+}
+function trCloudArt() {   // a cloud around whatever stands in it: puffs in whole pixels, bright above and in the shade below
+  const box = $('tr-cloud'), cv = $('tr-puff'), S = 2, w = Math.ceil(box.offsetWidth / S), h = Math.ceil(box.offsetHeight / S), m = 9, W = w + m * 2, H2 = h + m * 2, r = rng(w * 31 + h), P = [], x = cv.getContext('2d'); cv.width = W; cv.height = H2; cv.style.width = W * S + 'px'; cv.style.height = H2 * S + 'px'; cv.style.left = cv.style.top = -m * S + 'px';
+  const row = (n, y, r0, r1, a, b) => { for (let i = 0; i < n; i++) { const q = r0 + r() * (r1 - r0); P.push([m + w * (a + ((b - a) * (i + 0.5)) / n) + (r() - 0.5) * 4, y + (r() - 0.5) * 3, q]); } }, k = h * 0.3;
+  row(Math.max(3, Math.round(w / 34)), m + k * 0.95, k * 0.9, k * 1.22, 0.1, 0.9); row(Math.max(4, Math.round(w / 26)), m + h - k * 0.72, k * 0.68, k * 0.86, 0.06, 0.94); row(1, m + h * 0.52, k, k * 1.12, -0.02, 0.16); row(1, m + h * 0.52, k, k * 1.12, 0.84, 1.02);
+  const img = x.createImageData(W, H2), C = ['#c3b494', '#dccfb0', '#efe6cf', '#fbf6e8'].map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+  for (let j = 0; j < H2; j++) for (let i = 0; i < W; i++) {
+    let v = i > m + w * 0.09 && i < m + w * 0.91 && j > m + k && j < m + h - k * 0.7 ? 0.62 : -1; for (const [a, b, q] of P) { const dx = (i + 0.5 - a) / q, dy = (j + 0.5 - b) / q, d = dx * dx + dy * dy; if (d < 1) v = Math.max(v, 0.66 - dy * 0.44 - d * 0.16); } if (v < 0) continue;
+    v = Math.min(v, 1.02 - Math.max(0, (j - m - h * 0.72) / h) * 1.5); const c = C[clamp(Math.floor(v * 4 + bay(i, j) - 0.5), 0, 3)], o = (j * W + i) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+  } x.putImageData(img, 0, 0);
+}
+function trBind() {
+  if (TRV.bound) return; TRV.bound = true; $('scr-arena').append($('tr-page'), $('tr-cloud')); const tap = (id, fn) => $(id).addEventListener('click', (e) => { e.currentTarget.blur(); fn(e); });
+  tap('tr-back', () => { sfx('ui'); trBack(); }); tap('tr-cancel', () => { sfx('ui'); trQuit(); trSay(''); trOpenAt('pick'); }); tap('tr-ok', () => { if (TR && trReady(TR)) { sfx('ui'); TRV.note = ''; trConfirm(); } }); tap('tr-no', trNo); tap('tr-yes', () => { const i = AR.call; if (i && i.trade) { sfx('ui'); trYes(i, i.foe); } });
+  $('tr-page').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-in], button[data-out], button[data-look], button[data-uid], button[data-tr]'); if (!b || b.disabled) return; const d = b.dataset;
+    if (d.in) trTap(d.in); else if (d.out) trTap(d.out, true); else if (d.look) { const [kind, id] = d.look.split(':'); TRV.note = trAbout(kind, lookItem(kind, id)); sfx('ui'); trPaint(); } else if (d.uid) { sfx('ui'); trAsk(d.uid); } else if (d.tr) trNext(d.tr === 'sell');
+  });
+}
+/* at the start of the game and whenever the connection comes back */
+setTimeout(trHeal, 2500); window.addEventListener('online', () => { trHealT = setTimeout(trHeal, 1500); }); window.addEventListener('storage', trOther); document.addEventListener('visibilitychange', () => { if (!document.hidden) { trOther(); trHeal(); } });
+if (window.KP_TEST) window.KPT = { get TR() { return TR; }, TRV, open: openTrade, begin: trBegin, put: trPut, tap: trTap, ask: trAsk, yes: trYes, no: trNo, back: trBack, next: trNext, confirm: trConfirm, heal: trHeal, settle: trSettle, aside: trAside, openId: trOpen, has: trHas, other: trOther, end: trEnd, ready: trReady, cloud: trCalled, art: trCloudArt };
+
+/* =====================================================================
    THE GIFT HOUSE — the right house in the arena: three free chests a day
    (SHOP.chest.free). The chest itself, its luck and what you can do with a
    prize are the ones of the shop (49-shop.js). A page of the arena, like
@@ -10669,15 +11049,15 @@ const Net = (() => {
   /* a clean copy of the progress in o, whatever o is: from the account, from the storage or the game's own save. A new field of the save belongs here and in merge() */
   function read(o) {
     o = o && typeof o === 'object' ? o : {};
-    const land = (a, hi) => LEVELS.map((L, i) => int(Array.isArray(a) ? a[i] : 0, hi)), C = o.career || {}, D = o.daily || {}, Y = o.day || {}, E = o.endless || {}, now = dayId() + 1, look = {};
+    const land = (a, hi) => LEVELS.map((L, i) => int(Array.isArray(a) ? a[i] : 0, hi)), C = o.career || {}, D = o.daily || {}, Y = o.day || {}, E = o.endless || {}, F = o.free || {}, now = dayId() + 1, look = {}, trades = trList(o.trades);
     const owned = list(o.owned, (s) => { const p = s.split(':'), it = SHOP[p[0]]; return p.length === 2 && Array.isArray(it) && it.some((q) => q.id === p[1] && q.price > 0); });
     const [back, marks] = payGone(o);   // no longer sold: its price comes back, once
     const extra = {}; for (const k of owned.slice().sort()) { const n = int((o.extra || {})[k], 999); if (n) extra[k] = n; }   // further copies out of the chest
-    for (const k of LOOK_KEYS) { const it = lookItem(k, (o.look || {})[k]); look[k] = !it.price || owned.includes(k + ':' + it.id) ? it.id : SHOP[k][0].id; }
+    for (const k of LOOK_KEYS) { const it = lookItem(k, (o.look || {})[k]); const key = k + ':' + it.id; look[k] = !it.price || owned.includes(key) || trades.some((t) => !t.s && t.give.includes(key)) ? it.id : SHOP[k][0].id; }   // (what lies aside for a trade is still worn)
     return { unlocked: int(o.unlocked, LEVELS.length, 1), stars: land(o.stars, 3), bestCombo: land(o.bestCombo, 9999), coins: int(int(o.coins, 9999999) + back, 9999999), earned: int(o.earned, 99999999), potions: int(o.potions, SHOP.potion.max),
       owned, extra, trophies: list(o.trophies, (t) => TROPHIES.some((q) => q.id === t)), endless: { wave: int(E.wave, 9999), coins: int(E.coins, 9999999) }, tally: counts(o.tally, 9999999),
       career: { kills: int(C.kills, 999999), wins: int(C.wins, 999999), streak: int(C.streak, 999999), best: int(C.best, 999999), week: int(C.week, weekId() + 1), weekKills: int(C.weekKills, 99999), combo: int(C.combo, 9999) },
-      daily: { last: int(D.last, now), streak: int(D.streak, 9999) }, day: { d: int(Y.d, now), c: counts(Y.c, 99999), got: list(Y.got, (g) => /^[\w:-]{1,24}$/.test(g)).slice(0, 24) },
+      daily: { last: int(D.last, now), streak: int(D.streak, 9999) }, day: { d: int(Y.d, now), c: counts(Y.c, 99999), got: list(Y.got, (g) => /^[\w:-]{1,24}$/.test(g)).slice(0, 24) }, free: { d: int(F.d, now), n: int(F.n, 3) }, trades,
       look, gifts: list(given().concat(Array.isArray(o.gifts) ? o.gifts : [], marks), (g) => /^\w{1,12}$/.test(g)), nick: typeof o.nick === 'string' && o.nick ? cleanName(o.nick) : '', tutorial: o.tutorial === true, introSeen: o.introSeen === true, bowTip: o.bowTip === true, moveTip: o.moveTip === true, fxTip: o.fxTip === true };
   }
   function put(p) { Object.assign(save, JSON.parse(JSON.stringify(p))); applyLooks(); }                 // into the running game
@@ -10688,24 +11068,24 @@ const Net = (() => {
     const O = b || read({}), add = (x, y, z) => (b ? Math.max(0, x + y - z) : Math.max(x, y)), all = (x, y) => [...new Set(x.concat(y))], top = (x, y) => x.map((v, i) => Math.max(v, y[i]));
     const sum = (x, y, z) => { const r = {}; for (const k of all(Object.keys(x), Object.keys(y))) r[k] = add(x[k] || 0, y[k] || 0, z[k] || 0); return r; };
     const side = (x, y, z, tx, ty) => (!b ? x : same(y, z) ? x : same(x, z) ? y : ty > tx ? y : x);      // the one that was changed; both were: the newer one
-    const twice = b ? c.owned.filter((o) => l.owned.includes(o) && !b.owned.includes(o)).reduce((n, o) => { const p = o.split(':'); return n + lookItem(p[0], p[1]).price; }, 0) : 0;   // bought on both devices: paid once
+    const T = trMerge(c, l, b), fc = c.free, fl = l.free;   // the things, piece by piece (43-trade.js). What was bought on both devices is paid once
     const C = c.career, L = l.career, P = O.career, newer = (x, y) => (x > y ? c : l), dc = c.daily, dl = l.daily, last = Math.max(dc.last, dl.last);
     const dayOf = () => { const x = c.day, y = l.day, z = O.day; return x.d !== y.d ? newer(x.d, y.d).day : { d: x.d, c: sum(x.c, y.c, z.d === x.d ? z.c : {}), got: all(x.got, y.got) }; };
     /* days in a row: two runs that touch become one */
     const run = (() => { const a = dc.last >= dl.last ? dc : dl, o = a === dc ? dl : dc, from = a.last - a.streak + 1; return o.streak && a.streak && o.last >= from - 1 ? Math.max(a.streak, last - (o.last - o.streak + 1) + 1) : a.streak; })();
-    return read({ unlocked: Math.max(c.unlocked, l.unlocked), stars: top(c.stars, l.stars), bestCombo: top(c.bestCombo, l.bestCombo), coins: b ? Math.max(0, c.coins + l.coins - b.coins + twice) : Math.max(c.coins, l.coins),
-      earned: add(c.earned, l.earned, O.earned), potions: add(c.potions, l.potions, O.potions), owned: all(c.owned, l.owned), extra: sum(c.extra, l.extra, O.extra), trophies: all(c.trophies, l.trophies), gifts: all(c.gifts, l.gifts),
+    return read({ unlocked: Math.max(c.unlocked, l.unlocked), stars: top(c.stars, l.stars), bestCombo: top(c.bestCombo, l.bestCombo), coins: b ? Math.max(0, c.coins + l.coins - b.coins + T.back) : Math.max(c.coins, l.coins),
+      earned: add(c.earned, l.earned, O.earned), potions: add(c.potions, l.potions, O.potions), owned: T.owned, extra: T.extra, trades: T.trades, trophies: all(c.trophies, l.trophies), gifts: all(c.gifts, l.gifts),
       endless: { wave: Math.max(c.endless.wave, l.endless.wave), coins: Math.max(c.endless.coins, l.endless.coins) }, tally: sum(c.tally, l.tally, O.tally),
       career: { kills: add(C.kills, L.kills, P.kills), wins: add(C.wins, L.wins, P.wins), streak: b ? side(C.streak, L.streak, P.streak, 0, L.streak - C.streak) : Math.max(C.streak, L.streak), best: Math.max(C.best, L.best), combo: Math.max(C.combo, L.combo),
         week: Math.max(C.week, L.week), weekKills: C.week !== L.week ? newer(C.week, L.week).career.weekKills : add(C.weekKills, L.weekKills, P.week === C.week ? P.weekKills : 0) },
-      daily: { last, streak: run }, day: dayOf(), look: side(c.look, l.look, O.look, ct.l, lt.l), nick: side(c.nick, l.nick, O.nick, ct.n, lt.n) || l.nick || c.nick,
+      daily: { last, streak: run }, day: dayOf(), free: fc.d !== fl.d ? newer(fc.d, fl.d).free : { d: fc.d, n: Math.min(3, add(fc.n, fl.n, O.free.d === fc.d ? O.free.n : 0)) }, look: side(c.look, l.look, O.look, ct.l, lt.l), nick: side(c.nick, l.nick, O.nick, ct.n, lt.n) || l.nick || c.nick,
       tutorial: c.tutorial || l.tutorial, introSeen: c.introSeen || l.introSeen, bowTip: c.bowTip || l.bowTip, moveTip: c.moveTip || l.moveTip, fxTip: c.fxTip || l.fxTip });
   }
   /* what this device remembers about the account: u whose progress is in the save, m the e-mail while logged in, b the base (see merge), q uploads whose
-     answer never came, tl / tn when look and name were chosen, o how far the server's clock is ahead, g the guest that has a row on the leaderboard */
+     answer never came, tl / tn when look and name were chosen, o how far the server's clock is ahead, g the guest that has a row on the leaderboard, d the name of this device: the account notes the last upload of each device (at) */
   const rec = (() => {
     const r = store.get('net', {}) || {}, s = (v) => (typeof v === 'string' ? v : '');
-    return { u: s(r.u), m: s(r.m), b: r.b ? read(r.b) : null, had: r.b && Array.isArray(r.b.owned) ? r.b.owned.filter((k) => k in GONE) : [], q: (Array.isArray(r.q) ? r.q : []).filter((q) => q && s(q.id)).map((q) => ({ id: q.id, s: read(q.s) })), tl: +r.tl || 0, tn: +r.tn || 0, o: +r.o || 0, g: s(r.g), out: !!r.out };
+    return { u: s(r.u), m: s(r.m), b: r.b ? read(r.b) : null, had: r.b && Array.isArray(r.b.owned) ? r.b.owned.filter((k) => k in GONE) : [], q: (Array.isArray(r.q) ? r.q : []).filter((q) => q && s(q.id)).map((q) => ({ id: q.id, s: read(q.s) })), tl: +r.tl || 0, tn: +r.tn || 0, o: +r.o || 0, g: s(r.g), d: /^d\w{5}$/.test(r.d) ? r.d : 'd' + rid(5), out: !!r.out };
   })();
   const keep = () => store.set('net', rec), now = () => Date.now() + rec.o, seen = { l: packLook(save.look), n: save.nick };
   N.email = rec.m || null; clockAhead = rec.o;
@@ -10736,22 +11116,30 @@ const Net = (() => {
     for (let i = 0; links && i < 1200; i++) await nap(1000);      // never change his sword in the middle of a duel
     const free = hold(); try { if (!(await up(10000))) throw new Error('offline'); try { await syncOnce(st); } catch (e) { if (!/denied/i.test(e.message)) throw e; await nap(400); await syncOnce(st); } } finally { free(); }   // (right after a login the server may need a moment to know who we are)
   }
+  /* A page of an older version may still be open somewhere, and it would bring back what was given away in a trade. So an account that has traded is closed for them: they count
+     with tl, and with this in its place their sync stops before it changes anything, until the page is loaded again. (The real time is in lk) */
+  const SHUT = { valueOf: 0, toString: 0 };
   async function syncOnce(st) {
     const uid = N.uid, at = 'saves/' + uid;
     for (let go = 0; go < 6; go++) {
       const row = await lim(B.get(at), 10000); if (N.uid !== uid || !N.email) throw new Error('user');
       let raw = null; try { raw = row && JSON.parse(row.d); } catch (e) { /* broken: the save of this device takes its place */ } if (!raw || typeof raw !== 'object' || !raw.s) raw = null;
       const mine = rec.u === uid; if (raw && mine && rec.b) for (const k in GONE) if (Array.isArray(raw.s.owned) && raw.s.owned.includes(k) && !rec.had.includes(k)) raw.s.gifts = (Array.isArray(raw.s.gifts) ? raw.s.gifts : []).concat(goneMark(k));   // paid back long ago, only the thing itself was still lying in the account
-      const old = !!raw && Object.keys(GONE).some((k) => Array.isArray(raw.s.owned) && raw.s.owned.includes(k)), c = raw && read(raw.s), r0 = (row && +row.r) || 0, by = raw && Array.isArray(raw.by) ? raw.by.filter((q) => typeof q === 'string').slice(-11) : [], ct = { l: raw ? int(raw.tl, now() + 1000) : 0, n: raw ? int(raw.tn, now() + 1000) : 0 };
-      const sent = mine && rec.q.slice().reverse().find((q) => by.includes(q.id)); if (sent) rec.b = sent.s;      // that upload arrived, only its answer got lost
+      const old = !!raw && Object.keys(GONE).some((k) => Array.isArray(raw.s.owned) && raw.s.owned.includes(k)), c = raw && read(raw.s), r0 = (row && +row.r) || 0, by = raw && Array.isArray(raw.by) ? raw.by.filter((q) => typeof q === 'string').slice(-11) : [], ct = { l: raw ? int(typeof raw.tl === 'number' ? raw.tl : raw.lk, now() + 1000) : 0, n: raw ? int(raw.tn, now() + 1000) : 0 };
+      const at2 = raw && raw.at && typeof raw.at === 'object' ? Object.entries(raw.at).filter(([k, v]) => /^d\w{5}$/.test(k) && typeof v === 'string' && v.length < 20) : [], mark = at2.find(([k]) => k === rec.d);
+      const sent = mine && rec.q.slice().reverse().find((q) => by.includes(q.id) || (mark && mark[1] === q.id)); if (sent) rec.b = sent.s;      // that upload arrived, only its answer got lost
       const l = read(save), m = !c ? l : rec.u && !mine ? c : merge(c, l, mine ? rec.b : null, ct, { l: rec.tl, n: rec.tn });             // (the save of another account is replaced, not mixed in)
       if (c && same(m.look, c.look)) rec.tl = ct.l; if (c && m.nick === c.nick) rec.tn = ct.n;
       rec.u = uid; rec.b = c; if (!same(m, l)) { put(m); store.set('save', save); seen.l = packLook(save.look); seen.n = save.nick; st.changed = true; }
       if (c && !old && same(m, c)) { rec.q = []; keep(); return; }
       const q = { id: rid(8), s: m }; rec.q = rec.q.slice(-2).concat(q); keep();
       const s = Object.assign({}, raw && raw.s, m);               // what a newer version of the game put there stays there
-      if (raw) for (const k of ['owned', 'trophies']) if (Array.isArray(raw.s[k])) s[k] = m[k].concat(raw.s[k].filter((x) => typeof x === 'string' && x.length < 40 && !m[k].includes(x) && !(x in GONE)).slice(0, 60));
-      const d = (x) => JSON.stringify({ v: 1, by: by.concat(q.id), tl: rec.tl, tn: rec.tn, s: x }), text = d(s).length < 20000 ? d(s) : d(m);
+      if (raw) {                                                   // ... but only what this version does not know: a thing it knows and misses was given away in a trade
+        const R = raw.s, isNew = (x) => { const p = String(x).split(':'), L = SHOP[p[0]]; return typeof x === 'string' && x.length < 40 && !(x in GONE) && !(Array.isArray(L) && L.some((q) => q.id === p[1])); };
+        if (Array.isArray(R.owned)) s.owned = m.owned.concat(R.owned.filter(isNew).slice(0, 60)); if (R.extra && typeof R.extra === 'object') for (const k of Object.keys(R.extra).filter(isNew).slice(0, 60)) s.extra = Object.assign({}, s.extra, { [k]: R.extra[k] });
+        if (Array.isArray(R.trophies)) s.trophies = m.trophies.concat(R.trophies.filter((x) => typeof x === 'string' && x.length < 40 && !m.trophies.includes(x)).slice(0, 60)); if (Array.isArray(R.trades)) s.trades = m.trades.concat(R.trades.filter((t) => t && typeof t === 'object' && !trClean(t)).slice(-8));
+      }
+      const shut = m.trades.length || (raw && raw.tl && typeof raw.tl === 'object'), d = (x) => JSON.stringify(Object.assign({ v: 1, by: by.concat(q.id), at: Object.fromEntries(at2.filter(([k]) => k !== rec.d).slice(-11).concat([[rec.d, q.id]])), tl: rec.tl, tn: rec.tn, s: x }, shut ? { v: 2, tl: SHUT, lk: rec.tl } : null)), text = d(s).length < 20000 ? d(s) : d(m);
       const t = await lim(B.txn(at, (cur) => (cur && cur.r !== r0 ? undefined : { d: text, r: r0 + 1, t: B.TS })), 12000);
       if (t.ok) { rec.b = m; rec.had = []; rec.q = []; keep(); return; }        // another device was quicker: once more with its news
     }
@@ -10906,6 +11294,7 @@ const Net = (() => {
         const turned = Math.abs(d.dx - sent.dx) > 0.04 || Math.abs(d.dy - sent.dy) > 0.04 || (!d.dx && !d.dy) !== (!sent.dx && !sent.dy) || d.f !== sent.f; if (!turned && d.x === sent.x && d.y === sent.y) return;
         const due = wroteAt + (turned ? 200 : 1000) - clock(); clearTimeout(moveT); if (due <= 0) write(); else moveT = setTimeout(write, due);
       },
+      wear(l) { who.l = looks(l); if (here && live) quiet(B.update(my, { l: who.l, t: B.TS })); },      // something else on after a trade
       busy(on, k) { if (k != null) who.k = int(k, 999999); if (b === !!on) return; b = !!on; if (here && live) B.update(my, { b, k: who.k, t: B.TS }).catch(() => { if (here && live) quiet(enter()); }); },
       say(text) {                                                  // true: it is on its way
         const m = cleanChat(text), t = clock(); if (!m || !here || !live || sayAt > t) return false; const due = Math.max(0, sayAt + 1500 - t); sayAt = t + due;
@@ -10915,8 +11304,8 @@ const Net = (() => {
         }, due);
         return true;
       },
-      /* the promise has a cancel(): you changed your mind */
-      invite(to) {
+      /* the promise has a cancel(): you changed your mind. offer: this is no fight but a trade, and he sees what is offered (43-trade.js). An older version does not notice such an invitation (a: 'tr') */
+      invite(to, offer) {
         if (out) out.stop('late'); let end; const p = new Promise((ok) => { end = ok; }), path = 'inv/' + to + '/' + uid, o = out = { to, off: null, h: null, t: 0, over: false }; const stay = hold();
         const stop = (why, link) => {
           if (o.over) return; o.over = true; if (out === o) out = null; clearTimeout(o.t); if (o.off) o.off(); if (o.h && !link) o.h.cancel(); if (o.off && live) { quiet(B.bye(path, true)); quiet(B.remove(path)); } stay();
@@ -10925,8 +11314,8 @@ const Net = (() => {
         o.stop = stop; o.left = () => setTimeout(() => { if (!o.h || !o.h.claimed) stop('gone'); }, 1500);       // (he may have said yes and left for the duel)
         p.cancel = () => stop('late');
         (async () => {
-          if (!people[to]) return stop('gone'); const h = await host({ only: to, once: true }); if (!h) return stop('late'); o.h = h; if (o.over) return h.cancel();
-          quiet(B.bye(path)); await lim(B.set(path, { n: who.n, c: h.code, l: who.l, t: B.TS }), 8000); if (o.over) { quiet(B.remove(path)); return; }
+          if (!people[to]) return stop('gone'); const h = await host({ only: to, once: true, offer }); if (!h) return stop('late'); o.h = h; if (o.over) return h.cancel();
+          quiet(B.bye(path)); await lim(B.set(path, Object.assign({ n: who.n, c: h.code, l: who.l, t: B.TS }, offer ? { a: 'tr' } : null)), 8000); if (o.over) { quiet(B.remove(path)); return; }
           o.off = B.on(path, 'value', (v) => { if (v && v.a === 'no' && !h.claimed) stop('no'); }); o.t = setTimeout(() => { if (!h.claimed) stop('late'); }, CALL);
           const link = await h.link; stop('gone', link);
         })().catch(() => stop('late'));
@@ -10959,14 +11348,14 @@ const Net = (() => {
     };
     function invited(v, from, tries) {
       if (here && v && v.c === '*') { guest(v, from); return; } goes(from);          // he does not want to fight me, only to watch
-      if (!here || !v || v.a || typeof v.c !== 'string' || typeof v.t !== 'number' || (asked[from] && asked[from].code === v.c)) return; const path = 'inv/' + uid + '/' + from, old = () => B.time() - v.t > 40000;
+      const deal = !!v && v.a === 'tr'; if (!here || !v || (v.a && !deal) || typeof v.c !== 'string' || typeof v.t !== 'number' || (asked[from] && asked[from].code === v.c)) return; const path = 'inv/' + uid + '/' + from, old = () => B.time() - v.t > 40000;
       if (old()) { quiet(B.remove(path)); return; } if (!people[from]) { if (tries < 3) setTimeout(() => invited(v, from, tries + 1), 700); return; }   // only from somebody in this room
       const p = people[from], i = asked[from] = {
-        uid: from, n: p.n, l: p.l, code: v.c, done: false, gone: null,                                 // gone = fn: called when the invitation is taken back
-        async accept() { if (i.done || old()) return { ok: false, link: null }; i.done = true; const r = await N.duelJoin(v.c); if (asked[from] === i) delete asked[from]; quiet(B.remove(path)); return { ok: r.ok, link: r.link }; },
+        uid: from, n: p.n, l: p.l, code: v.c, trade: deal, offer: null, done: false, gone: null,                                 // gone = fn: called when the invitation is taken back
+        async accept() { if (i.done || old()) return { ok: false, link: null }; i.done = true; const r = await N.duelJoin(v.c, deal); if (asked[from] === i) delete asked[from]; quiet(B.remove(path)); return { ok: r.ok, link: r.link }; },
         decline() { if (i.done) return; i.done = true; if (asked[from] === i && live) quiet(B.update(path, { a: 'no' })); }
       };
-      tell(on.invite, i);
+      if (!deal) { tell(on.invite, i); return; } if (/^[A-Z0-9]{4,8}$/.test(v.c)) quiet(lim(B.get('duel/' + v.c + '/s/h/wo'), 6000)).then((w) => { i.offer = w; if (here && !i.done && asked[from] === i) tell(on.invite, i); });
     }
     return R;
   }
@@ -10974,10 +11363,10 @@ const Net = (() => {
   /* ---------- meeting for a duel: one makes a room with a code, the other enters the code ---------- */
   const CODE = 4, ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', OLD = 900000;      // letters of a code (the rules allow 4 to 8), without 0 O 1 I L; an older room is dead
   const foeOf = (v) => (v && typeof v === 'object' && typeof v.u === 'string' ? { uid: v.u.slice(0, 128), n: cleanName(v.n), l: looks(v.l) } : null);
-  /* o.only: the only one who may come in (an invitation), o.once: give up when the line to the first guest does not work */
+  /* o.only: the only one who may come in (an invitation), o.once: give up when the line to the first guest does not work, o.offer: it is for a trade, and this is offered */
   async function host(o) {
     if (!(await N.ready())) return null; const free = hold(); if (!(await up(9000))) { free(); return null; }
-    const me = self(), offs = [], put = (g) => B.set(at, Object.assign({ h: me, t: B.TS }, g ? { g } : null)); let at = '', code = '', over = false, given = false, guest = null, link = null, end;
+    const me = self(), offs = [], put = (g) => B.set(at, Object.assign({ h: me, t: B.TS }, g ? { g } : null, o && o.offer ? { s: { h: { wo: o.offer } } } : null)); let at = '', code = '', over = false, given = false, guest = null, link = null, end;
     for (let k = 0; ; k++) {
       do code = rid(CODE, ABC); while (cleanChat(code) !== code); at = 'duel/' + code;
       try { await lim(put(), 6000); break; } catch (e) { if (k > 3 || !live || !/denied/i.test(e.message)) { quiet(B.remove(at)); free(); return null; } }     // the rules refuse a code that is in use: draw another one. No answer at all: my line is dead
@@ -10990,13 +11379,13 @@ const Net = (() => {
     let quit = false, there = true; offs.push(B.on(at + '/h', 'value', (v) => { there = !!v; if (!v && live) quiet(again()); }), B.on(at + '/g', 'value', (v) => {
       if (link && !given && !v && live && there) { quit = true; link.stop(); }                            // he could not wait any longer (my phone slept), but he may come again
       const foe = foeOf(v); if (over || link || !foe || (o && o.only && foe.uid !== o.only)) return;
-      H.claimed = true; guest = v; quit = false; const L = link = openLink('h', at, foe, () => { if (given) finish(null); });
+      H.claimed = true; guest = v; quit = false; const L = link = openLink('h', at, foe, () => { if (given) finish(null); }, !!(o && o.offer));
       L.ready.then((ok) => { if (link !== L || over) return; if (ok) { given = true; end(L.api); return; } link = null; guest = null; H.claimed = false; if (o && o.once) finish(null); else quiet(quit ? B.update(at, { s: null, m: null }) : put()); });      // he came and vanished: the seat is free again
     }));
     return H;
   }
   N.duelHost = () => host(null).catch(() => null); let sat = '';     // sat: the code where my last try may still hold the seat
-  N.duelJoin = async (code) => {
+  N.duelJoin = async (code, trade) => {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const no = (err) => { if (free) free(); return { ok: false, link: null, err }; }; let free = null;
     if (code.length < 4 || code.length > 8) return no('nocode');
     try {
@@ -11006,9 +11395,44 @@ const Net = (() => {
       let foe = await look(); if (seat === N.uid && sat === code) { await lim(stand(), 7000); foe = await look(); }      // (only what this page did: on my other device I may be fighting there)
       if (typeof foe === 'string') return no(foe);
       sat = code; try { await lim(B.set(at + '/g', self()), 7000); } catch (e) { foe = await look(); return no(typeof foe === 'string' ? foe : 'net'); }                       // somebody else was quicker
-      const L = openLink('g', at, foe, () => {}); if (await L.ready) { sat = ''; free(); return { ok: true, link: L.api, err: null }; }
+      const L = openLink('g', at, foe, () => {}, trade); if (await L.ready) { sat = ''; free(); return { ok: true, link: L.api, err: null }; }
       if (L.left()) return no('nocode'); if (L.there()) quiet(stand()); return no((await N.reach()) ? 'away' : 'net');      // the server answers me but he does not: his phone is locked, or he is still sending the code
     } catch (e) { return no('net'); }
+  };
+
+  /* ---------- where a trade is decided (43-trade.js) ----------
+     duel/{eight letters} is a room that nobody enters: there each of the two writes the two offers he says yes to (s/h/v and s/g/v). The trade is done when both are there and
+     equal, and it is off when there is no such room. Only transactions touch it, so there is one answer for both, whatever breaks. A page that was closed in that very moment
+     asks again later: the room stays until both have booked the trade (z) */
+  const bothYes = (v) => !!(v && v.s && v.s.h && v.s.g && v.s.h.v && v.s.h.v === v.s.g.v);
+  async function decide(id, change, make) {                        // true: done, false: off, null: somebody has not said yes yet. An error: no clear answer
+    if (!(await N.ready())) throw new Error('offline'); const at = 'duel/' + id, free = hold(), ask = () => lim(B.get(at), 7000);
+    try {
+      if (!(await up(9000))) throw new Error('offline'); const seen = await ask(); if (!seen && !make) return false; let v = null, k = 0;
+      try { if (!(await lim(B.txn(at, (cur) => (v = change(k++ ? cur : cur || seen))), 9000)).ok) throw new Error('busy'); } catch (e) {     // (the first question comes before it knows what is there)
+        if (!/denied/i.test(e.message)) throw e; v = await ask();  // the room is gone; or I was another guest when I made it, and then my yes cannot come any more
+        if (v && !bothYes(v)) { if ([v.h, v.g].some((q) => q && q.u === N.uid) || B.time() - v.t < 60000) throw e; v = null; }
+      }
+      return bothYes(v) || (v ? null : false);
+    } finally { free(); }
+  }
+  N.deal = {
+    id: () => rid(8, ABC),
+    /* I say yes to exactly these two offers (text). The one who asked opens the room with it, the yes of the other one decides, and it counts for 25 s only: a page that wakes up later is too late */
+    say: (id, role, text, foe) => decide(id, (v) => {
+      if (role === 'h') return v || { h: self(), g: { u: foe.uid, n: foe.n, l: foe.l }, t: B.TS, s: { h: { v: text } } };
+      if (!v || bothYes(v)) return v; return !v.s || !v.s.h || v.s.h.v !== text || B.time() - v.t > 25000 ? null : Object.assign({}, v, { s: { h: v.s.h, g: { v: text } } });
+    }, role === 'h'),
+    off: (id) => decide(id, (v) => (bothYes(v) ? v : null)),       // it is off, unless both have said yes already
+    wait: (id, ms) => new Promise((ok) => { let off = null, over = false; const end = (r) => { if (over) return; over = true; clearTimeout(t); if (off) off(); ok(r); }, t = setTimeout(() => end(null), ms); off = B.on('duel/' + id, 'value', (v) => { if (!v || bothYes(v)) end(!!v); }); if (over) off(); }),
+    booked: (id, role) => decide(id, (v) => { const o = role === 'h' ? 'g' : 'h'; return !bothYes(v) || v.s[o].z ? null : Object.assign({}, v, { s: Object.assign({}, v.s, { [role]: { v: v.s[role].v, z: '1' } }) }); }),
+    /* true: the account in the cloud knows how this trade stands, so each of its devices can end it. A guest has only this device */
+    told: async (id) => {
+      const knows = () => { const t = (save.trades || []).find((q) => q.id === id), c = rec.u === N.uid && rec.b && rec.b.trades.find((q) => q.id === id); return !N.email || !!(t && c && c.s === t.s); };
+      for (let i = 0; i < 4 && !knows(); i++) if (!(await N.sync()).ok) return false; return knows();
+    },
+    /* whoever has logged out goes on with a copy of the account's things. They are not for trading, or they would be there twice */
+    may: () => !!N.email || !rec.u, now: () => now()
   };
 
   /* ---------- others watch my fight ----------
@@ -11066,11 +11490,11 @@ const Net = (() => {
      to; what we send goes straight as long as an answer came straight in the last 1.7 s. Every event has a number and every packet says how
      many events have arrived (a), so nothing gets lost or comes twice when the way changes in the middle of a fight.
      A packet: { i, y, d } event number i of type y, { s, d } state number s, { p } what time is it with you, { o, q } your time p was o, I kept it for q ms, { u } no direct line here */
-  function openLink(role, at, foe, onEnd) {
+  function openLink(role, at, foe, onEnd, trade) {                 // (trade: unlike a fight it does not stop the save from being synced)
     const his = role === 'h' ? 'g' : 'h', out = at + '/m/' + role, sig = at + '/s/', free = hold(), born = clock(), offs = [], hs = {}, box = [], mail = [], early = {}, L = { role, code: at.slice(5), kind: 'relay', peer: foe, rtt: 0, send, state, on, close, show: (k, v) => (!db() || over ? null : v === null ? B.remove(sig + role + '/' + k) : B.set(sig + role + '/' + k, v)) };
     let pc = null, evc = null, stc = null, plain = RELAY || !window.RTCPeerConnection, hisPlain = false, direct = false, mute = false, open = false, over = false, bye = 0, left = false, deaf = false, there = true, wall = Date.now(), settle;
     let outN = 0, inN = 0, seq = 0, seen = 0, pong = -1e9, heard = born, relayed = false, pingAt = 0, beat = -1e9, due = 0, st, stT = 0, echo = 0, echoAt = 0, told = 0, deafen = null; const ready = new Promise((ok) => { settle = ok; });
-    links++;
+    if (!trade) links++;
     const db = () => live && there, canGo = (ch) => ch && ch.readyState === 'open' && !mute, pack = (m) => { if (inN) m.a = told = inN; return JSON.stringify(m); };
     const wire = (ch, m) => { if (canGo(ch)) try { ch.send(pack(m)); return true; } catch (e) { /* it just closed */ } return false; };
     function carry(e) {                                            // one event, over the way that works now
@@ -11102,7 +11526,7 @@ const Net = (() => {
     }
     function close() { if (over || bye) return; bye = clock(); const e = { i: ++outN, y: '~' }; mail.push(e); carry(e); if (direct && db()) { e.r = true; quiet(B.set(out + '/e/e' + e.i, pack({ i: e.i, y: '~' }))); } if (!open) settle(false); }
     function finish() {
-      if (over) return; over = true; links--; clearInterval(timer); clearTimeout(stT); offs.splice(0).forEach((f) => f()); window.removeEventListener('pagehide', close); if (pc) try { pc.close(); } catch (e) { /* closed already */ } settle(false); free(); onEnd();
+      if (over) return; over = true; if (!trade) links--; clearInterval(timer); clearTimeout(stT); offs.splice(0).forEach((f) => f()); window.removeEventListener('pagehide', close); if (pc) try { pc.close(); } catch (e) { /* closed already */ } settle(false); free(); onEnd();
     }
     const timer = setInterval(tick, 100);
     function tick() {
@@ -11263,7 +11687,7 @@ const TEXT_ARENA = {
     arFight: 'Fight', arClose: 'Close', arCancel: 'Cancel', arYes: 'Accept', arNo: 'No', arSend: 'Send', arSay: 'Write something...',
     arBeaten: 'Players beaten: {n}', arIsBusy: 'In a fight right now', arLvl1: 'Easy', arLvl2: 'Medium', arLvl3: 'Hard',
     arWait: 'Waiting for {n}...', arSaidNo: '{n} said no.', arLate: '{n} did not answer.', arGone: '{n} left.', arFail: 'That did not work. Try again.', arBack: '{n} changed their mind.', arCall: 'wants to fight you!', arSoon: 'One moment...',
-    arWatch: 'Watch', arWatching: 'Watching a fight', arWOver: 'The fight is just over.', arWNo: 'You can\'t watch this fight.',
+    arWatch: 'Watch', arWatching: 'Watching a fight', arTrade: 'Trade', arGift: 'Gift', arTrades: 'Trading right now', arWOver: 'The fight is just over.', arWNo: 'You can\'t watch this fight.',
     arQuiet: 'Nobody has written anything yet.', arAlone: 'Nobody else is here right now.', arNoNet: 'No connection right now. You can still fight the computer knights.',
     arWeek: '{n} players beaten this week', arWeek1: '1 player beaten this week', arLast: '{n} players beaten last week', arLast1: '1 player beaten last week',
     arNew: 'New tasks in {h} h {m} min.', arTake: 'Take', arTaken: 'Taken',
@@ -11277,7 +11701,7 @@ const TEXT_ARENA = {
     arFight: 'Dövüş', arClose: 'Kapat', arCancel: 'Vazgeç', arYes: 'Kabul', arNo: 'Hayır', arSend: 'Gönder', arSay: 'Bir şey yaz...',
     arBeaten: 'Yendiği oyuncu: {n}', arIsBusy: 'Şu an dövüşüyor', arLvl1: 'Kolay', arLvl2: 'Orta', arLvl3: 'Zor',
     arWait: '{n} bekleniyor...', arSaidNo: '{n} hayır dedi.', arLate: '{n} cevap vermedi.', arGone: '{n} gitti.', arFail: 'Olmadı. Bir daha dene.', arBack: '{n} vazgeçti.', arCall: 'seninle dövüşmek istiyor!', arSoon: 'Bir saniye...',
-    arWatch: 'İzle', arWatching: 'Bir dövüşü izliyor', arWOver: 'Dövüş az önce bitti.', arWNo: 'Bu dövüş izlenemiyor.',
+    arWatch: 'İzle', arWatching: 'Bir dövüşü izliyor', arTrade: 'Takas', arGift: 'Hediye', arTrades: 'Şu an takas yapıyor', arWOver: 'Dövüş az önce bitti.', arWNo: 'Bu dövüş izlenemiyor.',
     arQuiet: 'Henüz kimse bir şey yazmadı.', arAlone: 'Şu an burada başka kimse yok.', arNoNet: 'Şu an bağlantı yok. Bilgisayar şövalyeleriyle yine de dövüşebilirsin.',
     arWeek: 'Bu hafta {n} oyuncu yendi', arWeek1: 'Bu hafta 1 oyuncu yendi', arLast: 'Geçen hafta {n} oyuncu yendi', arLast1: 'Geçen hafta 1 oyuncu yendi',
     arNew: 'Yeni görevler {h} sa {m} dk sonra.', arTake: 'Al', arTaken: 'Alındı',
@@ -11292,11 +11716,24 @@ const AR_SPEED = 120, AR_UP = 0.82, AR_REACH = 64, AR_TAU = Math.PI * 2, AR_CALL
 /* the computer knights: only here while no real player is (bot: how strong, 1-3) */
 const AR_BOTS = [{ n: 'Rowan', bot: 1, l: 'steel,forest,iron,b1,none' }, { n: 'Edda', bot: 2, l: 'amethyst,earth,gold,b2,none' }, { n: 'Baldric', bot: 3, l: 'black,royal,blue,b3,none' }, { n: 'Osric', bot: 2, l: 'steel,midnight,gold,b2,none' }];
 const AR = { me: null, men: new Map(), bots: [], doves: [], flock: null, room: null, net: 'off', seat: 0, sent: null, cam: { x: 0, y: 0 }, t: 0, near: null, card: null, ask: null, call: null, page: '', chat: false, lines: [],
-  duel: false, eye: false, best: null, king: null, bestT: 0, tops: {}, topId: 0, tab: 'k', words: '', bound: false, old: 0, eat: 0 };
-const arMan = (o) => Object.assign({ uid: '', n: '', l: '', k: 0, b: false, eye: false, x: 500, y: 240, dx: 0, dy: 0, f: 1, view: 3, vt: 0, ph: 0, sp: 0, go: false, a: 1, out: false, age: 0, seed: Math.random() * 9, say: null, tag: null }, o);
+  duel: false, eye: false, trade: false, door: null, knock: null, inside: null, best: null, king: null, bestT: 0, tops: {}, topId: 0, tab: 'k', words: '', bound: false, old: 0, eat: 0 };
+const arMan = (o) => Object.assign({ uid: '', n: '', l: '', k: 0, b: false, eye: false, deal: false, x: 500, y: 240, dx: 0, dy: 0, f: 1, view: 3, vt: 0, ph: 0, sp: 0, go: false, a: 1, out: false, age: 0, seed: Math.random() * 9, say: null, tag: null }, o);
 const arEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const arName = () => save.nick || cleanName('');
 const arNum = (n) => Math.max(0, Math.floor(+n || 0)).toLocaleString(save.lang === 'tr' ? 'tr-TR' : 'en-US');
+
+/* the houses you can go into (ArenaArt.doors: the spot in front of each door): the house itself for a tap, the word and the picture on the round button, and what is behind it. off: not there yet */
+const AR_DOOR = 46, AR_HOUSES = [
+  { id: 'trade', x0: -10, y0: 100, x1: 128, y1: 282, word: 'arTrade', icon: 'trade', open: () => openTrade() },
+  { id: 'gift', x0: 872, y0: 134, x1: 1000, y1: 274, word: 'arGift', icon: 'gift', open: () => openGifts(), off: () => typeof openGifts !== 'function' }
+];
+const arHouse = (q) => !q.off || !q.off();
+/* the page behind such a door lies over the square like the tasks: you stay in the arena, and the others see you standing there. el: the page, esc: what Escape does (without it: leave).
+   arOutside() closes it again, back to the square */
+function arInside(id, el, esc) {
+  arPage(''); arShut(); arChat(false); Input.reset(); const box = $('scr-arena'); if (el.parentNode !== box) box.append(el); AR.page = id; AR.inside = { el, esc }; AR.knock = null; el.hidden = false; box.classList.add('paged');
+}
+function arOutside() { const q = AR.inside; if (!q) return; AR.inside = null; AR.page = ''; q.el.hidden = true; $('scr-arena').classList.remove('paged'); AR.eat = performance.now() + 350; Input.reset(); arDot(); }
 
 /* ---------- walking: a knight's feet are a flat oval; walls and things push it out sideways, so you slide along them ---------- */
 const AR_LOW = 525;   // further down your feet would be behind the career bar
@@ -11364,7 +11801,10 @@ function updateArena(dt) {
   arWalkMe(me, dt); for (const q of AR.men.values()) arWalkMan(q, dt); for (const b of AR.bots) arThink(b, dt);
   arKeepBots(dt); arBirds(dt); arSendMe(dt);
   /* the nearest knight you could ask, or whose fight you could watch (eye: he only watches one himself) */
-  let near = null, bd = AR_REACH; for (const q of [...AR.men.values(), ...AR.bots]) { if (q.out || q.eye || q.a < 0.6) continue; const d = Math.hypot(q.x - me.x, (q.y - me.y) * 1.3) - (q === AR.near ? 9 : 0); if (d < bd) { bd = d; near = q; } } AR.near = near;
+  let near = null, bd = AR_REACH; for (const q of [...AR.men.values(), ...AR.bots]) { if (q.out || q.eye || q.deal || q.a < 0.6) continue; const d = Math.hypot(q.x - me.x, (q.y - me.y) * 1.3) - (q === AR.near ? 9 : 0); if (d < bd) { bd = d; near = q; } }
+  /* or the door of a house, if that is nearer. A tap on a house counts for a while too */
+  let door = AR.knock && AR.t < AR.knock.till ? AR.knock.house : null, dd = door ? 0 : AR_DOOR; if (!door) for (const q of AR_HOUSES) { const [x, y] = ArenaArt.doors[q.id], d = Math.hypot(x - me.x, (y - me.y) * 1.3); if (d < dd && arHouse(q)) { dd = d; door = q; } } if (door && near && bd + 24 < dd) door = null;   // (whoever stands in front of the door does not block it)
+  AR.door = door; AR.near = door ? null : near;
   const C = AR.card; if (C && C.kind === 'man' && (C.p.out || Math.hypot(C.p.x - me.x, C.p.y - me.y) > 330)) arShut();
   arCam(1 - Math.exp(-dt * 4.5));
   for (const t of ArenaArt.things) { const hide = t.fade && me.y < t.base - 1 && me.y > t.y + 16 && me.x > t.x + 2 && me.x < t.x + t.w - 2; t.a += ((hide ? 0.42 : 1) - t.a) * Math.min(1, dt * 9); }   // you are behind a house: it gives way a little
@@ -11380,7 +11820,7 @@ function arWalkMe(me, dt) {
   if (m < 0.18) x = y = 0; else { const k = Math.min(1, (m - 0.18) / 0.5) / m; x *= k; y *= k; }
   me.dx = x; me.dy = y; const ox = me.x, oy = me.y, a = Math.sin(me.ph); if (x || y) arStep(me, x, y, dt);
   arGait(me, (me.x - ox) / dt, (me.y - oy) / dt, dt); if (me.go && (a < 0) !== (Math.sin(me.ph) < 0)) sfx('step');
-  if (inp.hit && !still) { if (AR.card) { if (AR.card.kind === 'man' && AR.card.go) AR.card.go(); } else if (AR.near) arOpen(AR.near); }
+  if (inp.hit && !still) { if (AR.card) { if (AR.card.kind === 'man' && AR.card.go) AR.card.go(); } else if (AR.door) { sfx('ui'); AR.door.open(); } else if (AR.near) arOpen(AR.near); }
 }
 /* another player: q.net is where they should be (it walks on until the next news comes), what you see glides gently towards it */
 function arWalkMan(q, dt) {
@@ -11525,7 +11965,7 @@ function arWords(c, folk, z) {
   }
   for (const q of folk) {
     const p = arTag(q), x = q.lx, y = Y(q.y) - 53 * z - p.h - q.up; put(p, x - p.w / 2, y, q.a);
-    if (q.b) { const ic = q.eye ? dlEyeIcon() : MENU_ICONS.versus(), s = q.eye ? 1 : 1.15, by = y - 16 + Math.sin(T * 6) * 1.2; c.globalAlpha = 0.92 * q.a; c.fillStyle = q.eye ? 'rgba(34,44,56,.94)' : 'rgba(62,20,16,.94)'; circ(c, x, by + 8, 11.5); c.strokeStyle = '#d4b05a'; c.lineWidth = 1.4; c.stroke(); c.imageSmoothingEnabled = false; c.drawImage(ic, x - (ic.width * s) / 2, by + 8 - (ic.height * s) / 2, ic.width * s, ic.height * s); c.imageSmoothingEnabled = true; }
+    if (q.b) { const ic = q.eye ? dlEyeIcon() : q.deal ? AR_ICONS.trade() : MENU_ICONS.versus(), s = q.eye ? 1 : 1.15, by = y - 16 + Math.sin(T * 6) * 1.2; c.globalAlpha = 0.92 * q.a; c.fillStyle = q.eye ? 'rgba(34,44,56,.94)' : 'rgba(62,20,16,.94)'; circ(c, x, by + 8, 11.5); c.strokeStyle = '#d4b05a'; c.lineWidth = 1.4; c.stroke(); c.imageSmoothingEnabled = false; c.drawImage(ic, x - (ic.width * s) / 2, by + 8 - (ic.height * s) / 2, ic.width * s, ic.height * s); c.imageSmoothingEnabled = true; }
   }
   arTalk(folk, X, Y, z, put); c.globalAlpha = 1;
 }
@@ -11551,10 +11991,10 @@ function arTalk(folk, X, Y, z, put) {
 }
 function arButtons(c) {
   if (touchMode && !AR.page && !AR.chat) { c.save(); c.globalAlpha = clamp(save.ctrl.alpha || 1, 0.2, 1); drawWalkStick(c); c.restore(); }
-  if (!AR.near || AR.card || AR.page || AR.chat || AR.duel) return;
-  const h = Input.hitPos(), r = Input.HR, k = r / 38, busy = AR.near.b, ic = busy ? dlEyeIcon() : MENU_ICONS.versus(), key = touchMode ? '' : (save.keys && save.keys.hit || []).find((q) => q && !/^Mouse/.test(q)); c.save();
-  ring(c, h.x, h.y, r, 'rgba(112,40,33,.93)', '#d4b05a'); c.strokeStyle = 'rgba(20,10,7,.8)'; c.lineWidth = 2; c.beginPath(); c.arc(h.x, h.y, r + 2, 0, AR_TAU); c.stroke();
-  drawIcon(c, ic, h.x, h.y - 8 * k, 1.7 * k); outlined(c, lang(busy ? 'arWatch' : 'arFight'), h.x, h.y + 18 * k, '#f6e8c6', 'center', 13 * k);
+  const D = AR.door; if ((!AR.near && !D) || AR.card || AR.page || AR.chat || AR.duel) return;
+  const h = Input.hitPos(), r = Input.HR, k = r / 38, busy = !D && AR.near.b, ic = D ? AR_ICONS[D.icon]() : busy ? dlEyeIcon() : MENU_ICONS.versus(), key = touchMode ? '' : (save.keys && save.keys.hit || []).find((q) => q && !/^Mouse/.test(q)); c.save();
+  ring(c, h.x, h.y, r, D ? 'rgba(66,84,44,.94)' : 'rgba(112,40,33,.93)', '#d4b05a'); c.strokeStyle = 'rgba(20,10,7,.8)'; c.lineWidth = 2; c.beginPath(); c.arc(h.x, h.y, r + 2, 0, AR_TAU); c.stroke();
+  drawIcon(c, ic, h.x, h.y - 8 * k, 1.7 * k); outlined(c, lang(D ? D.word : busy ? 'arWatch' : 'arFight'), h.x, h.y + 18 * k, '#f6e8c6', 'center', 13 * k);
   if (key) { const t = keyName(key), w = Math.max(17, arWide(t, 11) + 9); c.fillStyle = '#2a1e15'; rr(c, h.x + r * 0.62 - w / 2, h.y - r - 5, w, 17, 4); c.fill(); c.fillStyle = '#e6d6ae'; rr(c, h.x + r * 0.62 - w / 2 + 1.5, h.y - r - 3.5, w - 3, 13, 3); c.fill(); c.font = arFont(11); c.fillStyle = '#2c2117'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, h.x + r * 0.62, h.y - r + 3.4); }
   c.restore();
 }
@@ -11562,10 +12002,11 @@ function arButtons(c) {
 /* a tap on the place (Input calls this for everything that is not the stick): true when the tap was used */
 function arenaTap(x, y) {
   if (state !== 'arena' || !AR.me || AR.page || AR.duel) return false; if (performance.now() < AR.eat) return true;   // this tap only closed the writing or a page
-  const h = Input.hitPos(); if (AR.near && !AR.card && Math.hypot(x - h.x, y - h.y) < Input.HR * 1.2) { sfx('ui'); arOpen(AR.near); return true; }
+  const h = Input.hitPos(); if ((AR.near || AR.door) && !AR.card && Math.hypot(x - h.x, y - h.y) < Input.HR * 1.2) { sfx('ui'); if (AR.door) AR.door.open(); else arOpen(AR.near); return true; }
   const wx = x / AR.z + AR.cam.x, wy = y / AR.z + AR.cam.y; let hit = null;
   for (const q of arPeople()) if (q !== AR.me && !q.out && Math.abs(wx - q.x) < 21 && wy > q.y - 70 && wy < q.y + 12 && (!hit || q.y > hit.y)) hit = q;
   if (hit) { sfx('ui'); arOpen(hit); return true; }
+  const hs = AR.card ? null : AR_HOUSES.find((q) => wx > q.x0 && wx < q.x1 && wy > q.y0 && wy < q.y1 && arHouse(q)); if (hs) { sfx('ui'); AR.knock = { house: hs, till: AR.t + 6 }; return true; }
   if (AR.card && (AR.card.kind === 'man' || AR.card.kind === 'note')) { arShut(); return true; }
   return false;
 }
@@ -11581,8 +12022,8 @@ function arCard(kind, o) {
 function arShut() { clearTimeout(AR.cardTo); AR.card = null; $('ar-card').hidden = true; }
 function arNote(text) { arCard('note', { lines: [text], acts: [[lang('arClose'), 'wood', arShut]] }); AR.cardTo = setTimeout(() => { if (AR.card && AR.card.kind === 'note') arShut(); }, 3600); }
 function arOpen(q) {
-  if (AR.ask || AR.call || q.out) return; const sw = lookItem('sword', unpackLook(q.l).sword), go = q.eye ? null : () => (q.b ? arView(q) : arAsk(q));
-  arCard('man', { p: q, go, sword: sw, title: q.n, bot: !!q.bot, lines: [langName(sw.name), q.eye ? lang('arWatching') : q.b ? lang('arIsBusy') : q.bot ? lang('arLvl' + q.bot) : lang('arBeaten', { n: arNum(q.k) })], acts: [[lang(q.b && !q.eye ? 'arWatch' : 'arFight'), 'fight', go, q.eye], [lang('arClose'), 'wood', arShut]] });
+  if (AR.ask || AR.call || q.out) return; const sw = lookItem('sword', unpackLook(q.l).sword), go = q.eye || q.deal ? null : () => (q.b ? arView(q) : arAsk(q)), watch = q.b && !q.eye && !q.deal;
+  arCard('man', { p: q, go, sword: sw, title: q.n, bot: !!q.bot, lines: [langName(sw.name), q.eye ? lang('arWatching') : q.deal ? lang('arTrades') : q.b ? lang('arIsBusy') : q.bot ? lang('arLvl' + q.bot) : lang('arBeaten', { n: arNum(q.k) })], acts: [[lang(watch ? 'arWatch' : 'arFight'), 'fight', go, !go], [lang('arClose'), 'wood', arShut]] });
 }
 
 /* ---------- asking for a fight, and being asked ---------- */
@@ -11599,11 +12040,13 @@ function arAsk(q) {
 function arUnask() { const a = AR.ask; AR.ask = null; if (a) { clearTimeout(a.to); a.stop(); } arShut(); }
 function arCalled(i) {
   const no = () => { try { i.decline(); } catch (e) { /* gone already */ } }, n = cleanName(i.n), foe = { uid: i.uid, n, l: i.l };
-  if (state !== 'arena' || AR.duel || AR.call) { no(); return; }
+  if (state !== 'arena' || AR.duel || AR.call || AR.trade) { no(); return; }
   if (AR.ask && AR.ask.look) { no(); return; }   // you are just going to watch a fight
+  if (AR.ask && !AR.ask.trade !== !i.trade) { no(); return; }   // (one of you wants to fight, the other one to trade)
   if (AR.ask) {   // you asked somebody yourself. If two ask each other at the same moment, the invitation of the smaller id counts and the other one says yes to it
-    if (AR.ask.uid !== i.uid || AR.room && AR.room.uid < i.uid) { no(); return; } arUnask(); arAccept(i, foe); return;
+    if (AR.ask.uid !== i.uid || AR.room && AR.room.uid < i.uid) { no(); return; } if (i.trade) { trYes(i, foe); return; } arUnask(); arAccept(i, foe); return;
   }
+  if (i.trade) { trCalled(i, foe, no); return; }
   const sw = lookItem('sword', unpackLook(i.l).sword); AR.call = i; arChat(false); sfx('horn'); buzz(80);
   i.gone = () => { if (AR.call === i && AR.card && AR.card.kind === 'call') { AR.call = null; arNote(lang('arBack', { n })); } };   // taken back
   arCard('call', { sword: sw, wide: true, title: n, lines: [lang('arCall'), langName(sw.name)], secs: true, acts: [[lang('arYes'), 'fight', () => arAccept(i, foe)], [lang('arNo'), 'wood', () => { AR.call = null; arShut(); no(); }]] });
@@ -11648,23 +12091,23 @@ function arJoin() {
   setTimeout(() => { if (mine() && AR.net === 'wait') { end(null); AR.seat++; } }, 15000);   // no answer at all is an answer too
   const me = AR.me; Net.ready().then((ok) => (ok && mine() ? Net.arenaJoin({ n: arName(), l: packLook(save.look), x: Math.round(me.x), y: Math.round(me.y), k: save.career.kills }, { join: on(arNews), move: on(arNews), leave: on(arBye), chat: on(arHear), invite: on(arCalled) }) : null)).then(end, () => end(null));
 }
-function arLeave() { if (AR.ask) { clearTimeout(AR.ask.to); AR.ask.stop(); } AR.seat++; const r = AR.room; AR.room = null; AR.net = 'off'; AR.men.clear(); AR.near = null; AR.ask = AR.call = null; AR.lines = []; AR.sent = null; if (r) try { r.leave(); } catch (e) { /* already gone */ } }
+function arLeave() { trQuit('trOff'); if (AR.ask) { clearTimeout(AR.ask.to); AR.ask.stop(); } AR.seat++; const r = AR.room; AR.room = null; AR.net = 'off'; AR.men.clear(); AR.near = null; AR.ask = AR.call = null; AR.lines = []; AR.sent = null; if (r) try { r.leave(); } catch (e) { /* already gone */ } }
 function arNews(p) {   // somebody came in or turned
   if (!p.uid || (AR.room && p.uid === AR.room.uid) || (typeof Net !== 'undefined' && p.uid === Net.uid)) return;
   let q = AR.men.get(p.uid); const fresh = !q || q.out;
   if (fresh) { const x = clamp(+p.x || 500, 14, 986), y = clamp(+p.y || 240, 206, AR_LOW); q = arMan({ uid: p.uid, x, y, net: { x, y }, a: 0 }); arPush(q); AR.men.set(p.uid, q); }
   if (p.n != null) { const n = cleanName(p.n); if (n !== q.n) { q.n = n; q.tag = null; } } if (p.l != null && p.l !== q.l) { q.l = packLook(unpackLook(p.l)); q.blade = ''; } if (p.k != null) q.k = Math.max(0, +p.k || 0);
   if (p.x != null) { q.net.x = clamp(+p.x || 0, 14, 986); q.net.y = clamp(+p.y || 0, 206, AR_LOW); } q.dx = clamp(+p.dx || 0, -1, 1); q.dy = clamp(+p.dy || 0, -1, 1); const m = Math.hypot(q.dx, q.dy); if (m > 1) { q.dx /= m; q.dy /= m; } q.age = 0;
-  const was = [q.b, q.eye].join(), f = Math.abs(p.f || 0), eye = f > 10; if (f) { q.look = eye ? f - 10 : f; q.lookF = p.f < 0 ? -1 : 1; } if (p.b != null) { q.b = !!p.b; q.eye = q.b && eye; }   // (f: which way he looks when he stands, and 10 more while he watches a fight)
-  if ([q.b, q.eye].join() !== was && AR.card && AR.card.kind === 'man' && AR.card.p === q) arOpen(q); if (fresh) arCount();
+  const was = [q.b, q.eye, q.deal].join(), f = Math.abs(p.f || 0), eye = f > 10, deal = f % 1 === 0.5; if (f) { q.look = eye ? Math.floor(f - 10) : f; q.lookF = p.f < 0 ? -1 : 1; } if (p.b != null) { q.b = !!p.b; q.eye = q.b && eye && !deal; q.deal = q.b && deal; }   // (f: which way he looks when he stands, 10 more while he watches a fight, and 11.5 while he trades)
+  if ([q.b, q.eye, q.deal].join() !== was && AR.card && AR.card.kind === 'man' && AR.card.p === q) arOpen(q); if (fresh) arCount();
 }
-function arBye(uid) { const q = AR.men.get(uid); if (!q) return; q.out = true; q.dx = q.dy = 0; arCount(); if (AR.ask && AR.ask.uid === uid) { arUnask(); arNote(lang('arGone', { n: q.n })); } else if (AR.call && AR.call.uid === uid && AR.card && AR.card.kind === 'call') { AR.call = null; arNote(lang('arGone', { n: q.n })); } }
+function arBye(uid) { const q = AR.men.get(uid); if (!q) return; q.out = true; q.dx = q.dy = 0; arCount(); if (AR.ask && AR.ask.uid === uid && !AR.ask.trade) { arUnask(); arNote(lang('arGone', { n: q.n })); } else if (AR.call && AR.call.uid === uid && AR.card && AR.card.kind === 'call') { AR.call = null; arNote(lang('arGone', { n: q.n })); } else if (AR.call && AR.call.uid === uid && AR.call.trade) trCloudOff(lang('arGone', { n: q.n })); }
 /* AR.sent is where the others believe you are: it walks on by itself with the last news. Only when that is wrong something is sent */
 function arSendMe(dt, now) {
   const r = AR.room, me = AR.me; if (!r) return; let s = AR.sent; const q = (v) => Math.round(v * 20) / 20;
   if (!s) s = AR.sent = { x: me.x, y: me.y, dx: 0, dy: 0, f: 0, wait: 0, beat: 0 };
   s.wait -= dt; s.beat += dt; if (s.dx || s.dy) arStep(s, s.dx, s.dy, dt); if (s.wait > 0 && !now) return;
-  const dx = q(me.dx), dy = q(me.dy), go = !!(dx || dy), f = me.f * ((me.view > 2 ? me.view : 1) + (AR.eye ? 10 : 0)), was = !!(s.dx || s.dy);
+  const dx = q(me.dx), dy = q(me.dy), go = !!(dx || dy), f = me.f * (AR.trade ? 11.5 : (me.view > 2 ? me.view : 1) + (AR.eye ? 10 : 0)), was = !!(s.dx || s.dy);
   if (go !== was || Math.hypot(me.x - s.x, me.y - s.y) > 11 || (!go && f !== s.f) || s.beat > (go ? 6 : 28) || now) {
     Object.assign(s, { x: Math.round(me.x), y: Math.round(me.y), dx, dy, f, wait: 0.2, beat: 0 }); r.move({ x: s.x, y: s.y, dx, dy, f });
   }
@@ -11750,6 +12193,7 @@ function arTopList(box) {
   if (typeof Net === 'undefined') rows(null); else Net.ready().then((ok) => (ok ? Net.top(kind, 20) : null)).then(rows, () => rows(null));
 }
 function arPage(id) {
+  arOutside();
   const el = $('ar-page'); if (!id) giftLeave(); AR.page = id; el.hidden = !id; $('scr-arena').classList.toggle('paged', !!id); if (!id) { arDot(); return; } arChat(false); Input.reset(); if (AR.card && (AR.card.kind === 'man' || AR.card.kind === 'note')) arShut();
   el.className = 'screen page dim ar-page ' + id; $('ar-ptitle').textContent = lang(id === 'top' ? 'arTop' : id === 'gift' ? 'giftTitle' : 'arTasks'); $('ar-coins').textContent = save.coins; const tabs = $('ar-tabs'), box = $('ar-list'); tabs.hidden = id !== 'top'; box.replaceChildren();
   if (id === 'tasks') { arTaskList(box); return; } if (id === 'gift') { giftShow(); return; }
@@ -11764,6 +12208,8 @@ const AR_ICONS = {
   men: () => pixIcon('ar-men', 15, 12, () => { disc(10.5, 4, 2.6, '#b39a6c'); poly([6, 12, 7, 8, 14, 8, 15, 12], '#7a5a40'); disc(5, 4, 3.4, '#2a1e15'); disc(5, 4, 2.6, '#e0cda2'); poly([0, 12, 1, 7, 9, 7, 10, 12], '#2a1e15'); poly([1, 12, 2, 8, 8, 8, 9, 12], '#a8443b'); }),
   helm: () => pixIcon('ar-helm', 13, 13, () => { poly([5, 3, 7, 0, 12, 0, 13, 5, 9, 4], '#a8443b'); rect(2, 3, 9, 9, '#2a2420'); rect(3, 2, 7, 1, '#2a2420'); rect(3, 3, 7, 8, '#b4babb'); rect(3, 3, 2, 8, '#e2e5e2'); rect(8, 3, 2, 8, '#858c8e'); rect(3, 6, 7, 1, '#1b1614'); rect(6, 3, 1, 8, '#e2e5e2'); dot(5, 8, '#1b1614'); dot(8, 8, '#1b1614'); }),
   swords: () => MENU_ICONS.versus(),
+  trade: () => pixIcon('ar-trade', 17, 14, () => { for (const [d, a, b] of [[1, '#2a1e15', '#2a1e15'], [0, '#e8c872', '#c79a4a']]) { rect(1 - d, 2 - d, 10 + d, 3 + d * 2, a); poly([10 - d, -d * 1.4, 10 - d, 7 + d * 1.4, 16 + d * 1.6, 3.5], a); rect(6, 9 - d, 10 + d, 3 + d * 2, b); poly([7 + d, 7 - d * 1.4, 7 + d, 14 + d * 1.4, 1 - d * 1.6, 10.5], b); } }),
+  gift: () => pixIcon('ar-gift', 15, 14, () => { rect(0, 3, 15, 5, '#2a1e15'); rect(1, 7, 13, 7, '#2a1e15'); rect(1, 4, 13, 3, '#c8584a'); rect(2, 8, 11, 5, '#a8443b'); rect(6, 4, 3, 9, '#f0c860'); oval(4.5, 2, 3, 2, '#2a1e15'); oval(10.5, 2, 3, 2, '#2a1e15'); oval(4.5, 2, 2, 1.2, '#f0c860'); oval(10.5, 2, 2, 1.2, '#f0c860'); }),
   flame: () => pixIcon('ar-flame', 11, 13, () => { poly([5, 0, 8, 4, 10, 6, 10, 10, 8, 13, 3, 13, 1, 10, 1, 7, 3, 5, 4, 6], '#a83f22'); poly([5, 3, 7, 6, 9, 8, 8, 12, 3, 12, 2, 9, 4, 7], '#e8873a'); poly([5, 7, 7, 9, 7, 12, 4, 12, 4, 9], '#ffd77e'); }),
   skull: () => pixIcon('ar-skull', 12, 12, () => { oval(6, 5, 6, 5, '#2a2420'); rect(3, 8, 6, 4, '#2a2420'); oval(6, 5, 5, 4.2, '#e6dcc0'); rect(4, 8, 4, 3, '#e6dcc0'); rect(3, 5, 2, 2, '#2a2420'); rect(7, 5, 2, 2, '#2a2420'); dot(5, 8, '#2a2420'); dot(6, 10, '#a89a7c'); dot(4, 10, '#a89a7c'); }),
   horns: () => pixIcon('ar-horns', 15, 13, () => { line(3, 5, 1, 2, '#e6dcc0', 2); line(1, 2, 2, 0, '#b8a98a'); line(11, 5, 13, 2, '#e6dcc0', 2); line(13, 2, 12, 0, '#b8a98a'); oval(7.5, 7, 5.4, 5, '#2a1410'); oval(7.5, 7, 4.5, 4.1, '#a8443b'); rect(5, 10, 5, 3, '#2a1410'); rect(5, 9, 5, 3, '#a8443b'); rect(5, 6, 2, 2, '#ffd77e'); rect(9, 6, 2, 2, '#ffd77e'); rect(6, 11, 1, 1, '#f4eedb'); rect(8, 11, 1, 1, '#f4eedb'); }),
@@ -11787,12 +12233,12 @@ function arEnter() {
   ArenaArt.build(); state = 'arena'; G = null; Input.reset(); Msg.clear(); showScreen('scr-arena'); sfx('setSong', 'sunset'); sfx('setBoss', false); sfx('ambience', 'village');
   if (!AR.me) { const s = arStart(); AR.me = arMan({ x: s[0], y: s[1] }); } const me = AR.me; me.n = arName(); me.l = packLook(save.look); me.k = save.career.kills; me.tag = null; me.blade = ''; me.dx = me.dy = 0; for (const q of arPeople()) q.say = null;
   AR.bestT = AR.duel ? performance.now() + 14000 : 0; if (AR.duel && AR.room) arStatue();
-  AR.tops = {}; AR.duel = AR.eye = false; AR.call = AR.ask = null; arShut(); AR.chat = true; arChat(false); arPage(''); arBar(); arCam(1);
+  AR.tops = {}; AR.duel = AR.eye = false; AR.trade = !!TR; AR.call = AR.ask = AR.knock = null; arShut(); AR.chat = true; arChat(false); arPage(''); arBar(); arCam(1);
   if (AR.room) { AR.room.busy(false, save.career.kills); AR.sent = null; arCount(); } else { AR.net = 'off'; arJoin(); if (AR.net === 'off') arFillBots(); else setTimeout(() => { if (state === 'arena' && AR.net === 'wait') arFillBots(); }, typeof Net !== 'undefined' && Net.state === 'on' ? 1400 : 0); }
   clearInterval(AR.watch); AR.watch = setInterval(arWatch, 1000);
 }
 function closeArena() { if (Trans.blocking || AR.duel) return; cloudTransition(() => { arOut(); goMenu(); }, { quick: true }); }
-function arOut() { giftLeave(); clearInterval(AR.watch); arChat(false); arShut(); AR.page = ''; $('ar-page').hidden = true; AR.duel = AR.eye = false; arLeave(); AR.bots = []; AR.me = null; }
+function arOut() { giftLeave(); clearInterval(AR.watch); arChat(false); arShut(); arOutside(); AR.page = ''; $('ar-page').hidden = true; AR.duel = AR.eye = false; arLeave(); AR.bots = []; AR.me = null; }
 function arWatch() {   // whoever goes on to somewhere else leaves the place properly; and a lost connection is tried again now and then
   if (state === 'arena' && AR.duel && !Trans.blocking && (AR.stay = (AR.stay || 0) + 1) > 14) { AR.duel = AR.eye = false; arShut(); if (AR.room) AR.room.busy(false); }   // the duel never began: walk on
   if (state === 'arena') { arBest(); if (AR.net === 'off' && !document.hidden && (AR.again = (AR.again || 0) + 1) >= 45) { AR.again = 0; arJoin(); } return; }
@@ -11804,7 +12250,7 @@ function arHide() {   // the page is hidden: stop walking, and leave the others 
   if (!document.hidden) { if (state === 'arena' && !AR.room) arJoin(); return; }
   Input.reset(); AR.me.dx = AR.me.dy = 0; arSendMe(0, true); AR.hideT = setTimeout(() => { if (document.hidden) { arLeave(); arShut(); arCount(); } }, AR.duel && !AR.eye ? 60000 : 15000);
 }
-function arEsc() { if (!$('chest-ov').hidden) { if (!CH.busy) chestAct('keep'); } else if (AR.chat) arChat(false); else if (AR.page) { sfx('ui'); arPage(''); } else if (AR.card) { if (AR.card.kind === 'ask') arUnask(); else if (AR.card.kind === 'call') $('ar-card').querySelector('.btn.wood').click(); else if (AR.card.kind !== 'wait') arShut(); } else closeArena(); }
+function arEsc() { if (!$('chest-ov').hidden) { if (!CH.busy) chestAct('keep'); } else if (AR.chat) arChat(false); else if (AR.call && AR.call.trade && !$('tr-cloud').hidden) trNo(); else if (AR.page) { sfx('ui'); if (AR.inside && AR.inside.esc) AR.inside.esc(); else arPage(''); } else if (AR.card) { if (AR.card.kind === 'ask') arUnask(); else if (AR.card.kind === 'call') $('ar-card').querySelector('.btn.wood').click(); else if (AR.card.kind !== 'wait') arShut(); } else closeArena(); }
 function arBind() {
   if (AR.bound) return; AR.bound = true;
   const tap = (id, fn) => $(id).addEventListener('click', (e) => { e.currentTarget.blur(); sfx('ui'); fn(e); });
@@ -12503,7 +12949,7 @@ const NAMES_TR = {
   'Sword': 'Kılıç', 'Bow': 'Yay', 'Parry!': 'Savuşturma!', 'Blocked!': 'Engellendi!', '+1 heart': '+1 kalp', '+5 arrows': '+5 ok', '+2 hearts': '+2 kalp'
 };
 /* the other parts bring their own words (45 to 48) */
-for (const X of [TEXT_SHOP, TEXT_GIFT, typeof TEXT_MODES !== 'undefined' && TEXT_MODES, typeof TEXT_DUEL !== 'undefined' && TEXT_DUEL, typeof TEXT_NET !== 'undefined' && TEXT_NET, typeof TEXT_ARENA !== 'undefined' && TEXT_ARENA]) if (X) for (const l of ['en', 'tr']) for (const k in X[l]) if (!(k in TEXT[l])) TEXT[l][k] = X[l][k];
+for (const X of [TEXT_SHOP, TEXT_GIFT, typeof TEXT_MODES !== 'undefined' && TEXT_MODES, typeof TEXT_DUEL !== 'undefined' && TEXT_DUEL, typeof TEXT_NET !== 'undefined' && TEXT_NET, typeof TEXT_ARENA !== 'undefined' && TEXT_ARENA, typeof TEXT_TRADE !== 'undefined' && TEXT_TRADE]) if (X) for (const l of ['en', 'tr']) for (const k in X[l]) if (!(k in TEXT[l])) TEXT[l][k] = X[l][k];
 function lang(key, v) { const s = (TEXT[save.lang] || TEXT.en)[key]; return fmt(s != null ? s : TEXT.en[key] != null ? TEXT.en[key] : key, v); }
 function langName(s) { return save.lang === 'tr' && NAMES_TR[s] != null ? NAMES_TR[s] : s; }
 function upper(s) { return save.lang === 'tr' ? s.toLocaleUpperCase('tr') : s.toUpperCase(); }
