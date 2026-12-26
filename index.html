@@ -13521,7 +13521,7 @@ function boot() {
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !window.KP_TEST) pauseGame(); if (!document.hidden) { wakeLock = null; keepAwake(); } });
-  $('btn-start').addEventListener('click', () => { audioInit(); sfx('ui'); sfx('start'); sfx('setSong', 'title'); goFullscreen(); keepAwake(); cloudTransition(goMenu, { butterflies: true }); });
+  $('btn-start').addEventListener('click', () => { audioInit(); sfx('ui'); sfx('start'); sfx('setSong', 'title'); goFullscreen(); keepAwake(); cloudTransition(goMenu); });
   /* main menu */
   $('m-play').addEventListener('click', () => { if (save.nick) openMap(); else { sfx('ui'); askNick(openMap); } });
   $('m-endless').addEventListener('click', () => { sfx('ui'); openMode('endless'); });
