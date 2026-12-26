@@ -826,10 +826,10 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .ar-page.gift .panel::before, .ar-page.gift .panel::after { content: none; } .ar-page.gift .shop-items { display: block; overflow: visible; padding: 0; }
 .gift { display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1.8vh, 12px); color: #f6e6c0; text-align: center; } .gift .shop-note { color: #f0c860; }
 .gift-row { display: flex; justify-content: center; gap: clamp(10px, 3vw, 30px); width: 100%; }
-.gift-ch { appearance: none; cursor: pointer; flex: 0 1 220px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 12px; border: 3px solid #ffd23c; border-radius: 5px; background: radial-gradient(circle at 50% 42%, #e0b44c4d, transparent 66%), linear-gradient(#3c3a44, #25222a); color: #2a1d10; font-family: var(--f-ui); font-weight: 700; font-size: clamp(14px, 4.6vh, 20px); }
+.gift-ch { flex: 0 1 200px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 12px; border: 3px solid #ffd23c; border-radius: 5px; background: radial-gradient(circle at 50% 42%, #e0b44c4d, transparent 66%), linear-gradient(#3c3a44, #25222a); color: #2a1d10; font-family: var(--f-ui); font-weight: 700; font-size: clamp(14px, 4.6vh, 20px); }
 .gift-ch img { image-rendering: pixelated; height: clamp(74px, 27vh, 160px); animation: chbob 2.6s ease-in-out infinite; } .gift-ch:nth-child(2) img { animation-delay: -.9s; } .gift-ch:nth-child(3) img { animation-delay: -1.7s; }
-.gift-ch span { padding: .1em .9em .15em; border-radius: 4px; border: 2px solid #21170f; background: linear-gradient(#d9b866, #9a7838); } .gift-ch:active:not(:disabled) { transform: translateY(2px); } .gift-ch:focus-visible { outline: 3px solid #e9d7a9; outline-offset: 2px; }
-.gift-ch.gone { cursor: default; border-color: #5b5348; background: linear-gradient(#302e35, #211f25); } .gift-ch.gone img { animation: none; opacity: .75; } .gift-ch.gone span { color: #a9a08c; background: none; border-color: transparent; }
+.gift-row { align-items: stretch; } #gift-claim, #gift-shop { font-size: clamp(17px, 5.4vh, 26px); }
+.gift-ch.gone { border-color: #5b5348; background: linear-gradient(#302e35, #211f25); } .gift-ch.gone img { animation: none; opacity: .75; }
 .gift-text { margin: 0; font-weight: 700; font-size: clamp(14px, 4.4vh, 20px); } .gift-text span { color: #cdbb92; font-weight: 600; font-size: .86em; }
 </style>
 <script>
@@ -1108,7 +1108,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('knightspath_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('knightspath_' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
 };
-const save = Object.assign({ unlocked: 1, stars: [], coins: 0, music: true, sfx: true, tutorial: false, potions: 0, owned: [], extra: {}, prize: '', introSeen: false, trophies: [], bestCombo: [],
+const save = Object.assign({ unlocked: 1, stars: [], coins: 0, music: true, sfx: true, tutorial: false, potions: 0, owned: [], extra: {}, prize: '', chests: 0, introSeen: false, trophies: [], bestCombo: [],
   nick: '', earned: 0, endless: { wave: 0, coins: 0 } }, store.get('save', {}));
 /* things that are no longer sold: whoever has one gets its price back, exactly once: a mark among the presents (save.gifts) remembers it, because the account's save
    and older pages keep things this version does not know. read() in 47-net.js does the same for the account */
@@ -9909,31 +9909,27 @@ setTimeout(trHeal, 2500); window.addEventListener('online', () => { trHealT = se
 if (window.KP_TEST) window.KPT = { get TR() { return TR; }, TRV, open: openTrade, begin: trBegin, put: trPut, tap: trTap, ask: trAsk, yes: trYes, no: trNo, back: trBack, next: trNext, confirm: trConfirm, heal: trHeal, settle: trSettle, aside: trAside, openId: trOpen, has: trHas, other: trOther, end: trEnd, ready: trReady, cloud: trCalled, art: trCloudArt };
 
 /* =====================================================================
-   THE GIFT HOUSE — the right house in the arena: three free chests a day
-   (SHOP.chest.free). The chest itself, its luck and what you can do with a
-   prize are the ones of the shop (49-shop.js). A page of the arena, like
-   the tasks: arPage('gift')
+   THE GIFT PLACE in the arena — three free chests a day (SHOP.chest.free).
+   Here you only claim them; they wait in save.chests and are opened in the
+   shop, where they cost nothing (chestPay in 49-shop.js). A page of the
+   arena, like the tasks: arPage('gift')
    ===================================================================== */
 const TEXT_GIFT = {
-  en: { giftTitle: 'Daily Gift', giftText: '{n} free chests every day!', giftFree: 'Free', giftEmpty: 'Opened', giftNext: 'New chests in {h} h {m} min.' },
-  tr: { giftTitle: 'Günlük Hediye', giftText: 'Her gün {n} bedava sandık!', giftFree: 'Bedava', giftEmpty: 'Açıldı', giftNext: 'Yeni sandıklar {h} sa {m} dk sonra.' }
+  en: { giftTitle: 'Daily Gift', giftText: '{n} free chests for you today!', giftClaim: 'Claim', giftGot: '{n} free chests are waiting in the shop!', giftShop: 'Open them in the shop', giftDone: 'You have today\'s chests already.', giftNext: 'New chests in {h} h {m} min.' },
+  tr: { giftTitle: 'Günlük Hediye', giftText: 'Bugün sana {n} bedava sandık!', giftClaim: 'Al', giftGot: '{n} bedava sandık dükkanda seni bekliyor!', giftShop: 'Dükkanda aç', giftDone: 'Bugünkü sandıklarını aldın.', giftNext: 'Yeni sandıklar {h} sa {m} dk sonra.' }
 };
-/* save.free: { d: which day, n: how many of its chests are used } */
-function freeUsed() { const F = save.free; return F && F.d === dayId() ? clamp(F.n | 0, 0, SHOP.chest.free) : 0; }
+/* save.free: { d: which day, n: how many of its chests are claimed }, save.chests: claimed and not opened yet */
+const AGAIN = 20813;   // the 26th of December: the first version hid the chests, so everybody may claim that day's once more (mark f1). Can go later
+function freeUsed() { if (dayId() === AGAIN && !(save.gifts || []).includes('f1')) return 0; const F = save.free; return F && F.d === dayId() ? clamp(F.n | 0, 0, SHOP.chest.free) : 0; }
 function openGifts() { sfx('ui'); arPage('gift'); }
-function giftPage(note, go) {
-  const box = $('ar-list'), used = freeUsed(), n = SHOP.chest.free; $('ar-coins').textContent = save.coins;
-  box.innerHTML = '<div class="gift"><p id="gift-note" class="shop-note" aria-live="polite"></p><div class="gift-row">' + Array.from({ length: n }, (_, i) => { const gone = i < used; return '<button type="button" class="gift-ch' + (gone ? ' gone' : '') + '"' + (gone ? ' disabled' : '') + '><img src="' + chestArt(gone) + '" alt=""><span>' + lang(gone ? 'giftEmpty' : 'giftFree') + '</span></button>'; }).join('') +
-    '</div><p class="gift-text">' + (used < n ? lang('giftText', { n }) + ' ' : '') + '<span>' + lang('giftNext', untilTomorrow()) + '</span></p></div>';
-  $('gift-note').textContent = note || ''; for (const b of box.querySelectorAll('.gift-ch:not(.gone)')) b.addEventListener('click', giftOpen);
+function giftShow() {
+  const box = $('ar-list'), left = SHOP.chest.free - freeUsed(), wait = save.chests || 0, L = Array.from({ length: SHOP.chest.free }, () => '<span class="gift-ch' + (left ? '' : ' gone') + '"><img src="' + chestArt(false) + '" alt=""></span>'); $('ar-coins').textContent = save.coins;
+  box.innerHTML = '<div class="gift"><p class="gift-text">' + (left ? lang('giftText', { n: left }) : wait ? lang('giftGot', { n: wait }) : lang('giftDone')) + '</p><div class="gift-row">' + L.slice(0, left || SHOP.chest.free).join('') + '</div>' +
+    (left ? '<button type="button" class="btn brass" id="gift-claim">' + lang('giftClaim') + '</button>' : '<button type="button" class="btn ' + (wait ? 'brass' : 'wood small') + '" id="gift-shop">' + lang(wait ? 'giftShop' : 'shop') + '</button>') + '<p class="gift-text"><span>' + lang('giftNext', untilTomorrow()) + '</span></p></div>';
+  if (left) $('gift-claim').addEventListener('click', giftClaim); else $('gift-shop').addEventListener('click', giftToShop);
 }
-function giftShow() { chestAt($('scr-arena'), giftPage); giftPage(''); const p = prizeLot(); if (p) chestShow(p); }   // (a prize still waits for your answer)
-function giftOpen() {
-  if (CH.busy) return; const p = prizeLot(); if (p) return chestShow(p); if (freeUsed() >= SHOP.chest.free) return giftPage('');
-  const lot = anyLot(); save.free = { d: dayId(), n: freeUsed() + 1 }; save.prize = lotKey(lot); persist(); chestSpin(lot);
-}
-/* called to a fight or gone while the chest runs: the prize waits in save.prize */
-function giftLeave() { if (CH.home === giftPage) { CH.busy = false; $('chest-ov').hidden = true; } }
+function giftClaim() { const n = SHOP.chest.free - freeUsed(); if (n > 0) { save.free = { d: dayId(), n: SHOP.chest.free }; if (dayId() === AGAIN) save.gifts = (save.gifts || []).concat('f1'); save.chests = (save.chests || 0) + n; persist(); sfx('chestwin', 1); } giftShow(); }
+function giftToShop() { if (Trans.blocking || AR.duel) return; sfx('ui'); cloudTransition(() => { arOut(); goMenu(); openShop('chest'); }, { quick: true }); }
 
 /* =====================================================================
    MODES — ENDLESS (waves without end: every wave is harder and pays
@@ -11054,7 +11050,7 @@ const Net = (() => {
     const [back, marks] = payGone(o);   // no longer sold: its price comes back, once
     const extra = {}; for (const k of owned.slice().sort()) { const n = int((o.extra || {})[k], 999); if (n) extra[k] = n; }   // further copies out of the chest
     for (const k of LOOK_KEYS) { const it = lookItem(k, (o.look || {})[k]); const key = k + ':' + it.id; look[k] = !it.price || owned.includes(key) || trades.some((t) => !t.s && t.give.includes(key)) ? it.id : SHOP[k][0].id; }   // (what lies aside for a trade is still worn)
-    return { unlocked: int(o.unlocked, LEVELS.length, 1), stars: land(o.stars, 3), bestCombo: land(o.bestCombo, 9999), coins: int(int(o.coins, 9999999) + back, 9999999), earned: int(o.earned, 99999999), potions: int(o.potions, SHOP.potion.max),
+    return { unlocked: int(o.unlocked, LEVELS.length, 1), stars: land(o.stars, 3), bestCombo: land(o.bestCombo, 9999), coins: int(int(o.coins, 9999999) + back, 9999999), earned: int(o.earned, 99999999), potions: int(o.potions, SHOP.potion.max), chests: int(o.chests, 999),
       owned, extra, trophies: list(o.trophies, (t) => TROPHIES.some((q) => q.id === t)), endless: { wave: int(E.wave, 9999), coins: int(E.coins, 9999999) }, tally: counts(o.tally, 9999999),
       career: { kills: int(C.kills, 999999), wins: int(C.wins, 999999), streak: int(C.streak, 999999), best: int(C.best, 999999), week: int(C.week, weekId() + 1), weekKills: int(C.weekKills, 99999), combo: int(C.combo, 9999) },
       daily: { last: int(D.last, now), streak: int(D.streak, 9999) }, day: { d: int(Y.d, now), c: counts(Y.c, 99999), got: list(Y.got, (g) => /^[\w:-]{1,24}$/.test(g)).slice(0, 24) }, free: { d: int(F.d, now), n: int(F.n, 3) }, trades,
@@ -11074,7 +11070,7 @@ const Net = (() => {
     /* days in a row: two runs that touch become one */
     const run = (() => { const a = dc.last >= dl.last ? dc : dl, o = a === dc ? dl : dc, from = a.last - a.streak + 1; return o.streak && a.streak && o.last >= from - 1 ? Math.max(a.streak, last - (o.last - o.streak + 1) + 1) : a.streak; })();
     return read({ unlocked: Math.max(c.unlocked, l.unlocked), stars: top(c.stars, l.stars), bestCombo: top(c.bestCombo, l.bestCombo), coins: b ? Math.max(0, c.coins + l.coins - b.coins + T.back) : Math.max(c.coins, l.coins),
-      earned: add(c.earned, l.earned, O.earned), potions: add(c.potions, l.potions, O.potions), owned: T.owned, extra: T.extra, trades: T.trades, trophies: all(c.trophies, l.trophies), gifts: all(c.gifts, l.gifts),
+      earned: add(c.earned, l.earned, O.earned), potions: add(c.potions, l.potions, O.potions), chests: add(c.chests, l.chests, O.chests), owned: T.owned, extra: T.extra, trades: T.trades, trophies: all(c.trophies, l.trophies), gifts: all(c.gifts, l.gifts),
       endless: { wave: Math.max(c.endless.wave, l.endless.wave), coins: Math.max(c.endless.coins, l.endless.coins) }, tally: sum(c.tally, l.tally, O.tally),
       career: { kills: add(C.kills, L.kills, P.kills), wins: add(C.wins, L.wins, P.wins), streak: b ? side(C.streak, L.streak, P.streak, 0, L.streak - C.streak) : Math.max(C.streak, L.streak), best: Math.max(C.best, L.best), combo: Math.max(C.combo, L.combo),
         week: Math.max(C.week, L.week), weekKills: C.week !== L.week ? newer(C.week, L.week).career.weekKills : add(C.weekKills, L.weekKills, P.week === C.week ? P.weekKills : 0) },
@@ -12194,7 +12190,7 @@ function arTopList(box) {
 }
 function arPage(id) {
   arOutside();
-  const el = $('ar-page'); if (!id) giftLeave(); AR.page = id; el.hidden = !id; $('scr-arena').classList.toggle('paged', !!id); if (!id) { arDot(); return; } arChat(false); Input.reset(); if (AR.card && (AR.card.kind === 'man' || AR.card.kind === 'note')) arShut();
+  const el = $('ar-page'); AR.page = id; el.hidden = !id; $('scr-arena').classList.toggle('paged', !!id); if (!id) { arDot(); return; } arChat(false); Input.reset(); if (AR.card && (AR.card.kind === 'man' || AR.card.kind === 'note')) arShut();
   el.className = 'screen page dim ar-page ' + id; $('ar-ptitle').textContent = lang(id === 'top' ? 'arTop' : id === 'gift' ? 'giftTitle' : 'arTasks'); $('ar-coins').textContent = save.coins; const tabs = $('ar-tabs'), box = $('ar-list'); tabs.hidden = id !== 'top'; box.replaceChildren();
   if (id === 'tasks') { arTaskList(box); return; } if (id === 'gift') { giftShow(); return; }
   tabs.innerHTML = tabsHTML([['k', 'arKills'], ['m', 'arMoney'], ['s', 'arSwords']], AR.tab); arTopList(box);
@@ -12238,7 +12234,7 @@ function arEnter() {
   clearInterval(AR.watch); AR.watch = setInterval(arWatch, 1000);
 }
 function closeArena() { if (Trans.blocking || AR.duel) return; cloudTransition(() => { arOut(); goMenu(); }, { quick: true }); }
-function arOut() { giftLeave(); clearInterval(AR.watch); arChat(false); arShut(); arOutside(); AR.page = ''; $('ar-page').hidden = true; AR.duel = AR.eye = false; arLeave(); AR.bots = []; AR.me = null; }
+function arOut() { clearInterval(AR.watch); arChat(false); arShut(); arOutside(); AR.page = ''; $('ar-page').hidden = true; AR.duel = AR.eye = false; arLeave(); AR.bots = []; AR.me = null; }
 function arWatch() {   // whoever goes on to somewhere else leaves the place properly; and a lost connection is tried again now and then
   if (state === 'arena' && AR.duel && !Trans.blocking && (AR.stay = (AR.stay || 0) + 1) > 14) { AR.duel = AR.eye = false; arShut(); if (AR.room) AR.room.busy(false); }   // the duel never began: walk on
   if (state === 'arena') { arBest(); if (AR.net === 'off' && !document.hidden && (AR.again = (AR.again || 0) + 1) >= 45) { AR.again = 0; arJoin(); } return; }
@@ -12250,7 +12246,7 @@ function arHide() {   // the page is hidden: stop walking, and leave the others 
   if (!document.hidden) { if (state === 'arena' && !AR.room) arJoin(); return; }
   Input.reset(); AR.me.dx = AR.me.dy = 0; arSendMe(0, true); AR.hideT = setTimeout(() => { if (document.hidden) { arLeave(); arShut(); arCount(); } }, AR.duel && !AR.eye ? 60000 : 15000);
 }
-function arEsc() { if (!$('chest-ov').hidden) { if (!CH.busy) chestAct('keep'); } else if (AR.chat) arChat(false); else if (AR.call && AR.call.trade && !$('tr-cloud').hidden) trNo(); else if (AR.page) { sfx('ui'); if (AR.inside && AR.inside.esc) AR.inside.esc(); else arPage(''); } else if (AR.card) { if (AR.card.kind === 'ask') arUnask(); else if (AR.card.kind === 'call') $('ar-card').querySelector('.btn.wood').click(); else if (AR.card.kind !== 'wait') arShut(); } else closeArena(); }
+function arEsc() { if (AR.chat) arChat(false); else if (AR.call && AR.call.trade && !$('tr-cloud').hidden) trNo(); else if (AR.page) { sfx('ui'); if (AR.inside && AR.inside.esc) AR.inside.esc(); else arPage(''); } else if (AR.card) { if (AR.card.kind === 'ask') arUnask(); else if (AR.card.kind === 'call') $('ar-card').querySelector('.btn.wood').click(); else if (AR.card.kind !== 'wait') arShut(); } else closeArena(); }
 function arBind() {
   if (AR.bound) return; AR.bound = true;
   const tap = (id, fn) => $(id).addEventListener('click', (e) => { e.currentTarget.blur(); sfx('ui'); fn(e); });
@@ -12275,13 +12271,13 @@ if (window.KP_TEST) window.KPA = { AR, open: openArena, close: closeArena, enter
    ===================================================================== */
 const TEXT_SHOP = {
   en: {
-    tabChest: 'Chest', invAll: 'All', special: 'Legendary', rare2: 'Epic', rare1: 'Rare', dmgLine: 'Damage {n}', chestOpen: 'Open', chestIn: 'What can be inside', chestCoins: '{n} coins', chestAnyCoins: '50, 75, 150 or 250 coins', chestPoor: 'You need {need} more coins for the chest.', chestSell: 'Sell for {n}', chestKeep: 'To the inventory', chestTake: 'Take the coins',
+    tabChest: 'Chest', invAll: 'All', special: 'Legendary', rare2: 'Epic', rare1: 'Rare', dmgLine: 'Damage {n}', chestOpen: 'Open', chestFree: 'Open free ({n})', chestIn: 'What can be inside', chestCoins: '{n} coins', chestAnyCoins: '50, 75, 150 or 250 coins', chestPoor: 'You need {need} more coins for the chest.', chestSell: 'Sell for {n}', chestKeep: 'To the inventory', chestTake: 'Take the coins',
     chestNew: 'New!', chestLeg: 'Legendary!', chestLuck: 'Legendary: {n}%', chestHave: 'You have it already', chestSold: 'Sold for {n} coins.', chestKept: '{item} is in your inventory.', chestGot: '{n} coins for you!',
     invSell: 'Sell one for {n}', invSold: 'Sold one {item} for {n} coins.', invHint: 'Tap an item to look at it.',
     fx_fire: 'Burns for {n} s', fx_storm: 'Shocks for {n} s', fx_shade: 'Invisible for {n} s', fx_ice: 'Freezes for {n} s', fxUses: '{n} times in a fight'
   },
   tr: {
-    tabChest: 'Sandık', invAll: 'Hepsi', special: 'Efsanevi', rare2: 'Epik', rare1: 'Nadir', dmgLine: 'Hasar {n}', chestOpen: 'Aç', chestIn: 'İçinden çıkabilecekler', chestCoins: '{n} altın', chestAnyCoins: '50, 75, 150 veya 250 altın', chestPoor: 'Sandık için {need} altın daha lazım.', chestSell: '{n} altına sat', chestKeep: 'Envantere koy', chestTake: 'Altınları al',
+    tabChest: 'Sandık', invAll: 'Hepsi', special: 'Efsanevi', rare2: 'Epik', rare1: 'Nadir', dmgLine: 'Hasar {n}', chestOpen: 'Aç', chestFree: 'Bedava aç ({n})', chestIn: 'İçinden çıkabilecekler', chestCoins: '{n} altın', chestAnyCoins: '50, 75, 150 veya 250 altın', chestPoor: 'Sandık için {need} altın daha lazım.', chestSell: '{n} altına sat', chestKeep: 'Envantere koy', chestTake: 'Altınları al',
     chestNew: 'Yeni!', chestLeg: 'Efsanevi!', chestLuck: 'Efsanevi: %{n}', chestHave: 'Bu sende zaten var', chestSold: '{n} altına satıldı.', chestKept: '{item} artık envanterinde.', chestGot: '{n} altın senin!',
     invSell: 'Birini {n} altına sat', invSold: 'Bir {item} {n} altına satıldı.', invHint: 'Bakmak için bir eşyaya dokun.',
     fx_fire: '{n} sn yakar', fx_storm: '{n} sn çarpar', fx_shade: '{n} sn görünmezlik', fx_ice: '{n} sn dondurur', fxUses: 'bir dövüşte {n} kez'
@@ -12371,13 +12367,14 @@ const lotSp = (l) => (!l.coins && lookItem(l.kind, l.id).sp ? ' sp' : '');   // 
 function chestAbout(key) { if (key === 'coins') return lang('chestAnyCoins'); const l = LOTS.find((q) => lotKey(q) === key); return !l ? '' : [lotName(l)].concat(l.coins ? [] : itemLines(l.kind, lookItem(l.kind, l.id))).join('  \u00b7  '); }
 function chestPage() {
   const seen = new Set(), L = LOTS.filter((l) => !l.coins && !seen.has(lotKey(l)) && seen.add(lotKey(l))).sort((a, b) => lotRare(b) - lotRare(a)).concat({ coins: 250 });   // 36 pictures: four full rows; one stands for all coins
-  return '<div class="ch"><div class="ch-l"><span class="ch-pic"><img src="' + chestArt(false) + '" alt=""></span><button type="button" class="btn brass ch-open" data-act="chest">' + lang('chestOpen') + ' ' + coinOf(SHOP.chest.price) + '</button><span class="ch-luck">' + lang('chestLuck', { n: shopNum(Math.round(LOTS.filter((l) => lotSp(l)).length / LOTS.length * 1000) / 10) }) + '</span></div>' +
+  return '<div class="ch"><div class="ch-l"><span class="ch-pic"><img src="' + chestArt(false) + '" alt=""></span><button type="button" class="btn brass ch-open" data-act="chest">' + (save.chests ? lang('chestFree', { n: save.chests }) : lang('chestOpen') + ' ' + coinOf(SHOP.chest.price)) + '</button><span class="ch-luck">' + lang('chestLuck', { n: shopNum(Math.round(LOTS.filter((l) => lotSp(l)).length / LOTS.length * 1000) / 10) }) + '</span></div>' +
     '<div class="ch-r"><h3>' + lang('chestIn') + '</h3><div class="ch-scr"><div class="ch-grid">' + L.map((l) => '<button type="button" class="slot' + lotSp(l) + '" data-act="about:' + (l.coins ? 'coins' : lotKey(l)) + '"' + lotTint(l) + ' aria-label="' + (l.coins ? lang('chestAnyCoins') : lotName(l)) + '"><span class="ip">' + lotPic(l) + '</span></button>').join('') + '</div></div></div></div>';
 }
 function chestPay() {
   if (CH.busy) return; const p = prizeLot(); if (p) return chestShow(p);
-  const C = SHOP.chest; if (save.coins < C.price) { sfx('ui'); return buildShop(lang('chestPoor', { need: C.price - save.coins })); }
-  const lot = anyLot(); save.coins -= C.price; save.prize = lotKey(lot); persist(); refreshCoins(); chestSpin(lot);
+  const C = SHOP.chest, free = save.chests > 0; if (!free && save.coins < C.price) { sfx('ui'); return buildShop(lang('chestPoor', { need: C.price - save.coins })); }
+  const lot = anyLot(); if (free) save.chests--; else save.coins -= C.price;   // the claimed ones from the gift place first
+  save.prize = lotKey(lot); persist(); refreshCoins(); chestSpin(lot);
 }
 function chestSpin(lot) {   // the strip runs past the mark, gets slower and stops on what was drawn
   const strip = $('ch-strip'), W = 46, cards = Array.from({ length: 52 }, (_, i) => (i === W ? lot : anyLot())); CH.busy = true;
@@ -13591,7 +13588,7 @@ function boot() {
   requestAnimationFrame(frame);
   ['forest', 'village', 'keep'].forEach((n, i) => setTimeout(() => { try { buildTheme(n); } catch (e) { console.error(e); } }, 600 + i * 350));   // paint the lands while the title shows
   if (window.KP_TEST || (/test/.test(location.hash) && /^(localhost|127\.0\.0\.1|)$/.test(location.hostname))) window.KP = {   // test tools: only on this computer, never on the website
-     startLevel, startBoss, startWave, get G() { return G; }, get state() { return state; }, save, Snd, Input, tick: testTick, openShop, shopAct, LOTS, anyLot, fullName, lookItem, freeUsed, giftOpen, dayId, dayEnds, weekId, rareOf, CH, chestSpin, chestShow, chestAct, chestPay, drinkPotion: () => G && drinkPotion(G.hero), openTrophies, award, startStory, Story, damageEnemy, hurtHero, finishLevel, startEnding,
+     startLevel, startBoss, startWave, get G() { return G; }, get state() { return state; }, save, Snd, Input, tick: testTick, openShop, shopAct, LOTS, anyLot, fullName, lookItem, freeUsed, giftClaim, dayId, dayEnds, weekId, rareOf, CH, chestSpin, chestShow, chestAct, chestPay, drinkPotion: () => G && drinkPotion(G.hero), openTrophies, award, startStory, Story, damageEnemy, hurtHero, finishLevel, startEnding,
     goLevels, goMenu, openArmory, armoryAct, openSettings, setLang, pauseGame, Trans, mapGo, MapS, buildTheme, heroSword, LEVELS, newGame, openMode: typeof openMode === 'function' ? openMode : null, startEndless: typeof startEndless === 'function' ? startEndless : null, startDaily: typeof startDaily === 'function' ? startDaily : null, openAccount, toMenu, keyAct, say, spawn: (type, x) => { const e = makeEnemy(type, x); G.enemies.push(e); return e; } };
 }
 boot();
