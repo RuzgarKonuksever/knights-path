@@ -11043,7 +11043,7 @@ const Net = (() => {
   const quiet = (p) => Promise.resolve(p).catch(() => null);     // for what may fail without harm
   const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const rid = (n, abc) => { const a = abc || 'abcdefghijkmnpqrstuvwxyz23456789', r = new Uint32Array(n); crypto.getRandomValues(r); return Array.from(r, (v) => a[v % a.length]).join(''); };
-  const tell = (fn, v) => { if (fn) try { fn(v); } catch (e) { console.error(e); } };
+  const tell = (fn, ...v) => { if (fn) try { fn(...v); } catch (e) { console.error(e); } };
   const clock = () => performance.now();
   let B = null;                                                  // the database and the login: Firebase, or the made-up one of the tests
 
@@ -11112,10 +11112,10 @@ const Net = (() => {
     const l = packLook(save.look); if (l !== seen.l) { seen.l = l; rec.tl = now(); } if (save.nick !== seen.n) { seen.n = save.nick; rec.tn = now(); }
     keep(); if (N.email) later();                                 // (the save and what is known about it are always written together)
   };
-  /* presents from the owner of the game: [name of the present, account ('*': every account), coins]. Each account gets each one once */
-  const GIFTS = [['t2', 'n5tZs2OOg8Xfjuxa0fFOv7N3TZ92', 5000]];   // can go out again when it has arrived. Used names never again: g1 (see given()), t1, t2, f1
+  /* presents: [name of the present, account ('*': every account), coins, and perhaps an item]. Each account gets each one once */
+  const GIFTS = [['t3', 'zVlSYCcImDOTNvOSJhuJOFuzdFf1', 0, 'sword:ice']];   // can go out again when it has arrived. Used names never again: g1 (see given()), t1, t2, t3, f1
   function gift(st) {
-    for (const [id, who, n] of GIFTS) if (N.email && (who === '*' || who === N.uid) && !(save.gifts || []).includes(id)) { save.gifts = (save.gifts || []).concat(id); save.coins = Math.max(0, save.coins + n); st.changed = st.gave = true; persist(); tell(N.onGift, n); }   // (not 'earned': a present is no money for the leaderboard)
+    for (const [id, who, n, item] of GIFTS) if (N.email && (who === '*' || who === N.uid) && !(save.gifts || []).includes(id)) { save.gifts = (save.gifts || []).concat(id); save.coins = Math.max(0, save.coins + n); if (item) ownMore(item); st.changed = st.gave = true; persist(); tell(N.onGift, n, item); }   // (not 'earned': a present is no money for the leaderboard)
   }
   /* brings the account and this device to the same state. Only an account has a save in the cloud, a guest's stays on the device */
   N.sync = () => {
@@ -12915,7 +12915,7 @@ const TEXT = {
     endless: 'Endless', daily: 'Daily', versus: '1v1', arena: 'Arena', account: 'Account', arenaLocked: 'The arena opens when you beat land 3.',
     accNote: 'Same knight on your phone and PC? Make an account', nickAsk: 'Your nickname', nickHint: 'Up to 14 letters. You can change it later.', ok: 'OK', change: 'Change',
     accGuest: 'With an account your coins, gear and lands are the same on your phone and PC.', email: 'E-mail', pass: 'Password', passHint: '6 letters or more',
-    signUp: 'New account', logIn: 'Log in', logOut: 'Log out', accIn: 'Your account', accSaved: 'Your knight is saved here. Log in with the same e-mail on your other device.', accWait: 'One moment...', accHello: 'Done! Your knight is saved to your account.', accBye: 'Logged out.', gift: 'A present for you: {n} coins!', giftBack: '{n} coins were taken back.', forgot: 'Forgot password?', forgotFirst: 'Write your e-mail above first.', forgotSent: 'If this e-mail has an account, a link is on its way. It comes from {m}. Look in the spam folder too.',
+    signUp: 'New account', logIn: 'Log in', logOut: 'Log out', accIn: 'Your account', accSaved: 'Your knight is saved here. Log in with the same e-mail on your other device.', accWait: 'One moment...', accHello: 'Done! Your knight is saved to your account.', accBye: 'Logged out.', gift: 'A present for you: {n} coins!', giftItem: 'A present for you: {item}!', giftBack: '{n} coins were taken back.', forgot: 'Forgot password?', forgotFirst: 'Write your e-mail above first.', forgotSent: 'If this e-mail has an account, a link is on its way. It comes from {m}. Look in the spam folder too.',
     errEmail: 'This e-mail does not look right.', errTaken: 'This e-mail already has an account. Press Log in.', errWeak: 'The password needs 6 letters or more.', errWrong: 'Wrong e-mail or password.', errMany: 'Too many tries. Wait a little.', errNet: 'No connection right now. Try again later.',
     chooseQuest: 'Choose your quest', begin: 'Begin', mapLabel: 'Map of the lands.', locked: 'locked', stars: '{n} stars',
     tabPotion: 'Potions', tabSword: 'Swords', tabBow: 'Bows', tabArmor: 'Armor', tabCape: 'Capes', tabKitty: 'Kitty',
@@ -12945,7 +12945,7 @@ const TEXT = {
     endless: 'Sonsuz', daily: 'Günlük', versus: '1v1', arena: 'Arena', account: 'Hesap', arenaLocked: 'Arena, 3. diyarı geçince açılır.',
     accNote: 'Telefonda ve bilgisayarda aynı şövalye mi? Hesap aç', nickAsk: 'Takma adın', nickHint: 'En fazla 14 harf. Sonra değiştirebilirsin.', ok: 'Tamam', change: 'Değiştir',
     accGuest: 'Hesap açarsan altınların, eşyaların ve diyarların telefonda ve bilgisayarda aynı olur.', email: 'E-posta', pass: 'Şifre', passHint: 'En az 6 harf',
-    signUp: 'Yeni hesap', logIn: 'Giriş yap', logOut: 'Çıkış yap', accIn: 'Hesabın', accSaved: 'Şövalyen burada kayıtlı. Diğer cihazında aynı e-postayla giriş yap.', accWait: 'Bir saniye...', accHello: 'Tamam! Şövalyen hesabına kaydedildi.', accBye: 'Çıkış yapıldı.', gift: 'Sana bir hediye: {n} altın!', giftBack: '{n} altın geri alındı.', forgot: 'Şifreni mi unuttun?', forgotFirst: 'Önce yukarıya e-postanı yaz.', forgotSent: 'Bu e-postanın hesabı varsa bir bağlantı yola çıktı. {m} adresinden gelir. Spam klasörüne de bak.',
+    signUp: 'Yeni hesap', logIn: 'Giriş yap', logOut: 'Çıkış yap', accIn: 'Hesabın', accSaved: 'Şövalyen burada kayıtlı. Diğer cihazında aynı e-postayla giriş yap.', accWait: 'Bir saniye...', accHello: 'Tamam! Şövalyen hesabına kaydedildi.', accBye: 'Çıkış yapıldı.', gift: 'Sana bir hediye: {n} altın!', giftItem: 'Sana bir hediye: {item}!', giftBack: '{n} altın geri alındı.', forgot: 'Şifreni mi unuttun?', forgotFirst: 'Önce yukarıya e-postanı yaz.', forgotSent: 'Bu e-postanın hesabı varsa bir bağlantı yola çıktı. {m} adresinden gelir. Spam klasörüne de bak.',
     errEmail: 'Bu e-posta doğru görünmüyor.', errTaken: 'Bu e-postanın zaten hesabı var. Giriş yap\'a bas.', errWeak: 'Şifre en az 6 harf olmalı.', errWrong: 'E-posta ya da şifre yanlış.', errMany: 'Çok fazla denedin. Biraz bekle.', errNet: 'Şu an bağlantı yok. Sonra tekrar dene.',
     chooseQuest: 'Görevini seç', begin: 'Başla', mapLabel: 'Diyarların haritası.', locked: 'kilitli', stars: '{n} yıldız',
     tabPotion: 'İksirler', tabSword: 'Kılıçlar', tabBow: 'Yaylar', tabArmor: 'Zırhlar', tabCape: 'Pelerinler', tabKitty: 'Kitty',
@@ -13584,7 +13584,7 @@ function boot() {
   $('scr-nick').addEventListener('pointerdown', (e) => { if (e.target === e.currentTarget) closeNick(); });
   $('acc-change').addEventListener('click', () => { sfx('ui'); askNick(); });
   $('acc-form').addEventListener('submit', (e) => { e.preventDefault(); accGo(false); }); $('acc-signup').addEventListener('click', () => accGo(true)); $('acc-forgot').addEventListener('click', accForgot); $('acc-logout').addEventListener('click', accOut);
-  if (online()) Net.onGift = (n) => { if (n < 0) { menuNote(lang('giftBack', { n: -n })); return; } sfx('love', 2); menuNote(lang('gift', { n })); };
+  if (online()) Net.onGift = (n, item) => { if (n < 0) { menuNote(lang('giftBack', { n: -n })); return; } sfx('love', 2); const [kind, id] = (item || '').split(':'); menuNote(item ? lang('giftItem', { item: fullName(kind, lookItem(kind, id)) }) : lang('gift', { n })); };
   if (online()) Net.onSaved = () => { applyLooks(); refreshCoins(); refreshMenu(); if (state === 'shop') buildShop(); else if (state === 'armory') buildArmory(); else if (state === 'trophies') buildTrophies(); else if (state === 'account') buildAccount(); };
   $('mode-go').addEventListener('click', modeGo); bindKeys();
   $('m-armory').addEventListener('click', () => openArmory());
