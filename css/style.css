@@ -442,6 +442,9 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .slot:focus-visible { outline: 3px solid #e9d7a9; outline-offset: 1px; }
 /* shelves.css: the shop is a wooden wall with shelves: legendary things, VIP, and everything else, each with a small price tag */
 .dark .shop-note:empty { display: none; }
+/* what is said about a thing lies over the lower edge of the shelves for some seconds: nothing moves and nothing shrinks */
+#shop-note, #adm-note { position: absolute; z-index: 5; left: 50%; bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 6px)); transform: translateX(-50%); width: max-content; max-width: min(88%, 900px); box-sizing: border-box; padding: .35em 1em .42em; border: 2px solid #a8864c; border-radius: 6px; background: #18100b; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); color: #f6dc94; text-align: center; text-wrap: balance; line-height: 1.25; transition: opacity .35s, visibility .35s; pointer-events: none; }
+#shop-note .ibtn { pointer-events: auto; } #shop-note.off, #adm-note.off { opacity: 0; visibility: hidden; }
 #shop-tabs, .adm-kinds { flex-wrap: nowrap; gap: clamp(3px, .6vw, 8px); } #shop-tabs .tab, .adm-kinds .tab { display: inline-flex; align-items: center; gap: .3em; padding: .2em .5em .26em .35em; white-space: nowrap; font-size: clamp(11px, min(3.5vh, 1.72vw), 20px); } #shop-tabs .tab img, .adm-kinds .tab img { height: 1.5em; max-width: 1.9em; object-fit: contain; image-rendering: pixelated; }
 .shop-items.wall, .adm-shop .wall { flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box; border: 4px solid #1a120c; border-radius: 5px; padding: 4px 14px 6px; box-shadow: inset 0 0 40px rgba(0, 0, 0, .55);
   background: repeating-linear-gradient(90deg, #4a3626 0 58px, #3f2e20 58px 60px, #513c2a 60px 118px, #3f2e20 118px 120px); }
@@ -457,11 +460,10 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .shelf.one { max-width: 420px; width: 100%; margin: 0 auto; } #sure-more { font-weight: 600; font-size: clamp(13px, 4vh, 18px); color: var(--ink-soft); } #sure-more:empty { display: none; }
 @media (max-width: 720px) { #shop-tabs .tab img, .adm-kinds .tab img { display: none; } #shop-tabs .tab, .adm-kinds .tab { padding-inline: .6em; } }
 /* the same shelves on the ADMIN page, which has one more row of tabs */
-.shop-items.adm-shop { display: flex; flex-direction: column; overflow: hidden; } .adm-shop .wall { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #7d6438 transparent; touch-action: pan-y; } .adm-shop .shelves, .shop-note:not(:empty) ~ .adm-shop .shelves { --ih: clamp(44px, 17.5vh, 200px); }
+.shop-items.adm-shop { display: flex; flex-direction: column; overflow: hidden; } .adm-shop .wall { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #7d6438 transparent; touch-action: pan-y; } .adm-shop .shelves { --ih: clamp(44px, 17.5vh, 200px); }
 .adm-coins { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px auto 0; padding: .3em .8em; border: 3px solid #1a120c; border-radius: 6px; background: linear-gradient(#2b2f34, #121416); box-shadow: inset 0 0 0 1.5px #6a7179; font-size: clamp(14px, 4.6vh, 22px); } .adm-coins img { height: clamp(28px, 10vh, 56px); image-rendering: pixelated; } .adm-coins b { color: #ffd84a; white-space: nowrap; }
 .adm-coins .field { width: 8.5em; min-width: 0; font-size: max(16px, 1em); padding: .2em .5em; text-align: center; }
-/* a line of text over the wall: the things are a little smaller, so that the lowest names are still to be seen */
-.shop-note:not(:empty) ~ .shop-items .shelves { --ih: clamp(54px, 20.2vh, 215px); }
+
 /* chest.css: the chest: the page, the running strip and the prize */
 /* the chest; a small golden circle marks the legendary things in it */
 .slot.sp::after { content: ""; position: absolute; right: 4px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 36% 34%, #fff4c0, #f0b840 58%, #a8741c); box-shadow: 0 0 0 1.5px #2a1d10, 0 0 6px #f0b840; }
@@ -596,6 +598,7 @@ i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; b
 .kf-box p { position: absolute; left: 0; right: 0; top: 4%; margin: 0; text-align: center; font-family: var(--f-ui); font-weight: 700; font-size: clamp(18px, 7vh, 36px); color: #fff3cf; text-shadow: 0 2px 0 #2a1e15, 0 0 6px #2a1e15, 0 0 3px #2a1e15; } .kf-box p small { display: block; font-size: .56em; } .kf-box .btn { position: absolute; right: 3%; bottom: 5%; }
 .ar-prize { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; padding: 6px 12px; border: 2px solid #b87008; border-radius: 5px; background: linear-gradient(#f8e3a0, #e6bb58); font-weight: 700; font-size: clamp(14px, 4.4vh, 20px); color: #3a2208; text-align: left; } .ar-prize img { height: clamp(34px, 12vh, 56px); image-rendering: pixelated; grid-row: 1 / 3; } .ar-prize small { font-size: .78em; font-weight: 600; }
 .vipl { color: #ffd84a !important; } .ar-lines .vipl { color: #8a5206 !important; background: linear-gradient(90deg, rgba(255, 207, 46, .5), rgba(255, 207, 46, 0)); border-radius: 3px; } .ar-row .cl-vip, .ar-card .cl-vip, .ar-lines .cl-vip { color: #b87008 !important; text-shadow: 0 1px 0 #fff3c0; } .ar-row .cl-admin, .ar-card .cl-admin, .ar-lines .cl-admin { color: #0b0d0f !important; text-shadow: none; }
-.ar-task.vip { border-color: #d6900f; background: linear-gradient(90deg, rgba(255, 207, 46, .5), rgba(255, 240, 180, .35)); } .ar-task.vip > div:not(.prog)::before { content: "VIP "; color: #a8600a; }
+.ar-task.vip { border-color: #d6900f; background: linear-gradient(90deg, rgba(255, 207, 46, .5), rgba(255, 240, 180, .35)); } .ar-task.vip > div:not(.prog)::before { content: var(--vt, "VIP") " "; color: #a8600a; }
+.mode-vip { grid-column: 1 / 3; justify-self: center; width: min(620px, 100%); --vt: "VIP task:"; } .mode-vip[hidden] { display: none; } .with-vip .mode-view { width: clamp(140px, min(30vw, 43vh), 360px); } .with-vip .panel.mode { gap: clamp(4px, 1.7vh, 16px) clamp(14px, 3vw, 30px); } .with-vip #mode-go { padding-block: clamp(4px, 1.6vh, 14px); } .mode-vip .ar-task { padding-block: clamp(3px, 1.1vh, 8px); text-align: left; } html[lang="tr"] .mode-vip { --vt: "VIP görevi:"; }
 /* a VIP thing in the shop: the word VIP where the others have their price */
 .ibtn.vip { color: #4a2802; background: linear-gradient(#fff3b0, #ffcf2e 45%, #d6900f); border-color: #4a2802; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); padding-inline: 1.4em; }

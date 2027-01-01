@@ -107,8 +107,8 @@ const SHOP = {
     /* only for members (club): nobody can buy these, see online/net/club.js. more: what else of the knight changes with this armor */
     { id: 'vip', name: 'VIP', price: 0, club: 'vip', str: 0.35, steel: ['#fff6b8', '#ffcf2e', '#d6900f', '#8a5206'], leg: ['#f7bd2a', '#cc8712', '#8f5a0a'],
       more: { coat: ['#7c1f2a', '#5a141d', '#a03442'], trim: '#ffd84a', belt: '#8a5206', glove: '#b87008', boot: ['#b87008', '#7e4a06'], plume: ['#fff2b8', '#e8a818'], shield: { rim: '#d6900f', rimL: '#fff0a0', field: '#7c1f2a', fieldD: '#5a141d', mark: '#ffd84a' } } },
-    { id: 'admin', name: 'ADMIN', price: 0, club: 'admin', str: 0.35, steel: ['#4b5158', '#24272c', '#141619', '#070809'], leg: ['#26292e', '#16181b', '#0a0b0c'],
-      more: { coat: ['#15171a', '#0a0b0d', '#22252a'], trim: '#3b4046', belt: '#070809', glove: '#0d0f11', boot: ['#0d0f11', '#050607'], plume: ['#1a1c20', '#08090a'], eye: '#c9d1d8', eyeD: '#4b5158', shield: { rim: '#24272c', rimL: '#4b5158', field: '#101214', fieldD: '#08090a', mark: '#33383e' } } }
+    { id: 'admin', name: 'ADMIN', price: 0, club: 'admin', str: 0.35, steel: ['#4b5158', '#24272c', '#141619', '#070809'], leg: ['#808a94', '#565e66', '#2c3137'],      // (the legs are lighter than the rest: his steps have to be seen)
+      more: { coat: ['#15171a', '#0a0b0d', '#22252a'], trim: '#6a747d', belt: '#3b4046', glove: '#3b4046', boot: ['#3b4046', '#1a1d21'], plume: ['#1a1c20', '#08090a'], eye: '#c9d1d8', eyeD: '#4b5158', shield: { rim: '#24272c', rimL: '#4b5158', field: '#101214', fieldD: '#08090a', mark: '#33383e' } } }
   ],
   cape: [
     { id: 'crimson', name: 'Crimson', price: 0, c: ['#7c342e', '#5b2522', '#96463c'], plume: ['#7e352f', '#5c2622'], field: ['#713b33', '#58302a'] },
@@ -122,7 +122,7 @@ const SHOP = {
     { id: 'night', name: 'Night Sky', price: 250, sp: true, c: ['#26346e', '#121a40', '#8fb0ff'] },
     { id: 'gold', name: 'Golden', price: 250, sp: true, c: ['#e6b84e', '#a07828', '#fff0b0'] },
     { id: 'vip', name: 'VIP', price: 0, club: 'vip', c: ['#f5b41e', '#b87008', '#ffeb8a'], field: ['#c47c0c', '#96590a'] },
-    { id: 'admin', name: 'ADMIN', price: 0, club: 'admin', c: ['#121316', '#070809', '#2b2f34'], field: ['#121316', '#08090a'] }
+    { id: 'admin', name: 'ADMIN', price: 0, club: 'admin', c: ['#121316', '#070809', '#434a51'], field: ['#121316', '#08090a'] }
   ],
   kitty: [
     { id: 'none', name: 'Just Kitty', price: 0 },
@@ -5161,7 +5161,7 @@ const CLUB_PLATE = {
       oval(sx, sy - 1, 4.4, 3, '#1a1c20'); poly([sx - 4, sy - 1, sx - 1, sy - 3, sx - 7, sy - 9], '#24272c'); line(sx - 3, sy - 3, sx - 7, sy - 8, '#5b626a'); poly([sx - 1, sy - 3, sx + 2, sy - 3, sx - 1, sy - 8], '#1d2024'); line(sx, sy - 4, sx - 1, sy - 7, '#3b4046'); line(sx - 2, sy - 1, sx + 3, sy - 2, '#3b4046');
       line(sx - 3, sy + 1, sx + 3, sy + 1, '#070809'); line(sx, sy + 3, e[0], e[1], '#33383e'); poly([e[0] - 1, e[1] + 1, e[0] + 1, e[1] + 1, e[0] - 3, e[1] + 4], '#24272c');
     },
-    leg(k) { rect(k[0] - 1, k[1] - 1, 3, 3, '#1d2024'); poly([k[0] + 1, k[1] - 2, k[0] + 2, k[1] + 1, k[0] + 5, k[1] - 3], '#2b2f34'); dot(k[0], k[1] - 1, '#4b5158'); line(k[0] + 1, k[1] + 2, k[2] + 1, k[3] - 2, '#33383e'); },
+    leg(k) { rect(k[0] - 1, k[1] - 1, 3, 3, '#3b4046'); poly([k[0] + 1, k[1] - 2, k[0] + 2, k[1] + 1, k[0] + 5, k[1] - 3], '#4b5158'); dot(k[0], k[1] - 1, '#a3acb5'); line(k[0] + 1, k[1] + 2, k[2] + 1, k[3] - 2, '#8a949d'); },
     sign(ln, shY) { rect(ln - 1, shY + 4, 5, 3, '#6a7179'); rect(ln, shY + 7, 3, 2, '#6a7179'); dot(ln, shY + 5, '#050607'); dot(ln + 2, shY + 5, '#050607'); dot(ln + 1, shY + 8, '#050607'); },   // a small skull
     front(h, sh, hip, back) {
       poly([-1.5, h - 12, 2.5, h - 12, 0.5, h - 21], '#24272c'); line(0, h - 12, 0, h - 20, '#5b626a'); for (const s of [-1, 1]) { poly([s * 2, h - 12, s * 4.6, h - 10, s * 7, h - 18], '#1a1c20'); line(s * 4, h - 12, s * 6, h - 17, '#4b5158'); poly([s * 5.5, sh, s * 9, sh, s * 11, sh - 7], '#24272c'); line(s * 8, sh - 1, s * 10, sh - 6, '#5b626a'); oval(s * 7.5, sh + 1.4, 3.6, 2.4, '#1a1c20'); rect(s * 4 - 1, hip + 10, 3, 2, '#2b2f34'); }
@@ -5200,8 +5200,9 @@ function clubCape(id, L, R) {
     const v = ((T * 0.36) % 1.5) - 0.2; for (let i = 0; i < 6; i++) { const q = v + i * 0.02; if (q > 0 && q < 0.86) to(at(0.04, q), at(0.96, Math.min(1, q + 0.16)), i === 2 || i === 3 ? '#ffffff' : '#fff0a0'); }
     for (let i = 0; i <= 8; i++) { const p = at(i / 8, 1); dot(p[0], p[1], i & 1 ? '#ffffff' : '#ff3348'); } return;
   }
-  for (const u of [0.2, 0.45, 0.72]) to(at(u * 0.8 + 0.05, 0.15), at(u, 0.93), u === 0.45 ? '#2b2f34' : '#1d2024');
-  for (let i = 0; i <= 10; i++) { const p = at(i / 10, 1); dot(p[0], p[1], i & 1 ? '#3b4046' : '#24272c'); if (i % 2) line(p[0], p[1], p[0] - 1, p[1] + 2 + fxr(i * 3) * 2, '#0a0b0d'); }   // torn
+  for (const u of [0.2, 0.45, 0.72]) to(at(u * 0.8 + 0.05, 0.15), at(u, 0.93), u === 0.45 ? '#33383e' : '#1d2024');
+  for (let i = 0; i < 6; i++) to(at(0, 0.1 + i * 0.15), at(0, 0.25 + i * 0.15), i & 1 ? '#565e66' : '#747e88');      // a worn grey edge, so that the cloth stands out from the black armor
+  for (let i = 0; i <= 10; i++) { const p = at(i / 10, 1); dot(p[0], p[1], i & 1 ? '#808a94' : '#4b5158'); if (i % 2) line(p[0], p[1], p[0] - 1, p[1] + 2 + fxr(i * 3) * 2, '#16181b'); }   // torn
 }
 
 /* ---------- the cats ---------- */
@@ -5243,7 +5244,7 @@ PLATE_FX.vip = function (c, B, wind, face, s) {
 };
 PLATE_FX.admin = function (c, B, wind, face, s) {
   for (let i = 0; i < 26; i++) { const v = T * (0.4 + 0.25 * fxr(i + 30)) + fxr(i * 7), F = Math.floor(v), a = v - F, j = F * 11 + i, q = [1, 3, 11, 7, 11, 9, 3, 1][j & 7], k = (1 - a) * Math.min(1, a * 5); fxWisp(c, B[q * 2] - face * (4 + a * (9 + wind * 7)) * s + Math.sin(a * 5 + j) * 1.6, B[q * 2 + 1] - a * 13 * s, (1.3 + 2.3 * Math.sin(Math.PI * Math.min(1, a * 1.2))) * s, SMOKE[j & 3], 0.62 * k, j * 7); }
-  for (let i = 0; i < 9; i++) fxWisp(c, B[18] + (fxr(i * 3) - 0.6) * 26 * s, B[19] + 1 - fxr(i) * 3, (1.6 + fxr(i + 5) * 1.8) * s, SMOKE[i & 3], 0.3 + 0.16 * Math.sin(T * 1.7 + i), i * 13);
+  const calm = Math.max(0, 1 - wind * 2.2); if (calm > 0.05) for (let i = 0; i < 9; i++) fxWisp(c, B[18] + (fxr(i * 3) - 0.6) * 26 * s, B[19] + 1 - fxr(i) * 3, (1.6 + fxr(i + 5) * 1.8) * s, SMOKE[i & 3], (0.3 + 0.16 * Math.sin(T * 1.7 + i)) * calm, i * 13);      // (around his feet only while he stands: otherwise his steps could not be seen)
   for (let i = 0; i < 9; i++) { const v = T * 0.3 + fxr(i + 11), F = Math.floor(v), a = v - F, j = F * 7 + i; if (a < 0.9) fxAsh(c, B[4] + (fxr(j * 5) - 0.5) * 34 * s, B[5] + (-14 + a * 46) * s, i); }
 };
 OVER_FX.vip = function (c, x, y, w, h, k, sd) { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + fxr(sd + i), r = (1 - k) * (w + 16); c.fillStyle = FXC.vip[1 + (i % 3)]; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - h * 0.55 + Math.sin(a) * r * 0.9), 2, 2); } fxStar(c, x, y - h * 0.55, 9 * k, '#ffe070'); };
@@ -5855,7 +5856,7 @@ function updateHero(dt) {
   const h = G.hero;
   h.inv = Math.max(0, h.inv - dt); h.flash = Math.max(0, h.flash - dt); h.hurtT = Math.max(0, h.hurtT - dt); h.landT = Math.max(0, h.landT - dt);
   if (h.dead) { h.deadT += dt; h.vx = approach(h.vx, 0, (h.downT ? 900 : 400) * dt); physics(h, dt, true); h.x = clamp(h.x, 12, WORLD_W - 12); if (h.onGround || h.downT) updateDeath(h, dt); return; }
-  const stiff = pwHero(h, dt); if (h.dead) return; let inp = Input.read(); if (inp.aim) h.aimBuf = inp.aim;   // a quick tap may have to wait for the bow: the thumb is gone by then, its direction is not
+  breathStep(h, dt); const stiff = pwHero(h, dt); if (h.dead) return; let inp = Input.read(); if (inp.aim) h.aimBuf = inp.aim;   // a quick tap may have to wait for the bow: the thumb is gone by then, its direction is not
   if (G.cut || h.petting || G.catScene) { inp = NOINP; h.bow = null; h.hitBuf = 0; }
   h.hitBuf = inp.hit ? 0.3 : h.roll ? h.hitBuf : Math.max(0, h.hitBuf - dt); h.jumpBuf = inp.jump ? 0.12 : Math.max(0, h.jumpBuf - dt);   // a press waits a moment until he can do it
   if (h.weapon === 'bow' && inp.kHeld) { inp = Object.assign({}, inp, { x: 0, y: 0 }); h.jumpBuf = 0; }   // the attack key is held: the moving keys aim the bow
@@ -5924,11 +5925,11 @@ function swapWeapon(h) {
 }
 /* game/hero-sword.js: the sword: the three cuts, stab, spin and ground punch */
 
-/* sword: hold the button for the 3-hit combo, over and over; every tap is one plain cut, however fast they come. A tap while running is a stab,
+/* sword: hold the button for the 3-hit combo, over and over; every tap is one whole plain cut, and each strike costs a breath (game/breath.js). A tap while running is a stab,
    a tap in the air is the ground punch (or an air spin while the stick pushes to a side or something flies near), see updateMove */
 function swordInput(h, inp) {
   if (h.hurtT > 0 || h.atk || h.atkCd > 0 || !(h.hitBuf > 0 || inp.hitHeld)) return;
-  const fresh = h.hitBuf > 0, push = Math.abs(inp.x) > 0.35; h.hitBuf = 0;
+  const fresh = h.hitBuf > 0, push = Math.abs(inp.x) > 0.35; h.hitBuf = 0; if (!breathOk(h)) { if (fresh) breathGone(h); return; }
   if (fresh && !h.onGround) startMove(h, !h.spun && inp.y < 0.55 && ((push && Math.abs(h.vx) > 70) || airFoe(h)) ? SPIN : PUNCH);
   else if (fresh && push && h.runT > 0.22 && Math.sign(inp.x) === h.face) startMove(h, STAB);
   else startSwing(h, fresh);
@@ -5936,10 +5937,10 @@ function swordInput(h, inp) {
 const airFoe = (h) => G.enemies.some((e) => { if (e.gone || e.hidden || e.phased || e.unseen > 0) return false; const r = eRect(e); return r.y1 < GROUND - 34 && r.x0 < h.x + 78 && r.x1 > h.x - 78 && r.y1 > h.y - 100 && r.y0 < h.y + 20; });
 function startSwing(h, tap) {
   const st = !tap && h.comboT > 0 ? (h.combo + 1) % 3 : 0;
-  h.combo = st; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false }; h.hitList = []; h.comboT = 0;
+  breathTake(h); h.combo = st; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false }; h.hitList = []; h.comboT = 0;
 }
 function startMove(h, st) {
-  h.combo = 0; h.comboT = 0; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang: 0 }; h.hitList = []; h.runT = 0;
+  breathTake(h); h.combo = 0; h.comboT = 0; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang: 0 }; h.hitList = []; h.runT = 0;
   if (st === SPIN) h.spun = true;
 }
 /* what an attack looks and sounds like, for any fighter h with the sword sw */
@@ -5959,8 +5960,7 @@ function updateSwing(h, dt, held) {
     if (S.lunge) { h.vx = h.face * S.lunge; h.lungeT = 0.13; }
   }
   if (p >= S.wind && p <= S.wind + S.sweep + 0.08) swordHits(h, S, a.st);
-  if (h.hitBuf > 0 && a.st < 2 && p >= 0.72) { h.atk = null; h.hitBuf = 0; startSwing(h, true); return; }
-  if (held && a.st < 2 && p >= (a.st ? 0.72 : 0.95)) { h.atk = null; h.comboT = 0.4; startSwing(h); return; }      // (the first cut waits almost to its end: a slow tap is no holding)
+  if (held && !(h.hitBuf > 0) && breathOk(h) && a.st < 2 && p >= (a.st ? 0.72 : 0.95)) { h.atk = null; h.comboT = 0.4; startSwing(h); return; }      // (the first cut waits almost to its end: a slow tap is no holding)
   if (p >= 1) { h.atk = null; if (a.st === 2) { h.atkCd = 0.22; h.combo = 0; h.comboT = 0; } else h.comboT = 0.4; }
 }
 /* running stab: a long lunge, blade first. Air spin: a full turn with the blade out, it hits on both sides.
@@ -6012,9 +6012,9 @@ function swordHits(h, S, st, box) {
   for (const e of G.enemies) {
     if (e.gone || e.hidden || e.phased || h.hitList.includes(e)) continue;
     const r = eRect(e); if (!rectsHit(box, r)) continue;
-    h.hitList.push(e);
     const crit = Math.random() < S.crit, dir = st >= SPIN ? Math.sign(e.x - h.x) || f : f;
     const res = damageEnemy(e, heroSword().dmg * S.dmg, dir, 'sword', clamp(h.x + dir * 30, r.x0, r.x1), clamp(h.y - 28, r.y0 + 2, r.y1 - 2), { crit, heavy: !!S.heavy, kb: S.kb });
+    if (res !== false) h.hitList.push(e);      // (nothing can hurt him just now: the blade may still reach him a moment later)
     if (res && st >= STAB && h.atk && !h.atk.counted) { h.atk.counted = true; dayCount('moves'); }
   }
   for (const p of G.projs) {
@@ -6022,6 +6022,33 @@ function swordHits(h, S, st, box) {
       p.dead = true; clang(p.x, p.y, '#f3e2b0'); floatText(p.x, p.y - 10, 'Parry!', '#efe3c4');
     }
   }
+}
+/* game/breath.js: the knight's breath: nobody can strike without end */
+
+/* ---------- breath ----------
+   Every strike with the sword costs one breath, tapped or held. A short pause brings it back. Whoever has used up everything is tired and has to wait until he has three again, enough for a whole combo.
+   BREATH: how many there are, how long after a strike it begins to come back (s), and how long each one takes (s). In a 1v1 it is short, so that both get their turn; in the
+   lands, where many foes come at once, it is long. Knights of the computer have the same. k: any knight */
+const BREATH = { duel: [5, 0.5, 0.36], land: [10, 0.15, 0.16] }, breathRule = () => BREATH[G.duel ? 'duel' : 'land'];
+function breathStep(k, dt) {
+  const [most, rest, each] = breathRule(); if (k.breath == null) k.breath = most; k.breathW = k.atk ? rest : Math.max(0, (k.breathW || 0) - dt); if (!k.breathW) k.breath = Math.min(most, k.breath + dt / each);
+  if (k.tired && k.breath >= 3) k.tired = false; k.gasp = Math.max(0, (k.gasp || 0) - dt); k.breathA = approach(k.breathA || 0, k.breath < most ? 1 : 0, dt * (k.breath < most ? 8 : 2.5));
+}
+const breathOk = (k) => k.breath == null || (!k.tired && k.breath >= 1);
+function breathTake(k) { if (k.breath == null) k.breath = breathRule()[0]; k.breath = Math.max(0, k.breath - 1); if (k.breath < 1) k.tired = true; }
+function breathFull(k) { k.breath = breathRule()[0]; k.tired = false; }      // he has frozen somebody: now he can make use of it
+function breathGone(h) { if (h.gasp > 0) return; h.gasp = 0.5; sfx('grunt'); floatText(h.x, h.y - 58, lang('noBreath'), '#f0a08e', 13); }      // he wants to strike and cannot
+
+/* little marks on the ground under his feet, only as long as something is missing; red when he is tired */
+function drawBreath(c, h) {
+  const most = breathRule()[0], a = h.breathA || 0; if (a < 0.02 || h.dead || h.breath == null) return; const w = most > 5 ? 5 : 9.5, g = 2, all = most * (w + g) - g, x0 = (h.x - G.camX) * ZOOM - all / 2 + (h.gasp > 0 ? Math.sin(T * 60) * 2 : 0), y = (GROUND - VIEW_Y0) * ZOOM + 8;
+  c.globalAlpha = a; c.fillStyle = 'rgba(14,9,6,.72)'; rr(c, x0 - 3, y - 2.5, all + 6, 9, 3); c.fill();
+  for (let i = 0; i < most; i++) { const f = clamp(h.breath - i, 0, 1), x = x0 + i * (w + g); c.fillStyle = h.tired ? 'rgba(216,80,60,' + (0.45 + Math.sin(T * 10) * 0.2).toFixed(2) + ')' : 'rgba(255,240,210,.16)'; c.fillRect(x, y, w, 4); if (f) { c.fillStyle = h.tired ? '#d8503c' : f < 1 ? '#a8864c' : '#f0c860'; c.fillRect(x, y, w * f, 4); } } c.globalAlpha = 1;
+}
+/* the same around the fight button on a phone */
+function breathRing(c, h, x, y, r) {
+  if (!G || h.breath == null || h.weapon !== 'sword') return; const most = breathRule()[0], gap = 0.1, one = Math.PI * 2 / most; c.lineWidth = 3.4; c.lineCap = 'butt';
+  for (let i = 0; i < most; i++) { const f = clamp(h.breath - i, 0, 1), s = -Math.PI / 2 + i * one + gap / 2; c.strokeStyle = h.tired ? 'rgba(200,64,46,.55)' : 'rgba(18,12,8,.4)'; c.beginPath(); c.arc(x, y, r, s, s + one - gap); c.stroke(); if (f > 0.02) { c.strokeStyle = h.tired ? '#e0604a' : '#f0c860'; c.beginPath(); c.arc(x, y, r, s, s + (one - gap) * f); c.stroke(); } }
 }
 /* game/hero-bow.js: the bow: drawing, aiming, letting go */
 
@@ -6262,7 +6289,7 @@ function pwSpend(src) {
   if (!h.lit.bow) for (const p of G.projs) if (p.kind === 'harrow') p.fx = '';
 }
 function pwLand(e, src, dir, arrow) {   // a hit of mine has landed on a foe and he still stands
-  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (id === 'shade') pwShow(h); else pwSpend(src);
+  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (id === 'shade') pwShow(h); else pwSpend(src); if (id === 'ice') breathFull(h);
   if (e.pw) { const F = e.pw, k = PW_BITES[F.id][0], rest = k - F.n; pwEnd(e); if (rest > 0) pwBite(e, (F.d * rest) / k, F.id); if (e.gone || e.state === 'dying') return; }   // the old effect does the rest of its damage at once
   if (id === 'shade') { pwBurst(e, id); pwBite(e, FX_DMG.sword, id); } else { pwStart(e, id, dir, src === 'arrow' ? 'bow' : 'sword'); pwStep(e, 0, pwBite); }
 }
@@ -9523,7 +9550,8 @@ const TEXT_MODES = {
 let modeId = 'endless', modeDay = 0;
 function untilTomorrow() { const m = Math.max(1, Math.ceil((dayEnds() - Date.now()) / 6e4)); return { h: Math.floor(m / 60), m: m % 60 }; }
 function buildMode() {
-  const fact = (k, v) => '<span>' + lang(k) + ' <b>' + v + '</b></span>', coin = '<i class="coin"></i> '; refreshCoins();
+  const fact = (k, v) => '<span>' + lang(k) + ' <b>' + v + '</b></span>', coin = '<i class="coin"></i> ', vip = $('mode-vip'); refreshCoins();
+  vip.replaceChildren(); if (modeId === 'daily' && online() && Net.isVip()) { dayCount('chat', 0); arTaskRows(vip, arToday().filter((t) => t.vip)); } vip.hidden = !vip.firstChild; $('scr-mode').classList.toggle('with-vip', !vip.hidden);      // the task for VIP (online/arena/tasks.js)
   $('mode-title').textContent = lang(modeId); $('mode-more').innerHTML = modeId === 'endless' ? END_X.map(([w, x]) => '<span>' + lang('endAfter', { w }) + ' <b>' + coin + x + 'x</b></span>').join('') : '';
   if (modeId === 'endless') {
     $('mode-rule').textContent = lang('endRule'); $('mode-sub').textContent = lang('endSub');
@@ -9710,7 +9738,9 @@ const TEXT_DUEL = {
 
 const DL_LANDS = ['forest', 'village', 'keep', 'burning'];   // only for a rival with an older version: every 1v1 takes place in the stone arena (art/colosseum/). No slippery ice, no darkness
 const DL_GAP = 130, DL_CATS = 3.6, DL_EARLY = 6, DL_QUIET = 8;   // start: half the distance between the two; length of the argument; a fight shorter than this does not count; silence that ends it (s)
-const DL_SAFE = 0.45, DL_SAFE2 = 0.62;   // after a hit nothing can hurt you for a moment (longer after a heavy one)
+/* whoever is hit is NOT protected afterwards: every cut that touches counts. That nobody can strike for ever is the work of the breath (game/breath.js). DL_TOUCH is only there so that one
+   cut does not count twice */
+const DL_TOUCH = 0.04, dlIced = (k) => !!k.pw && k.pw.id === 'ice';
 const DL = { bound: false, host: null, join: null, now: null };
 /* how hard things hit in a duel: cut and shot set the length of a fight, edge and pull how much a better sword or bow is worth */
 const DL_POW = { cut: 1.1, edge: 0.5, shot: 0.27, pull: 0.6 }, dlBlade = (sw) => DL_POW.cut * Math.pow(sw.dmg, DL_POW.edge), dlString = (bw) => DL_POW.shot * Math.pow(bw.pow, DL_POW.pull);
@@ -9921,7 +9951,7 @@ function dlHealth(R, hp, n) {
 /* online/duel/hits.js: hits in a 1v1, and the special effects of the weapons */
 
 /* ---------- hits ---------- */
-const DL_PUSH = { x: 105, heavy: 160, y: -85 };      // how far a hit throws the other one: not far, he stays in front of you
+const DL_PUSH = { x: 42, heavy: 115, y: -60 };      // how far a hit throws the other one: not far, he stays in front of you
 /* my sword or arrow touches the rival I see (damageEnemy asks here first) */
 function dlTakeHit(dmg, dir, src, hx, hy, o) {
   const D = G.duel, R = D.R, h = G.hero; if (G.phase !== 'fight' || h.dead || R.dead || R.roll || R.inv > 0) return false;
@@ -9930,7 +9960,7 @@ function dlTakeHit(dmg, dir, src, hx, hy, o) {
   const q = { i: ++D.hitN, src, x: dir, crit: !!o.crit, heavy, power: !!o.power, d: (arrow ? dmg / bw.pow * dlString(bw) : dmg / sw.dmg * dlBlade(sw)) * (o.crit ? 1.5 : 1), hx: hx - R.x, hy: hy - R.y, r: 1, at: T, fx: dlCarry(R, src, o.fx), held: R.block && dir === -R.face };
   if (!D.link) { if (q.fx === 'shade') q.d += FX_DMG.sword; const a = dlKnock(R, q); if (!a[0]) return false; q.r = a[0]; dlFeel(R, q); dlCount(D, q, a); if (a[0] === 1) dlLands(D, q, q.held ? '' : q.fx); if (R.hp <= 0) dlFoeFell(D); return a[0] === 2 ? 'blocked' : true; }
   /* he decides, but the blow is felt at once, the way it looks from here: on the shield or not */
-  if (R.block && dir === -R.face && !heavy) q.r = 2; else { D.flyT = Math.min(0.24, D.lag * 2 + 0.05); R.vx = dir * DL_PUSH.x; R.vy = DL_PUSH.y; R.hurtT = 0.22; R.inv = 0.3; }
+  if (R.block && dir === -R.face && !heavy) q.r = 2; else if (dlIced(R)) { D.flyT = 0; R.vx = 0; R.inv = DL_TOUCH; } else { D.flyT = Math.min(0.24, D.lag * 2 + 0.05); R.vx = dir * DL_PUSH.x; R.vy = DL_PUSH.y; R.hurtT = 0.22; R.inv = DL_TOUCH; }
   D.hits.set(q.i, q); if (D.hits.size > 20) D.hits.delete(D.hits.keys().next().value);
   dlFeel(R, q); dlSend(D, 'hit', [q.i, st, Math.round(q.d * 10), dir, (q.crit ? 1 : 0) | (heavy ? 2 : 0), p ? p.id : 0, dlFxNo(q.fx)]);
   return q.r === 2 ? 'blocked' : true;
@@ -9948,7 +9978,7 @@ function dlNumber(R, d, q) { floatText(R.x + rand(-5, 5), R.y - 52, Math.max(1, 
 function dlAnswer(D, m) {
   const q = D.hits.get(m[0]), R = D.R; if (!q || R.dead) return; D.hits.delete(q.i); const r = m[1] | 0, a = [r, clamp(m[2] / 10, 0, 60), clamp(m[3] / 10, 0, 100), m[4]];
   if (r !== q.r && r > 0 && r < 4) { q.r = r; dlFeel(R, q); }
-  if (r === 1) { R.inv = q.heavy ? DL_SAFE2 : DL_SAFE; R.hurtT = Math.max(R.hurtT, 0.15); R.atk = R.bow = null; } else { R.inv = 0; R.hurtT = 0; D.flyT = 0; }
+  if (r === 1) { R.hurtT = Math.max(R.hurtT, 0.15); R.atk = R.bow = null; } else { R.inv = 0; R.hurtT = 0; D.flyT = 0; }
   dlCount(D, q, a); if (r === 1) { const id = dlFxId(m[5]); dlLands(D, q, id === q.fx ? id : ''); }
 }
 /* ---------- the special effects of the weapons (pw... in game/powers.js) ----------
@@ -9958,12 +9988,11 @@ function dlAnswer(D, m) {
 const DL_REST = 2, dlFxNo = (id) => FX_IDS.indexOf(id) + 1, dlFxId = (n) => FX_IDS[(n | 0) - 1] || '', dlHas = (tool, id) => (id && tool.fx === id ? id : ''), dlFree = (k) => !k.pw && T - k.pwEndT > DL_REST;
 const dlCarry = (R, src, arrow) => { const id = pwCarry(src, arrow); return id === 'shade' || dlFree(R) ? id : ''; };
 function dlLands(D, q, id) {   // my hit has landed, id: the effect he has got from it
-  const R = D.R, h = G.hero; if (id && !R.dead) { R.inv = D.link ? 0.04 : DL_SOFT2; R.vx = q.x * 30; R.vy = Math.max(R.vy, -60); D.flyT = 0; }      // he does not fly away, so that the next cut lands as well
+  const R = D.R, h = G.hero; if (id === 'ice') breathFull(h); if (id && !R.dead) { R.inv = DL_TOUCH; R.vx = q.x * 30; R.vy = Math.max(R.vy, -60); D.flyT = 0; }      // he does not fly away, so that the next cut lands as well
   if (q.fx === 'shade') { if (id) pwBurst(R, id); if (h.unseen > 0) pwShow(h); return; } if (!id || R.dead) return; pwSpend(q.src); pwStart(R, id, q.x, q.src === 'arrow' ? 'bow' : 'sword'); pwStep(R, 0, D.link ? dlTick : dlBurn);
 }
-/* whoever was struck by a special effect is not thrown back, and is protected only for a moment: the second cut of the combo counts. After that one everything is as usual */
-const DL_SOFT2 = 0.16;
-function dlStay(h, dir) { h.inv = DL_SOFT2; h.vx = dir * 30; h.vy = Math.max(h.vy, -60); }
+/* whoever was struck by a special effect is not thrown back, so that the next cut reaches him as well */
+function dlStay(h, dir) { h.inv = DL_TOUCH; h.vx = dir * 30; h.vy = Math.max(h.vy, -60); }
 /* nobody runs or lunges through the other one while he strikes, or while the other one cannot move */
 function dlNoPass(h, x0) {
   const R = G.duel.R; if (!R || R.dead || h.dead || h.roll || R.unseen > 0 || Math.abs(h.y - R.y) > 46 || !(h.atk || h.hitBuf > 0 || R.pw)) return; const side = Math.sign(R.x - x0) || h.face, gap = 25;
@@ -9977,26 +10006,30 @@ function dlVanished(D) { if (!D.fxOk || D.kit.sword.fx !== 'shade' || D.fxHis.sw
 function dlUnseen(D, R, on) {   // nothing of him is to be seen while on: the one who fights him only knows where he was
   if (on === R.unseen > 0) return; R.unseen = on ? 1 : 0; pwVeil(R); sfx(on ? 'fxshade' : 'fxback');
 }
+/* he needs breath, too: his own side counts it, and this is the check, a little more generous. Whoever plays an older version (or a changed one) cannot strike without end either */
+function dlHisBreath(D) {
+  const [most, rest, each] = BREATH.duel, B = D.hisB || (D.hisB = { n: most + 1.5, t: T }), gap = T - B.t - rest * 0.6; B.t = T; if (gap > 0) B.n = Math.min(most + 1.5, B.n + gap * 1.25 / each); if (B.n < 1) return false; B.n--; return true;
+}
 /* the other one's sword or arrow touched my knight, as his screen saw it. Nothing is taken on trust: what a hit can do at most follows from his gear */
 function dlStruck(D, m) {
   const [i, st, d, dir, fl, id] = m, h = G.hero, arrow = st === -1, k = arrow ? 'bow' : 'sword'; let a = [0, 0, h.hp]; if (!arrow && !SWING[st]) return;
   const want = dlFxId(m[6]), held = h.block && (dir < 0 ? -1 : 1) === -h.face; let fx = want === 'shade' ? (D.hid && T - D.veilT < FX.shade.time + 1 ? want : '') : !held && D.fxOk && D.fxHis[k] < FX_USES[k] && T >= D.fxFrom && dlFree(h) ? dlHas(D.kit[k], want) : '';
   const crit = fl & 1 ? 1.5 : 1, most = 1 + crit * (arrow ? 22.5 * dlString(D.kit.bow) : dlBlade(D.kit.sword) * SWING[st].dmg);
-  if (arrow && D.parried.has(id)) a = [3, 0, h.hp]; else if (arrow || Math.abs(h.x - D.R.x) < 200) a = dlSuffer(D, clamp(d / 10, 0, Math.min(60, most)) + (fx === 'shade' ? FX_DMG.sword : 0), dir < 0 ? -1 : 1, !arrow && !!SWING[st].heavy);
+  if (arrow && D.parried.has(id)) a = [3, 0, h.hp]; else if (arrow || (Math.abs(h.x - D.R.x) < 200 && dlHisBreath(D))) a = dlSuffer(D, clamp(d / 10, 0, Math.min(60, most)) + (fx === 'shade' ? FX_DMG.sword : 0), dir < 0 ? -1 : 1, !arrow && !!SWING[st].heavy);
   if (arrow && a[0]) for (const p of G.projs) if (p.kind === 'earrow' && p.id === id && !p.dead) { p.told = p.dead = true; if (a[0] === 2) dlBounce(p); }
-  if (a[0] !== 1) fx = ''; else if (fx === 'shade') { D.hid = false; pwBurst(h, fx); } else if (fx && !h.dead) { D.fxHis[k]++; D.fxFrom = T + fxWait(fx) - 0.8; pwStart(h, fx, dir < 0 ? -1 : 1, k); pwStep(h, 0, pwSuffer); a[2] = h.hp; } else fx = ''; if (fx && !h.dead) dlStay(h, dir < 0 ? -1 : 1);
+  if (a[0] !== 1) fx = ''; else if (fx === 'shade') { D.hid = false; pwBurst(h, fx); } else if (fx && !h.dead) { D.fxHis[k]++; D.fxFrom = T + fxWait(fx) - 0.8; if (fx === 'ice') D.hisB = null; pwStart(h, fx, dir < 0 ? -1 : 1, k); pwStep(h, 0, pwSuffer); a[2] = h.hp; } else fx = ''; if (fx && !h.dead) dlStay(h, dir < 0 ? -1 : 1);
   dlSend(D, 'ans', [i, a[0], Math.round(a[1] * 10), Math.round(a[2] * 10), D.pots, dlFxNo(fx)]); dlTold(D, true, a, dir < 0 ? -1 : 1, (fl & 3) | (arrow ? 4 : 0), dir < 0 ? 8 : -8, -28, T); if (h.dead) dlFell(D);
 }
 /* what a blow does to my knight: [0 nothing (rolling, or hit a moment ago) | 1 hurt | 2 on the shield, health lost, health left] */
 function dlSuffer(D, d, dir, heavy) {
-  const h = G.hero, hp = h.hp; if (G.phase !== 'fight' || h.dead) return [0, 0, hp];
+  const h = G.hero, hp = h.hp, ice = dlIced(h); if (G.phase !== 'fight' || h.dead) return [0, 0, hp]; if (ice || (h.inv <= 0.1 && !h.roll)) h.inv = 0;
   const r = hurtHero(d, h.x - dir * 40, { heavy }); if (r === 'blocked') return [2, 0, hp]; if (!r) return [0, 0, hp];
-  h.inv = heavy ? DL_SAFE2 : DL_SAFE; if (!h.dead) { h.vx = Math.sign(h.vx) * (heavy ? DL_PUSH.heavy : DL_PUSH.x); h.vy = DL_PUSH.y; } return [1, hp - h.hp, h.hp];
+  h.inv = DL_TOUCH; if (ice && !h.dead) { h.vx = h.vy = 0; h.onGround = h.y >= GROUND - 0.5; } else if (!h.dead) { h.vx = Math.sign(h.vx) * (heavy ? DL_PUSH.heavy : DL_PUSH.x); h.vy = DL_PUSH.y; } return [1, hp - h.hp, h.hp];
 }
 function dlKnock(R, q) {   // the same for the computer knight
   if (R.dead || R.inv > 0) return [0, 0, R.hp]; const shield = R.block && q.x === -R.face; let d = q.d;
   if (shield) { R.vx = q.x * (q.heavy ? 260 : 150); if (!q.heavy) { R.inv = 0.15; return [2, 0, R.hp]; } d *= 0.25; }
-  d = Math.min(R.hp, d * (1 - (R.kit.armor.str || 0))); R.hp -= d; R.inv = q.heavy ? DL_SAFE2 : DL_SAFE; R.hurtT = 0.22; R.vx = q.x * (q.heavy ? DL_PUSH.heavy : DL_PUSH.x); R.vy = DL_PUSH.y; R.onGround = false; R.atk = R.bow = null; return [1, d, R.hp];
+  d = Math.min(R.hp, d * (1 - (R.kit.armor.str || 0))); R.hp -= d; R.inv = DL_TOUCH; if (dlIced(R)) { R.vx = 0; return [1, d, R.hp]; } R.hurtT = 0.22; R.vx = q.x * (q.heavy ? DL_PUSH.heavy : DL_PUSH.x); R.vy = DL_PUSH.y; R.onGround = false; R.atk = R.bow = null; return [1, d, R.hp];
 }
 /* online/duel/arrows.js: arrows in the air, and arrows that drop from the sky */
 
@@ -10062,7 +10095,7 @@ function dlFollow(D, R, dt) {
 /* the rest of his body follows what he reports: landing, where he looks, weapon, shield, roll, bow */
 function dlPose(R, S, dt, air) {
   if (air && R.onGround) { dust(R.x, R.y, 6, true); R.landT = 0.12; }
-  if (!R.atk) R.face = S.f & 1 ? 1 : -1; R.weapon = S.f & 4 ? 'bow' : 'sword'; R.block = !!(S.f & 8); if (S.f & 128) R.hurtT = Math.max(R.hurtT, 0.05); if (S.f & 64) R.inv = Math.max(R.inv, 0.07);
+  if (!R.atk) R.face = S.f & 1 ? 1 : -1; R.weapon = S.f & 4 ? 'bow' : 'sword'; R.block = !!(S.f & 8); if (S.f & 128) R.hurtT = Math.max(R.hurtT, 0.05); if (S.f & 64) R.inv = Math.max(R.inv, 0.05);
   R.lit.sword = R.lit.bow = !!(S.f & 1024); R.hot = approach(R.hot, S.f & 1024 ? 1 : 0, dt * 5);
   if (S.f & 32) { if (!R.roll) { R.roll = { t: S.rt, dir: R.face }; R.atk = R.bow = null; sfx('dash'); dust(R.x, R.y, 6, true); } } else if (R.roll && R.roll.t > 0.12) R.roll = null;
   if (R.roll && (R.roll.t += dt) >= ROLL_T) R.roll = null;
@@ -10084,7 +10117,7 @@ function dlSwing(R, dt, own) {
   }
   if (!a.fired && p >= S.wind) { a.fired = true; swingFx(R, a.st, R.kit.sword); if (own) { if (S.lunge) { R.vx = R.face * S.lunge; R.lungeT = a.st === STAB ? 0.18 : 0.13; } else if (a.st === SPIN) R.vy = Math.min(R.vy, -150); } }
   if (own && p >= S.wind && p <= S.wind + S.sweep + (a.st < STAB ? 0.08 : 0)) { if (a.st === SPIN) dlReach(R, S.dmg, -S.reach, S.reach, -S.top, 14); else dlReach(R, S.dmg, -6, S.reach, -S.top, 2); }
-  if (own && R.hitBuf > 0 && a.st < 2 && p >= 0.72) { R.atk = null; R.comboT = 0.4; dlStrike(R, 0); return; }
+  if (own && R.hitBuf > 0 && breathOk(R) && a.st < 2 && p >= 0.72) { R.atk = null; R.comboT = 0.4; dlStrike(R, 0); return; }
   if (own && R.hitBuf > 0 && a.st === SPIN && p >= 0.55 && !R.onGround) { R.hitBuf = 0; R.atk = dlAtk(PUNCH); return; }
   if (p >= 1) { R.atk = null; if (a.st === 2) { R.atkCd = 0.22; R.combo = 0; R.comboT = 0; } else if (a.st < 2) R.comboT = 0.4; else if (a.st === STAB) R.atkCd = 0.1; }
 }
@@ -10099,7 +10132,7 @@ function dlQuake(R) { const S = SWING[PUNCH], h = G.hero, r = hRect(h), x = R.x 
 /* ---------- the computer knight's body: the rules of updateHero for a second knight. inp is what a player would press ---------- */
 const DL_IDLE = { x: 0, y: 0, hit: false, hitHeld: false, swap: false, jump: false, roll: 0, ang: 0 };
 function dlBody(R, inp, dt) {
-  R.hitBuf = inp.hit ? 0.3 : Math.max(0, R.hitBuf - dt);
+  breathStep(R, dt); R.hitBuf = inp.hit ? 0.3 : Math.max(0, R.hitBuf - dt);
   if (inp.swap && !R.roll) { R.weapon = R.weapon === 'sword' ? 'bow' : 'sword'; R.atk = R.bow = null; R.hitBuf = 0; }
   if (inp.roll && !R.roll && !(R.rollCd > 0) && R.onGround && !R.block && !(R.hurtT > 0)) { R.roll = { t: 0, dir: inp.roll }; R.face = inp.roll; R.inv = Math.max(R.inv, 0.3); R.rollCd = ROLL_T + 0.6; R.atk = R.bow = null; R.hitBuf = R.lungeT = 0; sfx('dash'); dust(R.x, R.y, 6, true); }
   if (R.roll) { const r = R.roll; r.t += dt; R.vx = r.dir * ROLL_V; physics(R, dt, true); R.x = clamp(R.x, 12, WORLD_W - 12); if (r.t >= ROLL_T) { R.roll = null; R.vx = r.dir * 60; dust(R.x, R.y, 3); } return; }
@@ -10113,10 +10146,10 @@ function dlBody(R, inp, dt) {
   if (R.onGround) { R.spun = false; if (air && vy > 260) { dust(R.x, R.y, 8, true); R.landT = 0.12; } }
   R.runT = R.onGround && Math.abs(R.vx) > SPEED * 0.8 && !R.atk ? R.runT + dt : R.atk ? R.runT : 0;
   if (R.weapon === 'bow') { dlDraw(R, inp, dt); return; }
-  if (R.hitBuf > 0 && !R.atk && !hurt && !(R.atkCd > 0)) dlStrike(R, inp.x); if (R.atk) dlSwing(R, dt, true);
+  if (R.hitBuf > 0 && !R.atk && !hurt && !(R.atkCd > 0) && breathOk(R)) dlStrike(R, inp.x); if (R.atk) dlSwing(R, dt, true);
 }
 function dlStrike(R, x) {   // which strike it is, as in swordInput: running stab, spin or punch in the air, the next one of three on the ground
-  const push = Math.abs(x) > 0.35, foe = G.hero; let st; R.hitBuf = 0;
+  const push = Math.abs(x) > 0.35, foe = G.hero; let st; R.hitBuf = 0; breathTake(R);
   if (!R.onGround) st = !R.spun && ((push && Math.abs(R.vx) > 70) || (foe.y < GROUND - 34 && Math.abs(foe.x - R.x) < 88)) ? SPIN : PUNCH; else if (push && R.runT > 0.22 && Math.sign(x) === R.face) st = STAB; else st = R.combo = R.comboT > 0 ? (R.combo + 1) % 3 : 0;
   R.comboT = 0; if (st >= STAB) { R.combo = 0; R.runT = 0; if (st === SPIN) R.spun = true; } R.atk = dlAtk(st);
 }
@@ -10284,7 +10317,7 @@ function dlHud(c) {
   const D = G.duel, h = G.hero, R = D.R, z = easeInOut(D.zoom), L = safe.l + 27, E = VW - safe.r - 61, mine = save.nick || 'Knight', p = G.phase;
   if (z > 0.01) dlCloseUp(c, z); if (z > 0.98) { if (p === 'cats') dlSkipSign(c, D); dlEyes(c, D); return; }
   c.save(); c.globalAlpha = 1 - z;
-  if (p === 'fight' || p === 'cats' || p === 'intro') dlNames(c, h, R, mine, D.n, online() && Net.mine() || DL_MINE, 'rival', D.club);
+  if (p === 'fight') { drawBreath(c, h); c.globalAlpha = 1 - z; } if (p === 'fight' || p === 'cats' || p === 'intro') dlNames(c, h, R, mine, D.n, online() && Net.mine() || DL_MINE, 'rival', D.club);
   dlSide(c, L, 1, h, 'knight', mine, online() && Net.mine() || DL_MINE); dlSide(c, E, -1, R, 'rival', D.n, D.club || DL_HIS);
   drawIcon(c, iconArrow(), L + 29, 60, 1.2); const w = outNum(c, String(h.arrows), L + 40, 60, h.arrows <= 3 ? '#f0a08e' : '#f2e8d0', 'left', 17); drawIcon(c, h.weapon === 'sword' ? iconSword(heroSword()) : iconBow(), L + 58 + w, 60, 0.8);
   if (!touchMode && !G.noPotions) { c.globalAlpha = (1 - z) * (canDrink(h) ? 1 : 0.5); drawIcon(c, iconFlask(), L + 84 + w, 59, 1.1); outNum(c, String(save.potions || 0), L + 94 + w, 60, '#f2e8d0', 'left', 17); c.globalAlpha = 1 - z; }   // (on a phone the flask and the effect are buttons)
@@ -12070,16 +12103,19 @@ const AR_VIP = [['wins', 2, 20], ['bosses', 2, 20], ['waves', 12, 20], ['duels',
 function arToday(d) { const r = rng((d || dayId()) * 97 + 13), L = []; r(); r(); for (const g of AR_TASKS) { const free = g.filter((t) => !L.some((o) => o[0] === t[0])); L.push(free[Math.floor(r() * free.length)]); } const A = L.map(([key, n, pay]) => ({ key, n, pay, id: key + n })); if (online() && Net.isVip()) { const V = AR_VIP.filter((t) => !L.some((o) => o[0] === t[0])), [key, n, pay] = V[(d || dayId()) % V.length]; A.push({ key, n, pay, id: 'v' + key + n, vip: true }); } return A; }
 const arReady = (t) => (save.day.c[t.key] || 0) >= t.n && !save.day.got.includes(t.id);
 function arDot() { dayCount('chat', 0); $('ar-dot').hidden = !arToday().some(arReady); }
-function arTake(t) { dayCount('chat', 0); if (!arReady(t)) { arPage('tasks'); return; } save.day.got.push(t.id); addCoins(t.pay); persist(); sfx('coin'); sfx('love', 2); arPage('tasks'); }
+const arTasksNew = () => { if (state === 'mode') buildMode(); else arPage('tasks'); };      // (the VIP task is on the Daily page as well)
+function arTake(t) { dayCount('chat', 0); if (!arReady(t)) { arTasksNew(); return; } save.day.got.push(t.id); addCoins(t.pay); persist(); sfx('coin'); sfx('love', 2); arTasksNew(); }
 function arTaskList(box) {
   dayCount('chat', 0);   // a new day starts from zero
-  for (const t of arToday()) {
+  arTaskRows(box, arToday()); box.append(arEl('p', 'ar-note', lang('arNew', untilTomorrow())));
+}
+function arTaskRows(box, L) {
+  for (const t of L) {
     const c = Math.min(t.n, save.day.c[t.key] || 0), got = save.day.got.includes(t.id), row = arEl('div', 'ar-task' + (got ? ' got' : c >= t.n ? ' ok' : '') + (t.vip ? ' vip' : '')), im = arEl('img'), mid = arEl('div'), pr = arEl('div', 'prog'), bar = arEl('i'), ok = !got && c >= t.n, pay = arEl(ok ? 'button' : 'span', 'pay' + (ok ? ' ibtn buy' : '')), key = 'arT_' + t.key;
     im.src = AR_ICONS[{ foes: 'skull', arrows: 'arrow', moves: 'bolt', chat: 'chat', duels: 'swords', waves: 'flame', bosses: 'horns', wins: 'helm', daily: 'sun' }[t.key]]().toDataURL(); im.alt = '';
     bar.style.setProperty('--p', Math.round((c / t.n) * 100) + '%'); pr.append(bar, arEl('span', '', c + ' / ' + t.n)); mid.append(lang(t.n === 1 && TEXT_ARENA.en[key + '1'] ? key + '1' : key, { n: t.n }), pr);
     if (got) pay.append(lang('arTaken')); else pay.append(ok ? lang('arTake') + ' ' : '', arEl('i', 'coin'), ' ' + t.pay); if (ok) { pay.type = 'button'; pay.addEventListener('click', () => arTake(t)); } row.append(im, mid, pay); box.append(row);
   }
-  box.append(arEl('p', 'ar-note', lang('arNew', untilTomorrow())));
 }
 /* online/arena/leaderboard.js: the leaderboard, and the pages that open over the arena */
 
@@ -12172,7 +12208,7 @@ function rainWords(c) {
   if (RN.id && RN.now < 0) outlined(c, lang('arRainSoon', { t: Math.floor(-RN.now / 60) + ':' + String(Math.floor(-RN.now % 60)).padStart(2, '0') }), VW / 2 + 46, 62, 'vip', 'center', 17);
   else if (RN.id && RN.now < 12) outlined(c, lang('arRainNow'), VW / 2 + 46, 62, 'vip', 'center', 18);
 }
-/* online/arena/entrance.js: how members come in (golden light for VIP, darkness for ADMIN), and the golden footprints of VIP */
+/* online/arena/entrance.js: how members come in (golden light for VIP, darkness for ADMIN), and their footprints: golden for VIP, black for ADMIN */
 
 /* ---------- somebody of the club comes in: everybody in the arena sees it ---------- */
 const SHOW_T = { vip: 2.4, admin: 3 };
@@ -12196,13 +12232,15 @@ function arShowsDraw(b, ox, oy, w, h) {
     arDrawMan(b, s.q, ox, oy); for (let i = 0; i < 14; i++) { const v = t * 0.7 + fxr(i), F = Math.floor(v), a = v - F, j = F * 9 + i; fxWisp(b, x + (fxr(j) - 0.5) * 50, y + 2 - a * 22, 3 + 4 * Math.sin(Math.PI * a), SMOKE[j & 3], 0.6 * env * (1 - a), j * 7); }
   }
 }
-/* ---------- golden footprints: every few steps one, for some seconds ---------- */
+/* ---------- footprints, golden or black: every few steps one, for some seconds ---------- */
 function arPrints() {
-  for (const q of arPeople()) { if (!q.go || q.out || !arVip(q)) continue; if (q.px == null) { q.px = q.x; q.py = q.y; } const dx = q.x - q.px, dy = q.y - q.py, d = Math.hypot(dx, dy); if (d < 11) continue; q.side = -(q.side || 1); AR.prints.push({ x: q.x - (dy / d) * 3 * q.side, y: q.y + (dx / d) * 2 * q.side, t: AR.t, up: Math.abs(dy) > Math.abs(dx) }); q.px = q.x; q.py = q.y; }
+  for (const q of arPeople()) { const dark = arClub(q) === 'admin'; if (!q.go || q.out || !(dark || arVip(q))) continue; if (q.px == null) { q.px = q.x; q.py = q.y; } const dx = q.x - q.px, dy = q.y - q.py, d = Math.hypot(dx, dy); if (d < 11) continue; q.side = -(q.side || 1); AR.prints.push({ x: q.x - (dy / d) * 3 * q.side, y: q.y + (dx / d) * 2 * q.side, t: AR.t, up: Math.abs(dy) > Math.abs(dx), dark }); q.px = q.x; q.py = q.y; }
   while (AR.prints.length && (AR.t - AR.prints[0].t > 5 || AR.prints.length > 220)) AR.prints.shift();
 }
 function arPrintsDraw(b, ox, oy) {
-  for (const p of AR.prints) { const u = (AR.t - p.t) / 5, x = Math.round(p.x + ox), y = Math.round(p.y + oy), w = p.up ? 2 : 4, h = p.up ? 4 : 2; b.globalAlpha = Math.min(1, (1 - u) * 1.6) * 0.5; b.fillStyle = '#a8600a'; b.fillRect(x - (w >> 1) - 1, y - (h >> 1) - 1, w + 2, h + 2); b.globalAlpha = Math.min(1, (1 - u) * 1.6); b.fillStyle = '#ffd84a'; b.fillRect(x - (w >> 1), y - (h >> 1), w, h); b.fillStyle = '#fff6c0'; b.fillRect(x - (w >> 1), y - (h >> 1), 1, 1); }
+  for (const p of AR.prints) { const u = (AR.t - p.t) / 5, x = Math.round(p.x + ox), y = Math.round(p.y + oy), w = p.up ? 2 : 4, h = p.up ? 4 : 2, a = Math.min(1, (1 - u) * 1.6);
+    if (p.dark) { b.globalAlpha = a * 0.5; b.fillStyle = '#000000'; b.fillRect(x - (w >> 1) - 1, y - (h >> 1) - 1, w + 2, h + 2); b.globalAlpha = a; b.fillStyle = '#050607'; b.fillRect(x - (w >> 1), y - (h >> 1), w, h); b.fillStyle = '#4b5158'; b.fillRect(x - (w >> 1), y - (h >> 1), 1, 1); if (u < 0.34) { const k = u / 0.34; fxWisp(b, x, y - 1 - k * 9, 1.6 + k * 2.2, SMOKE[Math.round(p.t * 7) & 3], 0.5 * (1 - k), Math.round(p.t * 50)); } continue; }      // black, and a little smoke rises out of them
+    b.globalAlpha = a * 0.5; b.fillStyle = '#a8600a'; b.fillRect(x - (w >> 1) - 1, y - (h >> 1) - 1, w + 2, h + 2); b.globalAlpha = Math.min(1, (1 - u) * 1.6); b.fillStyle = '#ffd84a'; b.fillRect(x - (w >> 1), y - (h >> 1), w, h); b.fillStyle = '#fff6c0'; b.fillRect(x - (w >> 1), y - (h >> 1), 1, 1); }
   b.globalAlpha = 1;
 }
 /* online/arena/kitty-fight.js: two players let their cats fight: nobody plays, both only watch. The better dressed cat wins */
@@ -12558,7 +12596,7 @@ function keyName(code) {
 }
 const keyFor = (a) => keyName(save.keys[a][0] || save.keys[a][1]);   // the key to name in a hint
 
-const ROLL_MS = 48;      // a flick is quicker than this, pushing the stick to walk takes longer
+const ROLL_MS = 72, ROLL_MS2 = 118;      // a flick is quicker than this, pushing the stick to walk takes longer; two flicks the same way may be slower
 const Input = (() => {
   const joy = { id: null, bx: 0, by: 0, dx: 0, dy: 0 }, hitB = { id: null, sx: 0, sy: 0, x: 0, y: 0 }, swapB = { id: null };
   /* a press is remembered (edge) until the game reads it, so a tap is never lost, however short it is and whatever the knight is doing */
@@ -12605,10 +12643,10 @@ const Input = (() => {
   function joyAt(p) {   // fixed base at home: the knob follows the finger relative to it, clamped to the ring
     const R = jr(); let dx = (p.x - joy.bx) / R, dy = (p.y - joy.by) / R; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     joy.dx = dx; joy.dy = dy;
-    /* dodge roll: a very quick flick from near the center to past 0.85 (ROLL_MS), or two rather quick ones the same way. Just pushing the stick to walk is no flick, and right after a strike nothing rolls */
+    /* dodge roll: a quick flick from near the center to past 0.8 (ROLL_MS), or two slower ones the same way. Just pushing the stick to walk is no flick, and right after a strike nothing rolls */
     const now = performance.now(), ad = Math.abs(dx), s = Math.sign(dx);
     if (ad < 0.3) { joy.ct = now; joy.armed = true; }
-    else if (ad > 0.85 && joy.armed && Math.abs(dy) < 0.6) { joy.armed = false; const q = now - joy.ct; if (now - hitAt > 450 && (q < ROLL_MS || (q < 70 && now - (joy.lf || -1e9) < 300 && joy.ls === s))) rollEdge = s; joy.lf = q < 70 ? now : -1e9; joy.ls = s; }
+    else if (ad > 0.8 && joy.armed && Math.abs(dy) < 0.6) { joy.armed = false; const q = now - joy.ct; if (now - hitAt > 220 && (q < ROLL_MS || (q < ROLL_MS2 && now - (joy.lf || -1e9) < 380 && joy.ls === s))) rollEdge = s; joy.lf = q < ROLL_MS2 ? now : -1e9; joy.ls = s; }
   }
   function up(e) {
     if (e.pointerType === 'mouse') return;
@@ -12725,7 +12763,7 @@ function pennant(c, xr, y, txt) {
 /* ---------- HUD: heart bars, coins, arrows, timer, wave / boss ---------- */
 function drawHUD(c) {
   if (G.hud) { G.hud(c); return; }
-  const h = G.hero, top = 8, L = safe.l + 12;
+  const h = G.hero, top = 8, L = safe.l + 12; drawBreath(c, h);
   medallion(c, L + 15, top + 16, 15, 'knight');
   const n = Math.round(h.maxHp / HEART_HP), hs = 15;
   for (let i = 0; i < n; i++) {
@@ -12890,7 +12928,7 @@ function drawTouchControls(c, hero) {
   drawPauseBtn(c); drawWalkStick(c);
   const hp = Input.hitPos(), held = Input.hitHeld(), hr = Input.HR * (held ? 0.94 : 1);
   ring(c, hp.x, hp.y, hr, held ? 'rgba(236,214,160,.3)' : 'rgba(18,12,8,.24)', 'rgba(222,204,160,.65)');
-  if (hero.weapon === 'sword') drawIcon(c, iconSword(heroSword()), hp.x, hp.y, 1.45 * kb);
+  breathRing(c, hero, hp.x, hp.y, hr + 4.5); if (hero.weapon === 'sword') drawIcon(c, iconSword(heroSword()), hp.x, hp.y, 1.45 * kb);
   else { drawIcon(c, iconBow(), hp.x - 2 * kb, hp.y, 1.3 * kb); if (!held) outNum(c, String(hero.arrows), hp.x + 17 * kb, hp.y + 17 * kb, '#f2e8d0', 'center', 16); }
   const B = hero.bow;
   if (B) {
@@ -13058,7 +13096,7 @@ const ADM = { tab: 'shop', kind: 'send', coins: '', who: null, list: null, q: ''
 const ADM_KINDS = () => [['send', 'admSend']].concat(SHOP_TABS.filter(([id]) => id !== 'chest' && id !== 'potion'));
 function openAdmin() { if (Net.mine() !== 'admin') return; sfx('ui'); state = 'admin'; ADM.who = null; buildAdmin(''); showScreen('scr-admin'); Net.beat(); }
 function buildAdmin(note) {
-  if (note != null) $('adm-note').textContent = note; $('adm-tabs').innerHTML = tabsHTML(ADM_TABS, ADM.tab); const box = $('adm-items'); clearInterval(ADM.t);
+  setNote($('adm-note'), note); $('adm-tabs').innerHTML = tabsHTML(ADM_TABS, ADM.tab); const box = $('adm-items'); clearInterval(ADM.t);
   box.classList.toggle('adm-shop', ADM.tab === 'shop');
   if (ADM.tab === 'shop') {      // the same shelves as in the shop; coins, VIP, chests and potions on the first page
     const tabs = '<div class="tabs adm-kinds" role="tablist">' + shopTabs(ADM_KINDS(), ADM.kind) + '</div>', give = (k, pic, name, style) => shelfItem('give:' + k, pic, name, lang('admGive'), 'give', style || '');
@@ -13095,7 +13133,7 @@ async function adminInfo() {
 }
 /* coins: the amount first, then to whom */
 function adminCoins() {
-  const n = Math.min(+ADM.coins || 0, Net.coinsMost); if (n < 1) { sfx('ui'); $('adm-note').textContent = lang('admHowMany'); $('adm-n').focus(); return; } $('adm-n').blur(); adminSend('coins:' + n, giftName('coins', n), 'coins');
+  const n = Math.min(+ADM.coins || 0, Net.coinsMost); if (n < 1) { sfx('ui'); setNote($('adm-note'), lang('admHowMany')); $('adm-n').focus(); return; } $('adm-n').blur(); adminSend('coins:' + n, giftName('coins', n), 'coins');
 }
 function adminSend(k, item, pic) {
   const say = (ok, n) => { if (ok) ADM.coins = ''; if (state === 'admin') buildAdmin(lang(ok ? 'admGiven' : 'admFail', { item, n })); }; sfx('ui');
@@ -13133,7 +13171,7 @@ const TEXT = {
     signUp: 'New account', logIn: 'Log in', logOut: 'Log out', accIn: 'Your account', accSaved: 'Your knight is saved here. Log in with the same e-mail on your other device.', accWait: 'One moment...', accHello: 'Done! Your knight is saved to your account.', accFresh: 'Done! Your new account starts fresh.', accCopy: 'This knight belongs to an account. Log in to go on with it. A new account starts fresh.',
     accSure: 'Log out? Your knight stays safe in your account and comes back when you log in. This device starts fresh.', accBye: 'Logged out. Your knight is safe in your account.', accNotYet: 'You are still logged in: your last progress could not be saved to your account. Check your connection and try again.', gift: 'A present for you: {n} coins!', giftItem: 'A present for you: {item}!', giftBack: '{n} coins were taken back.', forgot: 'Forgot password?', forgotFirst: 'Write your e-mail above first.', forgotSent: 'If this e-mail has an account, a link is on its way. It comes from {m}. Look in the spam folder too.',
     errEmail: 'This e-mail does not look right.', errTaken: 'This e-mail already has an account. Press Log in.', errWeak: 'The password needs 6 letters or more.', errWrong: 'Wrong e-mail or password.', errMany: 'Too many tries. Wait a little.', errNet: 'No connection right now. Try again later.',
-    nextLand: 'Land {n}: {name}', chooseQuest: 'Choose your quest', begin: 'Begin', mapLabel: 'Map of the lands.', locked: 'locked', stars: '{n} stars',
+    noBreath: 'Catch your breath!', nextLand: 'Land {n}: {name}', chooseQuest: 'Choose your quest', begin: 'Begin', mapLabel: 'Map of the lands.', locked: 'locked', stars: '{n} stars',
     tabPotion: 'Potions', tabSword: 'Swords', tabBow: 'Bows', tabArmor: 'Armor', tabCape: 'Capes', tabKitty: 'Kitty',
     slotSword: 'Sword', slotBow: 'Bow', slotArmor: 'Armor', strength: 'Strength +{n}%', power: 'Power +{n}%', slotCape: 'Cape', slotKitty: 'Kitty',
     potionName: 'Healing Potion', potionSub: 'Heals 2 hearts. Carrying {n}/{max}', bagFull: 'Bag full', buy: 'Buy', owned: 'Owned',
@@ -13164,7 +13202,7 @@ const TEXT = {
     signUp: 'Yeni hesap', logIn: 'Giriş yap', logOut: 'Çıkış yap', accIn: 'Hesabın', accSaved: 'Şövalyen burada kayıtlı. Diğer cihazında aynı e-postayla giriş yap.', accWait: 'Bir saniye...', accHello: 'Tamam! Şövalyen hesabına kaydedildi.', accFresh: 'Tamam! Yeni hesabın sıfırdan başlıyor.', accCopy: 'Bu şövalye bir hesaba ait. Onunla devam etmek için giriş yap. Yeni hesap sıfırdan başlar.',
     accSure: 'Çıkış yapılsın mı? Şövalyen hesabında güvende kalır, giriş yapınca geri gelir. Bu cihaz sıfırdan başlar.', accBye: 'Çıkış yapıldı. Şövalyen hesabında güvende.', accNotYet: 'Hâlâ giriş yapmış durumdasın: son ilerlemen hesabına kaydedilemedi. Bağlantını kontrol edip tekrar dene.', gift: 'Sana bir hediye: {n} altın!', giftItem: 'Sana bir hediye: {item}!', giftBack: '{n} altın geri alındı.', forgot: 'Şifreni mi unuttun?', forgotFirst: 'Önce yukarıya e-postanı yaz.', forgotSent: 'Bu e-postanın hesabı varsa bir bağlantı yola çıktı. {m} adresinden gelir. Spam klasörüne de bak.',
     errEmail: 'Bu e-posta doğru görünmüyor.', errTaken: 'Bu e-postanın zaten hesabı var. Giriş yap\'a bas.', errWeak: 'Şifre en az 6 harf olmalı.', errWrong: 'E-posta ya da şifre yanlış.', errMany: 'Çok fazla denedin. Biraz bekle.', errNet: 'Şu an bağlantı yok. Sonra tekrar dene.',
-    nextLand: '{n}. diyar: {name}', chooseQuest: 'Görevini seç', begin: 'Başla', mapLabel: 'Diyarların haritası.', locked: 'kilitli', stars: '{n} yıldız',
+    noBreath: 'Nefes al!', nextLand: '{n}. diyar: {name}', chooseQuest: 'Görevini seç', begin: 'Başla', mapLabel: 'Diyarların haritası.', locked: 'kilitli', stars: '{n} yıldız',
     tabPotion: 'İksirler', tabSword: 'Kılıçlar', tabBow: 'Yaylar', tabArmor: 'Zırhlar', tabCape: 'Pelerinler', tabKitty: 'Kitty',
     slotSword: 'Kılıç', slotBow: 'Yay', slotArmor: 'Zırh', strength: 'Dayanıklılık +%{n}', power: 'Güç +%{n}', slotCape: 'Pelerin', slotKitty: 'Kitty',
     potionName: 'Şifa İksiri', potionSub: '2 kalp iyileştirir. Çantada {n}/{max}', bagFull: 'Çanta dolu', buy: 'Al', owned: 'Sende var',
@@ -13450,7 +13488,7 @@ function drawMap(dt) {
 /* ---------- helpers of the pages with tabs; the shop, the chest and the inventory themselves are in ui/shop/ ---------- */
 function tabsHTML(list, cur) { return list.map(([id, key]) => '<button type="button" class="tab" role="tab" data-tab="' + id + '" aria-selected="' + (id === cur) + '">' + lang(key) + '</button>').join(''); }
 function setNote(el, note, goKind) {   // a note line, with a button to the inventory after a purchase
-  if (note == null) return; el.textContent = note;
+  if (note == null) return; el.textContent = note; el.classList.remove('off'); clearTimeout(el.offT); if (note) el.offT = setTimeout(() => el.classList.add('off'), goKind ? 8000 : 5500);      // (in the shop it lies over the shelves, so it goes away again)
   if (goKind) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ibtn'; b.dataset.go = goKind; b.textContent = lang('toArmory'); el.append(' ', b); }
 }
 
