@@ -5306,6 +5306,35 @@ function bannerFont() {
     for (const m of s.matchAll(/src:\s*url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)[^}]*?unicode-range:\s*([^;}]+)/g)) { const F = new FontFace('Banner One', 'url(' + m[1] + ')', { unicodeRange: m[2] }); F.load().then((q) => document.fonts.add(q), () => {}); }
   }).catch(() => {});
 }
+/* ---------- the name on the cloth ----------
+   x, y: the middle of the free place beside the sign, in half pixels of the cloth. A row of ink: light, middle, deep, and the line around the letters.
+   Gold for VIP, silver for ADMIN (black on a light cloth) */
+const BAN_NAME = { x: 133, y: 37, w: 148 }, BAN_INK = { vip: ['#fff8cc', '#ffd23c', '#d98a10', '#3a1d02'], admin: ['#ffffff', '#c3ccd4', '#77828c', '#050607'], black: ['#3a4148', '#15181c', '#050607', ''] };
+function bannerInk(id, club) {
+  const B = BANNERS[id] || BANNERS.plain, light = ['plain', 'ice'].includes(id); if (club === 'vip') return BAN_INK.vip; if (club === 'admin') return light || id === 'vip' ? BAN_INK.black : BAN_INK.admin;
+  return [mix(B.name, '#ffffff', light ? 0.16 : 0.35), B.name, mix(B.name, light ? '#000000' : B.c[2], light ? 0.25 : 0.3), light ? '' : B.edge];
+}
+/* the letters, three times: on a fold that is lit, on the plain cloth and in the shade */
+function bannerLetters(name, ink) {
+  const font = (px) => '400 ' + px + 'px "Banner One", "Germania One", "Pixelify Sans", serif', m = mkCanvas(BAN_NAME.w + 8, 40), x = m.getContext('2d', { willReadFrequently: true }), txt = arText(name), W = m.width, H = m.height; let px = 28;
+  x.font = font(px); while (px > 11 && x.measureText(txt).width > BAN_NAME.w) x.font = font(--px); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff';
+  const q = x.measureText('Ah'), base = Math.round(H / 2 + (q.actualBoundingBoxAscent - q.actualBoundingBoxDescent) / 2), tall = q.actualBoundingBoxAscent || px * 0.7; x.fillText(txt, W / 2, base);
+  const a = x.getImageData(0, 0, W, H).data, on = (i, j) => i >= 0 && j >= 0 && i < W && j < H && a[(j * W + i) * 4 + 3] > 118;
+  return [0.16, 0, -0.2].map((lit) => {
+    const cv = mkCanvas(W, H), c = cv.getContext('2d'), put = (i, j, col) => { c.fillStyle = lit ? mix(col, lit > 0 ? '#ffffff' : '#000000', Math.abs(lit)) : col; c.fillRect(i, j, 1, 1); };
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      if (on(i, j)) { const u = (j - base + tall) / tall; put(i, j, u < 0.3 ? ink[0] : u < 0.7 ? ink[1] : ink[2]); }
+      else if (ink[3] && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1) || on(i, j - 2) || on(i - 1, j - 1) || on(i + 1, j - 1))) put(i, j, ink[3]);
+      else if (!ink[3] && on(i, j - 1)) { c.fillStyle = 'rgba(255,255,255,.34)'; c.fillRect(i, j, 1, 1); }      // pressed into a light cloth: a bright lower edge
+    }
+    return cv;
+  });
+}
+function bannerNameDraw(g, name, id, club) {
+  const F = document.fonts, key = [name, id, club, F ? F.status + F.check('20px "Banner One"', name) : ''].join('|'); if (bannerNameDraw.key !== key) { bannerNameDraw.key = key; bannerNameDraw.L = bannerLetters(name, bannerInk(id, club)); }
+  const L = bannerNameDraw.L, W = L[0].width, H = L[0].height, x0 = BAN_NAME.x - W / 2, y0 = BAN_NAME.y - H / 2, sd = 17;
+  for (let i = 0; i < W; i++) { const k = Math.floor((x0 + i) / 2) - BAN_X, q = Math.sin(k * 0.21 + sd + T * 0.5) * 0.5 + Math.sin(k * 0.083 + sd * 2 + T * 0.3) * 0.5; g.drawImage(L[q > 0.35 ? 0 : q > -0.35 ? 1 : 2], i, 0, 1, H, x0 + i, y0 + Math.round(q * 1.3), 1, H); }      // (the same folds as in bannerDraw)
+}
 /* art/colosseum/basics.js: Stands begins here, the stone arena of the 1v1: painting in memory, the round wall, stone */
 
 /* =====================================================================
@@ -5866,7 +5895,7 @@ function updateHero(dt) {
     part({ kind: 'px', x: h.x + rand(-3, 3), y: h.y - 1, vx: Math.sign(h.vx) * rand(20, 70), vy: rand(-50, -15), life: rand(0.2, 0.4), size: 1, color: pick(['#eef6fa', '#cfe4ee']), grav: 300 });
   if (h.relock > 0) { h.relock -= dt; if (h.relock <= 0) h.jumpLock = false; }
   h.atkCd = Math.max(0, h.atkCd - dt); h.comboT = Math.max(0, h.comboT - dt); h.bowCd = Math.max(0, h.bowCd - dt); h.bowRel = Math.max(0, h.bowRel - dt);
-  if (h.weapon === 'sword') { swordInput(h, inp); if (h.atk) updateSwing(h, dt); }
+  if (h.weapon === 'sword') { swordInput(h, inp); if (h.atk) updateSwing(h, dt, inp.hitHeld); }
   else bowInput(h, inp, dt);
   if (h.onGround && Math.abs(h.vx) > 25) {
     const a = Math.sin(h.runPhase); h.runPhase += Math.abs(h.vx) * dt * 0.075;
@@ -5895,18 +5924,18 @@ function swapWeapon(h) {
 }
 /* game/hero-sword.js: the sword: the three cuts, stab, spin and ground punch */
 
-/* sword: tap to chain the 3-hit combo, hold to keep swinging. A tap while running is a stab, a tap in the air is the ground punch
-   (or an air spin while the stick pushes to a side or something flies near), see updateMove */
+/* sword: hold the button for the 3-hit combo, over and over; every tap is one plain cut, however fast they come. A tap while running is a stab,
+   a tap in the air is the ground punch (or an air spin while the stick pushes to a side or something flies near), see updateMove */
 function swordInput(h, inp) {
   if (h.hurtT > 0 || h.atk || h.atkCd > 0 || !(h.hitBuf > 0 || inp.hitHeld)) return;
   const fresh = h.hitBuf > 0, push = Math.abs(inp.x) > 0.35; h.hitBuf = 0;
   if (fresh && !h.onGround) startMove(h, !h.spun && inp.y < 0.55 && ((push && Math.abs(h.vx) > 70) || airFoe(h)) ? SPIN : PUNCH);
   else if (fresh && push && h.runT > 0.22 && Math.sign(inp.x) === h.face) startMove(h, STAB);
-  else startSwing(h);
+  else startSwing(h, fresh);
 }
 const airFoe = (h) => G.enemies.some((e) => { if (e.gone || e.hidden || e.phased || e.unseen > 0) return false; const r = eRect(e); return r.y1 < GROUND - 34 && r.x0 < h.x + 78 && r.x1 > h.x - 78 && r.y1 > h.y - 100 && r.y0 < h.y + 20; });
-function startSwing(h) {
-  const st = h.comboT > 0 ? (h.combo + 1) % 3 : 0;
+function startSwing(h, tap) {
+  const st = !tap && h.comboT > 0 ? (h.combo + 1) % 3 : 0;
   h.combo = st; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false }; h.hitList = []; h.comboT = 0;
 }
 function startMove(h, st) {
@@ -5922,7 +5951,7 @@ function swingFx(h, st, sw) {
   else if (st === SPIN) slashFx(h, 0, -26, S.from, S.to, sw.len + 24, S.w, toHex(sw.trail), 0.32, 0.12, 1);
   else { slashFx(h, 2, -31, S.from, S.to, sw.len + 16, S.w, toHex(sw.trail), S.sweep * S.dur, st === 2 ? 0.22 : 0.15, 1); if (S.lunge) dust(h.x - h.face * 6, h.y, 6, true); }
 }
-function updateSwing(h, dt) {
+function updateSwing(h, dt, held) {
   const a = h.atk, S = SWING[a.st]; if (a.st >= STAB) { updateMove(h, dt); return; }
   a.t += dt; const p = a.t / a.dur;
   if (!a.fired && p >= S.wind) {
@@ -5930,7 +5959,8 @@ function updateSwing(h, dt) {
     if (S.lunge) { h.vx = h.face * S.lunge; h.lungeT = 0.13; }
   }
   if (p >= S.wind && p <= S.wind + S.sweep + 0.08) swordHits(h, S, a.st);
-  if (h.hitBuf > 0 && a.st < 2 && p >= 0.72) { h.atk = null; h.comboT = 0.4; h.hitBuf = 0; startSwing(h); return; }
+  if (h.hitBuf > 0 && a.st < 2 && p >= 0.72) { h.atk = null; h.hitBuf = 0; startSwing(h, true); return; }
+  if (held && a.st < 2 && p >= (a.st ? 0.72 : 0.95)) { h.atk = null; h.comboT = 0.4; startSwing(h); return; }      // (the first cut waits almost to its end: a slow tap is no holding)
   if (p >= 1) { h.atk = null; if (a.st === 2) { h.atkCd = 0.22; h.combo = 0; h.comboT = 0; } else h.comboT = 0.4; }
 }
 /* running stab: a long lunge, blade first. Air spin: a full turn with the blade out, it hits on both sides.
@@ -6094,6 +6124,7 @@ function updateDeath(h, dt) {
 /* game/hits.js: hits on foes: damage, combo, blood and sparks, crumbling to dust */
 
 /* ---------- damage to enemies ---------- */
+const PUSH = { back: 0.45, hop: -55, hopHeavy: -110 };      // how far a hit throws a foe: a part of its kb, and a small hop
 function damageEnemy(e, dmg, dir, src, hx, hy, o) {
   o = o || {}; if (e.takeHit) return e.takeHit(dmg, dir, src, hx, hy, o);   // another knight in a duel decides for himself
   if (e.invuln || e.gone || e.hidden || e.phased || e.state === 'dying' || G.phase === 'dying') return false;
@@ -6114,7 +6145,7 @@ function damageEnemy(e, dmg, dir, src, hx, hy, o) {
   if (crit) sfx('crit');
   if (!e.boss) {
     const kb = (o.kb || (src === 'sword' ? 170 : 120)) * (e.def && e.def.light ? 1.2 : 1);
-    e.vx = dir * kb; if (!e.fly) { e.vy = o.heavy ? -240 : -140; e.onGround = false; }
+    e.vx = dir * kb * PUSH.back; if (!e.fly) { e.vy = o.heavy ? PUSH.hopHeavy : PUSH.hop; e.onGround = false; }
     e.state = 'stagger'; e.t = src === 'sword' ? (o.heavy ? 0.45 : 0.3) : 0.2;
   } else e.vx += dir * 25;
   G.hitstop = Math.max(G.hitstop, src === 'sword' ? (o.heavy ? 0.1 : 0.055) + (crit ? 0.035 : 0) : crit ? 0.04 : 0.02);
@@ -9890,6 +9921,7 @@ function dlHealth(R, hp, n) {
 /* online/duel/hits.js: hits in a 1v1, and the special effects of the weapons */
 
 /* ---------- hits ---------- */
+const DL_PUSH = { x: 105, heavy: 160, y: -85 };      // how far a hit throws the other one: not far, he stays in front of you
 /* my sword or arrow touches the rival I see (damageEnemy asks here first) */
 function dlTakeHit(dmg, dir, src, hx, hy, o) {
   const D = G.duel, R = D.R, h = G.hero; if (G.phase !== 'fight' || h.dead || R.dead || R.roll || R.inv > 0) return false;
@@ -9898,7 +9930,7 @@ function dlTakeHit(dmg, dir, src, hx, hy, o) {
   const q = { i: ++D.hitN, src, x: dir, crit: !!o.crit, heavy, power: !!o.power, d: (arrow ? dmg / bw.pow * dlString(bw) : dmg / sw.dmg * dlBlade(sw)) * (o.crit ? 1.5 : 1), hx: hx - R.x, hy: hy - R.y, r: 1, at: T, fx: dlCarry(R, src, o.fx), held: R.block && dir === -R.face };
   if (!D.link) { if (q.fx === 'shade') q.d += FX_DMG.sword; const a = dlKnock(R, q); if (!a[0]) return false; q.r = a[0]; dlFeel(R, q); dlCount(D, q, a); if (a[0] === 1) dlLands(D, q, q.held ? '' : q.fx); if (R.hp <= 0) dlFoeFell(D); return a[0] === 2 ? 'blocked' : true; }
   /* he decides, but the blow is felt at once, the way it looks from here: on the shield or not */
-  if (R.block && dir === -R.face && !heavy) q.r = 2; else { D.flyT = Math.min(0.24, D.lag * 2 + 0.05); R.vx = dir * 230; R.vy = -230; R.hurtT = 0.22; R.inv = 0.3; }
+  if (R.block && dir === -R.face && !heavy) q.r = 2; else { D.flyT = Math.min(0.24, D.lag * 2 + 0.05); R.vx = dir * DL_PUSH.x; R.vy = DL_PUSH.y; R.hurtT = 0.22; R.inv = 0.3; }
   D.hits.set(q.i, q); if (D.hits.size > 20) D.hits.delete(D.hits.keys().next().value);
   dlFeel(R, q); dlSend(D, 'hit', [q.i, st, Math.round(q.d * 10), dir, (q.crit ? 1 : 0) | (heavy ? 2 : 0), p ? p.id : 0, dlFxNo(q.fx)]);
   return q.r === 2 ? 'blocked' : true;
@@ -9959,12 +9991,12 @@ function dlStruck(D, m) {
 function dlSuffer(D, d, dir, heavy) {
   const h = G.hero, hp = h.hp; if (G.phase !== 'fight' || h.dead) return [0, 0, hp];
   const r = hurtHero(d, h.x - dir * 40, { heavy }); if (r === 'blocked') return [2, 0, hp]; if (!r) return [0, 0, hp];
-  h.inv = heavy ? DL_SAFE2 : DL_SAFE; if (heavy) h.vx *= 1.3; return [1, hp - h.hp, h.hp];
+  h.inv = heavy ? DL_SAFE2 : DL_SAFE; if (!h.dead) { h.vx = Math.sign(h.vx) * (heavy ? DL_PUSH.heavy : DL_PUSH.x); h.vy = DL_PUSH.y; } return [1, hp - h.hp, h.hp];
 }
 function dlKnock(R, q) {   // the same for the computer knight
   if (R.dead || R.inv > 0) return [0, 0, R.hp]; const shield = R.block && q.x === -R.face; let d = q.d;
   if (shield) { R.vx = q.x * (q.heavy ? 260 : 150); if (!q.heavy) { R.inv = 0.15; return [2, 0, R.hp]; } d *= 0.25; }
-  d = Math.min(R.hp, d * (1 - (R.kit.armor.str || 0))); R.hp -= d; R.inv = q.heavy ? DL_SAFE2 : DL_SAFE; R.hurtT = 0.22; R.vx = q.x * (q.heavy ? 300 : 230); R.vy = -230; R.onGround = false; R.atk = R.bow = null; return [1, d, R.hp];
+  d = Math.min(R.hp, d * (1 - (R.kit.armor.str || 0))); R.hp -= d; R.inv = q.heavy ? DL_SAFE2 : DL_SAFE; R.hurtT = 0.22; R.vx = q.x * (q.heavy ? DL_PUSH.heavy : DL_PUSH.x); R.vy = DL_PUSH.y; R.onGround = false; R.atk = R.bow = null; return [1, d, R.hp];
 }
 /* online/duel/arrows.js: arrows in the air, and arrows that drop from the sky */
 
@@ -10702,6 +10734,10 @@ const Net = (() => {
     guard(); fill(); const K = rec.lock; if (K) { save.free = { d: K.d, n: K.n }; save.plate = K.p; if (K.f) save.gifts = save.gifts.concat('f1'); } store.set('save', save); rec.empty = false; keep();
   }
   const owner = (r) => r.u || shelf('own')[r.l] || '', ownIt = (uid) => { const o = shelf('own'); if (o[rec.l] !== uid) { o[rec.l] = uid; store.set('own', Object.fromEntries(Object.entries(o).slice(-12))); } };
+  /* he has just logged in: an account keeps its own name, whatever somebody has written here while he was not logged in (his login may have ended by itself, after a new password for example) */
+  function itsName() {
+    if (rec.u !== N.uid) return; if (rec.b && rec.b.nick) save.nick = seen.n = rec.b.nick; const L = parts(rec.u); for (const e of L) if (e.b && e.b.nick) e.s.nick = e.b.nick; if (L.length) lay(rec.u, L); keep();
+  }
   const isOut = (r) => +shelf('bye')[owner(r)] > r.li;      // was the account of this progress logged out here since he came in?
   /* this window goes on with what is in the storage. Whoever wrote it may still be there and have the same news: so they become a part, for both */
   function goOn(r) { fill(store.get('save', {})); Object.assign(rec, r, { out: false }); wrote = null; aside(); keep(); }
@@ -10865,7 +10901,7 @@ const Net = (() => {
     if (room) await quiet(lim(room.leave(), 2500)); row = null;
     if (u && !u.email && rec.g === u.uid) { const free = hold(); if (await up(5000)) { old = await quiet(lim(B.get(at), 4000)); await quiet(lim(B.remove(at), 4000)); } free(); }      // the guest stays behind: nobody should meet it on the leaderboard
     try { await B.login(mail, String(pass)); } catch (e) { if (old) { const free = hold(); await quiet(lim(B.set(at, Object.assign(old, { t: B.TS })), 5000)); free(); } throw e; }
-    if (old) rec.g = ''; took(); await quiet(lim(N.sync(), 9000));
+    if (old) rec.g = ''; took(); itsName(); await quiet(lim(N.sync(), 9000));
   });
   /* Logging out: first the account has to have everything, then the progress leaves this device. If that does not work he stays logged in, and nothing is lost.
      still(): false when he has gone on to something else meanwhile */
@@ -11283,13 +11319,14 @@ const Net = (() => {
   N.clubNow = () => { if (beatT) N.beat(); };      // somebody has just logged in: look at once
 
   /* ---------- presents: the mark of each one goes into the save together with the thing, so nothing is given twice ---------- */
-  const giftOk = (k) => k === 'chest' || k === 'potion' || (() => { const p = String(k).split(':'), L = p.length === 2 && SHOP[p[0]]; return Array.isArray(L) && L.some((q) => q.id === p[1] && q.price > 0); })();
+  const giftCoins = (k) => { const m = /^coins:([1-9]\d{0,6})$/.exec(String(k)); return m ? Math.min(+m[1], N.coinsMost) : 0; }; N.coinsMost = 1000000;      // coins travel as "coins:500"
+  const giftOk = (k) => k === 'chest' || k === 'potion' || giftCoins(k) > 0 || (() => { const p = String(k).split(':'), L = p.length === 2 && SHOP[p[0]]; return Array.isArray(L) && L.some((q) => q.id === p[1] && q.price > 0); })();
   async function presents(uid) {
     const o = await lim(B.get('gift/' + uid), 8000); if (N.uid !== uid || !o || typeof o !== 'object') return; const got = [];
     for (const id of Object.keys(o).sort().slice(0, 20)) {
       const g = o[id], n = clamp(Math.floor(+(g && g.n)) || 1, 1, 50);
       if (/^\w{4,12}$/.test(id) && g && giftOk(g.k) && !(save.gifts || []).includes(id)) {
-        save.gifts = (save.gifts || []).concat(id); if (g.k === 'chest') save.chests = (save.chests || 0) + n; else if (g.k === 'potion') save.potions = Math.min(SHOP.potion.max, (save.potions || 0) + n); else for (let i = 0; i < n; i++) ownMore(g.k); got.push({ k: g.k, n });
+        save.gifts = (save.gifts || []).concat(id); const c = giftCoins(g.k); if (c) { save.coins += c; got.push({ k: 'coins', n: c }); continue; } if (g.k === 'chest') save.chests = (save.chests || 0) + n; else if (g.k === 'potion') save.potions = Math.min(SHOP.potion.max, (save.potions || 0) + n); else for (let i = 0; i < n; i++) ownMore(g.k); got.push({ k: g.k, n });
       }
     }
     if (got.length) { persist(); tell(N.onPresent, got, ''); } for (const id of Object.keys(o).slice(0, 20)) await quiet(lim(B.remove('gift/' + uid + '/' + id), 6000));
@@ -11317,7 +11354,10 @@ const Net = (() => {
   async function on(fn) { if (!(await N.ready())) throw new Error('offline'); const free = hold(); try { if (!(await up(9000))) throw new Error('offline'); return await lim(fn(N.uid), 12000); } finally { free(); } }
   N.players = async (again) => {
     if (folk1 && !again && clock() - folkT < 60000) return folk1;
-    try { const L = await on(() => B.top('seen', 't', 300)); folk1 = L.filter(([, v]) => v && typeof v === 'object').map(([uid, v]) => ({ uid, n: cleanName(v.n), t: +v.t || 0, on: N.time() - (+v.t || 0) < HERE, club: N.clubOf(uid) })); folkT = clock(); return folk1; } catch (e) { return null; }
+    try {      // whoever gave a sign of life, and whoever only stands on the leaderboard because he was not here since (nobody has to be online to be found)
+      const [S, R] = await on(() => Promise.all([B.top('seen', 't', 300), B.top('board', 'm', 300).catch(() => [])])), all = new Map(); for (const [uid, v] of [...R, ...S]) if (v && typeof v === 'object' && v.n) all.set(uid, v);
+      folk1 = [...all].map(([uid, v]) => ({ uid, n: cleanName(v.n), t: +v.t || 0, on: S.some((q) => q[0] === uid) && N.time() - (+v.t || 0) < HERE, club: N.clubOf(uid) })).sort((a, b) => b.t - a.t); folkT = clock(); return folk1;
+    } catch (e) { return null; }
   };
   N.find = async (name) => { const L = await N.players(), q = plain(name).trim(); return L && L.filter((p) => q && plain(p.n).includes(q)).sort((a, b) => (plain(b.n) === q) - (plain(a.n) === q) || b.t - a.t).slice(0, 12); };
 
@@ -11326,7 +11366,7 @@ const Net = (() => {
   N.unread = () => N.friends().filter((f) => f.s === 'ask' || (f.s === 'ok' && f.m > f.r)).length;
   N.friendsLoad = async () => {
     const uid = N.uid, o = (await lim(B.get('friend/' + uid), 8000)) || {}; if (N.uid !== uid) return;
-    const L = Object.keys(o).filter((u) => o[u] && ['ask', 'sent', 'ok'].includes(o[u].s)).slice(0, 60), T = await Promise.all(L.map((u) => (o[u].s === 'ok' ? quiet(lim(B.get('seen/' + u), 8000)) : null))); if (N.uid !== uid) return;
+    const L = Object.keys(o).filter((u) => o[u] && ['ask', 'sent', 'ok'].includes(o[u].s)).slice(0, 60), T = await Promise.all(L.map((u) => (o[u].s === 'ok' ? quiet(lim(B.get('seen/' + u).then((v) => v || B.get('board/' + u).then((b) => b && { n: b.n, t: Math.min(+b.t || 0, N.time() - HERE) })), 8000)) : null))); if (N.uid !== uid) return;
     FR.clear(); L.forEach((u, i) => { const f = o[u], s = T[i]; FR.set(u, { uid: u, n: cleanName((s && s.n) || f.n), s: f.s, m: +f.m || 0, r: +f.r || 0, t: s ? +s.t || 0 : 0, on: !!s && N.time() - (+s.t || 0) < HERE, club: N.clubOf(u) }); }); tell(N.onFriends);
   };
   const friendDo = (fn) => on(fn).then(() => true, () => false).then(async (ok) => { await quiet(on(() => N.friendsLoad())); return ok; });
@@ -11750,9 +11790,28 @@ const arFont = (px) => '700 ' + px + 'px "Germania One", "Pixelify Sans", monosp
 const arWide = (txt, px) => { c.font = arFont(px); return c.measureText(txt).width; };
 function arPlate(w, h, paint) { const k = SCALE * DPR, cv = mkCanvas(w * k, h * k), x = cv.getContext('2d'); x.scale(k, k); paint(x); return { cv, w: cv.width / k, h: cv.height / k }; }
 function arTag(q) {
-  if (q.tag) return q.tag; const club = arClub(q); if (club) { const word = club === 'vip' ? 'VIP' : 'ADMIN', nm = arText(q.n), w = Math.max(arWide(nm, 13), arWide(word, 11)) + 9; return (q.tag = arPlate(w, 31, (x) => { outlined(x, word, w / 2, 8, club, 'center', 11); outlined(x, nm, w / 2, 21.5, club, 'center', 13); })); }
+  if (q.tag) return q.tag; const club = arClub(q); if (club === 'admin') return (q.tag = arAdminTag(arText(q.n)));
+  if (club) { const nm = arText(q.n), w = Math.max(arWide(nm, 13), arWide('VIP', 11)) + 9; return (q.tag = arPlate(w, 31, (x) => { outlined(x, 'VIP', w / 2, 8, club, 'center', 11); outlined(x, nm, w / 2, 21.5, club, 'center', 13); })); }
   const name = arText(q.n), nw = arWide(name, 12), bt = q.bot ? lang('arBot') : '', bw = bt ? arWide(bt, 9.5) + 8 : 0, w = nw + (bw ? bw + 5 : 0) + 8;
   return (q.tag = arPlate(w, 18, (x) => { outlined(x, name, 4, 9, q === AR.me ? '#f7d774' : '#f6eed8', 'left', 12); if (bt) { x.fillStyle = 'rgba(18,12,8,.9)'; rr(x, nw + 8, 2, bw + 1, 14, 3); x.fill(); x.fillStyle = '#66707e'; rr(x, nw + 9, 3, bw - 1, 12, 2.5); x.fill(); x.font = arFont(9.5); x.fillStyle = '#f2ead6'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(bt, nw + 8.5 + bw / 2, 9.4); } }));
+}
+/* ADMIN: a pointed plate of black iron with a skull, the name below in steel. arAdminFx: dark smoke behind the plate, and now and then a light runs over it */
+const AR_ADM = { h: 17, px: 11, gap: 1.7 };
+function arAdminTag(name) {
+  const { h, px, gap } = AR_ADM, word = [...'ADMIN'], ww = word.map((ch) => arWide(ch, px)), pw = ww.reduce((a, b) => a + b + gap, 0) + 35, w = Math.max(arWide(name, 15), pw) + 10;
+  const tag = arPlate(w, h + 21, (x) => {
+    const x0 = (w - pw) / 2, x1 = x0 + pw, y0 = 2, y1 = y0 + h - 2, ym = (y0 + y1) / 2, shape = (d) => { x.beginPath(); x.moveTo(x0 + 7 + d * 0.5, y0 + d); x.lineTo(x1 - 7 - d * 0.5, y0 + d); x.lineTo(x1 - d * 1.4, ym); x.lineTo(x1 - 7 - d * 0.5, y1 - d); x.lineTo(x0 + 7 + d * 0.5, y1 - d); x.lineTo(x0 + d * 1.4, ym); x.closePath(); };
+    shape(0); x.lineJoin = 'miter'; x.lineWidth = 2.6; x.strokeStyle = 'rgba(5,6,7,.9)'; x.stroke(); const rim = x.createLinearGradient(0, y0, 0, y1); rim.addColorStop(0, '#f4f8fb'); rim.addColorStop(0.5, '#87929c'); rim.addColorStop(1, '#3b4249'); x.fillStyle = rim; x.fill();
+    shape(1.1); const iron = x.createLinearGradient(0, y0, 0, y1); iron.addColorStop(0, '#33383e'); iron.addColorStop(0.5, '#191c1f'); iron.addColorStop(0.52, '#0c0d0f'); iron.addColorStop(1, '#16181b'); x.fillStyle = iron; x.fill();
+    const s = 1.15, sx = x0 + 9, sy = ym - 4.4; x.fillStyle = '#e6ecf1'; for (const [a, b, c1, d] of [[1, 0, 6, 1], [0, 1, 8, 4], [1, 5, 6, 1], [2, 6, 1, 1.6], [3.6, 6, 1, 1.6], [5.2, 6, 1, 1.6]]) x.fillRect(sx + a * s, sy + b * s, c1 * s, d * s); x.fillStyle = '#0c0d0f'; for (const a of [1.4, 4.6]) x.fillRect(sx + a * s, sy + 2 * s, 2 * s, 2 * s); x.fillRect(sx + 3.6 * s, sy + 4.1 * s, 0.9 * s, 1 * s);
+    x.font = arFont(px); x.textAlign = 'left'; x.textBaseline = 'middle'; let at = sx + 8 * s + 5; word.forEach((ch, i) => { x.fillStyle = '#000000'; x.fillText(ch, at, ym + 1.7); x.fillStyle = steelInk(x, ym - px * 0.4, ym + px * 0.44); x.fillText(ch, at, ym + 0.7); at += ww[i] + gap; });
+    outlined(x, name, w / 2, h + 11, 'admin', 'center', 15);
+  }); tag.adm = pw; return tag;
+}
+function arAdminFx(c, p, x, y, a, front) {
+  const w = p.adm, h = AR_ADM.h, x0 = x - w / 2; if (!front) { for (let i = 0; i < 11; i++) { const v = T * 0.42 + fxr(i * 5), F = Math.floor(v), u = v - F, j = F * 7 + i; fxWisp(c, x0 + 4 + fxr(j * 5) * (w - 8), y + 6 - u * 13, 2 + 2.6 * Math.sin(Math.PI * u), SMOKE[j & 3], 0.5 * (1 - u) * a, j * 7); } c.globalAlpha = 1; return; }
+  const u = (T * 0.36) % 1; if (u > 0.34) return; const m = x0 - 8 + (w + 16) * (u / 0.34), g = c.createLinearGradient(m - 9, 0, m + 9, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.save(); c.globalAlpha = a; c.beginPath(); c.moveTo(x0 + 7, y + 2); c.lineTo(x0 + w - 7, y + 2); c.lineTo(x0 + w, y + 2 + (h - 2) / 2); c.lineTo(x0 + w - 7, y + h); c.lineTo(x0 + 7, y + h); c.lineTo(x0, y + 2 + (h - 2) / 2); c.clip(); c.fillStyle = g; c.fillRect(m - 9, y, 18, h + 2); c.restore();
 }
 function arWrap(text, max, px) {   // like wrapLines, but it also breaks endless words
   c.font = arFont(px); const out = []; let cur = '';
@@ -11780,12 +11839,12 @@ function arWords(c, folk, z) {
   }
   /* names that would cover each other move up a little; the knight in front keeps the place */
   const laid = []; for (let i = folk.length - 1; i >= 0; i--) {
-    const q = folk[i], p = arTag(q), x = (q.lx = arHold(X(q.x), p.w)) - p.w / 2, y1 = Y(q.y) - 53 * z - 3, y0 = y1 - (q.b ? 22 : 0) - (p.h > 24 ? 26 : 13); let up = 0;
+    const q = folk[i], p = arTag(q), x = (q.lx = arHold(X(q.x), p.w)) - p.w / 2, y1 = Y(q.y) - 53 * z - 3, y0 = y1 - (q.b ? 22 : 0) - (p.adm ? 34 : p.h > 24 ? 26 : 13); let up = 0;
     for (let n = 0; n < laid.length; n++) { const o = laid[n]; if (x < o.x + o.w - 6 && x + p.w - 6 > o.x && y1 - up > o.y0 + 0.01 && y0 - up < o.y1) { up = y1 - o.y0; n = -1; } }
     laid.push({ x, w: p.w, y0: y0 - up, y1: y1 - up }); q.up = q.up == null ? up : q.up + (up - q.up) * 0.18;
   }
   for (const q of folk) {
-    const p = arTag(q), x = q.lx, y = Y(q.y) - 53 * z - p.h - q.up; put(p, x - p.w / 2, y, q.a);
+    const p = arTag(q), x = q.lx, y = Y(q.y) - 53 * z - p.h - q.up; if (p.adm) arAdminFx(c, p, x, y, q.a, false); put(p, x - p.w / 2, y, q.a); if (p.adm) arAdminFx(c, p, x, y, q.a, true);
     if (q.b) { const ic = q.eye ? dlEyeIcon() : q.deal ? AR_ICONS.trade() : MENU_ICONS.versus(), s = q.eye ? 1 : 1.15, by = y - 16 + Math.sin(T * 6) * 1.2; c.globalAlpha = 0.92 * q.a; c.fillStyle = q.eye ? 'rgba(34,44,56,.94)' : 'rgba(62,20,16,.94)'; circ(c, x, by + 8, 11.5); c.strokeStyle = '#d4b05a'; c.lineWidth = 1.4; c.stroke(); c.imageSmoothingEnabled = false; c.drawImage(ic, x - (ic.width * s) / 2, by + 8 - (ic.height * s) / 2, ic.width * s, ic.height * s); c.imageSmoothingEnabled = true; }
   }
   const up = AR.t - AR.lit; if (up < 1.6) { c.globalAlpha = clamp((1.6 - up) / 0.4, 0, 1); outlined(c, '+5', X(A.SX), Y(A.SY - 20) - 34 * (1 - (1 - Math.min(1, up / 1.1)) ** 2), '#ffdf7a', 'center', 20); }   // the coins from the plate
@@ -12330,7 +12389,7 @@ function buildShop(note, goKind) {
 const shelf = (name, rare, items, cls) => '<section class="shelf ' + (cls || '') + '" style="--c:' + RARE[rare] + '">' + (name ? '<em>' + name + '</em>' : '') + '<div class="sh-row">' + items.join('') + '</div></section>';
 const shelfItem = (act, pic, name, tag, cls, style) => '<button type="button" class="sit" data-act="' + act + '"' + (style || '') + '><span class="pic">' + pic + '</span><i class="brd"></i><u class="' + cls + '">' + tag + '</u><b>' + name + '</b></button>';
 const SHOP_ICONS = { sword: 'ice', bow: 'fire', armor: 'dragon', cape: 'night', kitty: 'wings', banner: 'fire' };
-const shopTabs = () => SHOP_TABS.map(([id, key]) => '<button type="button" class="tab" role="tab" data-tab="' + id + '" aria-selected="' + (id === SHOPV.tab) + '"><img src="' + (id === 'chest' ? chestArt(false) : id === 'potion' ? iconFlask().toDataURL() : shopThumb(id, SHOP_ICONS[id])) + '" alt="">' + lang(id === 'chest' ? key : key.replace('tab', 'slot')) + '</button>').join('');
+const shopTabs = (list, sel) => (list || SHOP_TABS).map(([id, key]) => '<button type="button" class="tab" role="tab" data-tab="' + id + '" aria-selected="' + (id === (sel || SHOPV.tab)) + '"><img src="' + (id === 'send' ? coinPile(250) : id === 'chest' ? chestArt(false) : id === 'potion' ? iconFlask().toDataURL() : shopThumb(id, SHOP_ICONS[id])) + '" alt="">' + lang(id === 'chest' || id === 'send' ? key : key.replace('tab', 'slot')) + '</button>').join('');
 function shopAct(act, sure) {   // buy only; equipping happens in the inventory. sure: he has said yes to "are you sure?"
   const ask = (key, v, pic, more) => { sfx('ui'); askSure(lang(key, v), pic, () => shopAct(act, true), more); };
   if (act.startsWith('see:')) { const [, k, id] = act.split(':'), it = lookItem(k, id); sfx('ui'); return setNote($('shop-note'), [fullName(k, it)].concat(itemLines(k, it), lang('owned')).join('  \u00b7  ')); }
@@ -12617,11 +12676,12 @@ for (const fn of ['fillText', 'strokeText', 'measureText']) {
 /* numbers use their own font (Germania One: old, but every digit is easy to tell apart); it only has digits, so words stay Pixelify Sans */
 const numFont = (px) => '400 ' + px + 'px "Germania One", "Pixelify Sans", monospace';
 function outNum(c, txt, x, y, col, align, size) { c.font = numFont(size || 16); c.textAlign = align || 'left'; c.textBaseline = 'middle'; c.lineWidth = 3.4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(18,12,8,.92)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); return c.measureText(txt).width; }
-function outlined(c, txt, x, y, col, align, size) {      // col 'vip': gold, 'admin': black with a light edge
+function outlined(c, txt, x, y, col, align, size) {      // col 'vip': gold, 'admin': polished steel
   c.font = '700 ' + (size || 11) + 'px "Germania One", "Pixelify Sans", monospace'; c.textAlign = align || 'left'; c.textBaseline = 'middle';
-  const k = size || 11; c.lineWidth = col === 'admin' ? 2.4 : 3; c.lineJoin = 'round'; c.strokeStyle = col === 'admin' ? '#dfe6ec' : col === 'vip' ? '#3a1f02' : 'rgba(18,12,8,.9)'; c.strokeText(txt, x, y);
-  if (col === 'vip') { const g = c.createLinearGradient(0, y - k * 0.5, 0, y + k * 0.5); g.addColorStop(0, '#fff6b8'); g.addColorStop(0.5, '#ffcf2e'); g.addColorStop(1, '#e8a018'); c.fillStyle = g; } else c.fillStyle = col === 'admin' ? '#060708' : col; c.fillText(txt, x, y);
+  const k = size || 11; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = col === 'admin' ? '#050607' : col === 'vip' ? '#3a1f02' : 'rgba(18,12,8,.9)'; c.strokeText(txt, x, y);
+  if (col === 'vip') { const g = c.createLinearGradient(0, y - k * 0.5, 0, y + k * 0.5); g.addColorStop(0, '#fff6b8'); g.addColorStop(0.5, '#ffcf2e'); g.addColorStop(1, '#e8a018'); c.fillStyle = g; } else c.fillStyle = col === 'admin' ? steelInk(c, y - k * 0.42, y + k * 0.42) : col; c.fillText(txt, x, y);
 }
+function steelInk(c, y0, y1) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#ffffff'); g.addColorStop(0.46, '#cdd6dd'); g.addColorStop(0.54, '#7f8a94'); g.addColorStop(1, '#e2e8ed'); return g; }
 function medallion(c, x, y, r, who) {
   c.fillStyle = '#16110d'; circ(c, x, y, r + 3); c.fillStyle = '#8f7240'; circ(c, x, y, r + 1.8); c.fillStyle = '#5e4a2a'; circ(c, x, y, r + 0.8);
   c.fillStyle = '#2c241d'; circ(c, x, y, r - 0.2);
@@ -12895,10 +12955,10 @@ function popNext() {
 }
 function popDone() { if ($('pop-ov').hidden) return; sfx('ui'); $('pop-ov').hidden = true; POP.on = false; if (state === 'arena') AR.eat = performance.now() + 350; refreshMenu(); popNext(); }
 const giftPic = (k) => (k === 'coins' ? '<img class="k-potion" src="' + coinPile(250) + '" alt="">' : k === 'chest' ? '<img class="k-potion" src="' + chestArt(false) + '" alt="">' : k === 'potion' ? '<img class="k-potion" src="' + iconFlask().toDataURL() + '" alt="">' : thumbImg(...k.split(':')));
-const giftName = (k) => { if (k === 'chest') return lang('tabChest'); if (k === 'potion') return lang('potionName'); const [a, b] = k.split(':'); return fullName(a, lookItem(a, b)); };
+const giftName = (k, n) => { if (k === 'coins') return lang('giftCoins', { n: arNum(n) }); if (k === 'chest') return lang('tabChest'); if (k === 'potion') return lang('potionName'); const [a, b] = k.split(':'); return fullName(a, lookItem(a, b)); };
 function presentsCame(L, why) {
   applyLooks(); refreshCoins(); if (state === 'shop') buildShop(); else if (state === 'armory') buildArmory();
-  popAdd({ title: why === 'vip' ? 'VIP' : lang(why === 'week' ? 'popWeek' : 'popGift'), text: why === 'vip' ? lang('vipCoins', { n: arNum(L[0].n) }) : why === 'week' ? lang('popWeekText', { n: L[0].n }) : L.map((g) => (g.n > 1 ? g.n + ' x ' : '') + giftName(g.k)).join(', ') + (L.some((g) => g.k === 'chest') ? '. ' + lang('popShop') : ''), pics: L.slice(0, 6).map((g) => '<span>' + giftPic(g.k) + (g.n > 1 && g.k !== 'coins' ? '<i>x' + g.n + '</i>' : '') + '</span>') });
+  popAdd({ title: why === 'vip' ? 'VIP' : lang(why === 'week' ? 'popWeek' : 'popGift'), text: why === 'vip' ? lang('vipCoins', { n: arNum(L[0].n) }) : why === 'week' ? lang('popWeekText', { n: L[0].n }) : lang('popBought', { item: L.map((g) => (g.n > 1 && g.k !== 'coins' ? g.n + ' x ' : '') + giftName(g.k, g.n)).join(', ') }) + (L.some((g) => g.k === 'chest') ? ' ' + lang('popShop') : ''), pics: L.slice(0, 6).map((g) => '<span>' + giftPic(g.k) + (g.n > 1 && g.k !== 'coins' ? '<i>x' + g.n + '</i>' : '') + '</span>') });
 }
 /* big the first time a device sees them, afterwards behind a small button in the menu */
 function newsShow(first) { const n = Net.news(); if (!n) return; const p = { title: lang('news'), text: n.m, seen: () => store.set('newsSeen', n.id) }; if (first) { if (store.get('newsSeen', '') !== n.id && !POP.q.some((q) => q.id === n.id) && POP.id !== n.id) { POP.id = n.id; popAdd(Object.assign(p, { id: n.id })); } } else popAdd(p); }
@@ -12920,19 +12980,19 @@ function bindWindows() {
 const TEXT_CLUB = {
   en: {
     friends: 'Friends', news: 'News', sureYes: 'Yes', sureNo: 'No', sureBuy: 'Buy {item} for {n} coins?', sureChest: 'Open a chest for {n} coins?', tabBanner: 'Banners', slotBanner: 'Banners', fxWaitLine: 'then wait {n} s', saleNow: '20% off!', shelfRest: 'Epic and Rare', slotPotion: 'Potion',
-    vipBuy: 'Buy', vipCash: 'Payment is in cash. It cannot be bought in the game.', vipHave: 'You are VIP!', vipNow: 'You are VIP now! Your golden things are in the inventory.', vip1: 'Golden sword, bow, armor, cape and cat', vip2: 'Your name in gold, with VIP above it', vip3: '20% more coins', vip4: '5 free chests every day', vip5: 'A VIP banner', vip6: 'Golden entrance and footprints in the arena', vip7: 'Golden chat lines', vip8: 'One more daily task', vip9: '{n} coins at once', vipCoins: '{n} coins for you!',
+    vipBuy: 'Buy', vipCash: 'Payment is in cash. It cannot be bought in the game.', vipHave: 'You are VIP!', vipNow: 'You bought VIP! Your golden things are in the inventory.', vip1: 'Golden sword, bow, armor, cape and cat', vip2: 'Your name in gold, with VIP above it', vip3: '20% more coins', vip4: '5 free chests every day', vip5: 'A VIP banner', vip6: 'Golden entrance and footprints in the arena', vip7: 'Golden chat lines', vip8: 'One more daily task', vip9: '{n} coins at once', vipCoins: '{n} coins for you!',
     frFind: 'Name of a player', frSearch: 'Find', frNobody: 'No player with that name.', frOn: 'online', frNone: 'No friends yet. Find somebody by name.', frAdd: 'Add friend', frAsked: 'asked', frWants: 'wants to be friends', frYes: 'Accept', frDrop: 'Remove', frSure: 'Remove {n} from your friends?', frPickOne: 'Choose a friend to write to.', frQuiet: 'Nothing written yet. Your friend sees it even if he comes later.', frSent: 'Friend request sent to {n}.', frFail: 'That did not work. Try again.', frMe: 'That is you.',
     kfName: 'Kitty Fight', kfCall: 'wants a Kitty Fight!', kfDone: 'You have had your {n} Kitty Fights for today.', kfFull: '{n} has had all {k} Kitty Fights for today.', kfWin: 'Your cat has won!', kfLose: '{n}\'s cat has won.', kfLeft: '{n} more today', frNow: 'You are friends now!', arRainSoon: 'Golden rain in {t}', arRainNow: 'Golden rain! Collect the coins!', arWeekTab: 'This week', arPrize: 'Whoever beats the most players this week gets {n} chests!', arPrizeEnd: '{d} days {h} h left',
-    agoNow: 'just now', agoMin: '{n} min ago', agoHour: '{n} h ago', agoDay: '{n} days ago', popGift: 'A present for you!', popWeek: 'You won the week!', popWeekText: 'You beat the most players last week: {n} chests for you! Open them in the shop.', popShop: 'Open it in the shop.',
+    agoNow: 'just now', agoMin: '{n} min ago', agoHour: '{n} h ago', agoDay: '{n} days ago', popGift: 'You bought it!', popBought: '{item} added.', giftCoins: '{n} coins', admSend: 'Coins, VIP', admCoins: 'Send coins', admHowMany: 'How many?', popWeek: 'You won the week!', popWeekText: 'You beat the most players last week: {n} chests for you! Open them in the shop.', popShop: 'Open it in the shop.',
     admShop: 'Shop', admNews: 'News', admEvent: 'Events', admPlayers: 'Accounts', admGive: 'Give', admWho: '{item}: to whom?', admGiveSure: 'Give {item} to {n}?', admGiven: '{item} is on its way to {n}.', admFail: 'That did not work. Are you online and logged in?', admWrite: 'Write your message...', admPublish: 'Publish', admNow: 'Now online:', admNoNews: 'No news right now.', admTake: 'Take down', admPub: 'Published.', admOff: 'Taken down.', admGold: 'Double coins', admGold2: 'Everybody gets twice the coins', admSale: '20% off', admSale2: 'Everything in the shop is cheaper', admRain: 'Golden rain', admRain2: '200 coins fall in the arena, one minute after you press', admOn: 'ON', admOffB: 'OFF', admStart: 'Start', admIn: 'in {n} s', admRains: 'It is raining!', admFind: 'Find a player', admGuest: 'Plays without an account: only this much is known.',
     admVipOn: 'Give VIP', admVipOff: 'Take VIP away', admVipSure: 'Make {n} VIP?', admVipSure2: 'Take VIP away from {n}?', adCoins: 'Coins', adEarned: 'Ever earned', adLands: 'Lands', adChests: 'Free chests', adPotions: 'Potions', adKills: 'Players beaten', adWeek: 'This week', adWins: 'Duels won', adEndless: 'Endless', adWave: 'wave {n}', adSeen: 'Last here'
   },
   tr: {
     friends: 'Arkadaşlar', news: 'Duyuru', sureYes: 'Evet', sureNo: 'Hayır', sureBuy: '{item}: {n} altına almak istediğine emin misin?', sureChest: '{n} altına sandık açmak istediğine emin misin?', tabBanner: 'Banner', slotBanner: 'Banner', fxWaitLine: 'sonra {n} sn bekler', saleNow: '%20 indirim!', shelfRest: 'Epik ve Nadir', slotPotion: 'İksir',
-    vipBuy: 'Satın al', vipCash: 'Ödeme nakit. Oyundan satın alınamaz.', vipHave: 'Sen VIP\'sin!', vipNow: 'Artık VIP\'sin! Altın eşyaların envanterinde.', vip1: 'Altın kılıç, yay, zırh, pelerin ve kedi', vip2: 'İsmin altın, üstünde VIP yazar', vip3: '%20 daha fazla altın', vip4: 'Her gün 5 bedava sandık', vip5: 'Özel VIP banner', vip6: 'Arenaya altın giriş ve altın ayak izi', vip7: 'Sohbette altın mesaj', vip8: 'VIP\'e özel bir günlük görev', vip9: 'Hemen {n} altın', vipCoins: '{n} altın senin!',
+    vipBuy: 'Satın al', vipCash: 'Ödeme nakit. Oyundan satın alınamaz.', vipHave: 'Sen VIP\'sin!', vipNow: 'VIP satın aldınız! Altın eşyaların envanterinde.', vip1: 'Altın kılıç, yay, zırh, pelerin ve kedi', vip2: 'İsmin altın, üstünde VIP yazar', vip3: '%20 daha fazla altın', vip4: 'Her gün 5 bedava sandık', vip5: 'Özel VIP banner', vip6: 'Arenaya altın giriş ve altın ayak izi', vip7: 'Sohbette altın mesaj', vip8: 'VIP\'e özel bir günlük görev', vip9: 'Hemen {n} altın', vipCoins: '{n} altın senin!',
     frFind: 'Oyuncunun ismi', frSearch: 'Ara', frNobody: 'Bu isimde oyuncu yok.', frOn: 'çevrimiçi', frNone: 'Henüz arkadaşın yok. İsmini yazıp ara.', frAdd: 'Arkadaş ekle', frAsked: 'istek gitti', frWants: 'arkadaş olmak istiyor', frYes: 'Kabul', frDrop: 'Sil', frSure: '{n} arkadaşlarından silinsin mi?', frPickOne: 'Yazmak için bir arkadaşını seç.', frQuiet: 'Henüz bir şey yazılmadı. Arkadaşın sonra girse de görür.', frSent: '{n} adlı oyuncuya arkadaşlık isteği gitti.', frFail: 'Olmadı. Bir daha dene.', frMe: 'Bu sensin.',
     kfName: 'Kedi Dövüşü', kfCall: 'kedi dövüşü istiyor!', kfDone: 'Bugünkü {n} kedi dövüşünü bitirdin.', kfFull: '{n} bugünkü {k} kedi dövüşünü bitirdi.', kfWin: 'Senin kedin kazandı!', kfLose: 'Kazanan kedi: {n}', kfLeft: 'Bugün {n} hakkın kaldı', frNow: 'Artık arkadaşsınız!', arRainSoon: 'Altın yağmuru: {t}', arRainNow: 'Altın yağmuru! Altınları topla!', arWeekTab: 'Bu hafta', arPrize: 'Haftayı 1. bitiren (en çok öldüren) {n} sandık kazanır!', arPrizeEnd: '{d} gün {h} saat kaldı',
-    agoNow: 'az önce', agoMin: '{n} dk önce', agoHour: '{n} sa önce', agoDay: '{n} gün önce', popGift: 'Sana hediye geldi!', popWeek: 'Haftanın 1.si sensin!', popWeekText: 'Geçen hafta en çok oyuncuyu sen yendin: {n} sandık senin! Dükkanda aç.', popShop: 'Dükkanda aç.',
+    agoNow: 'az önce', agoMin: '{n} dk önce', agoHour: '{n} sa önce', agoDay: '{n} gün önce', popGift: 'Satın aldınız!', popBought: '{item} eklendi.', giftCoins: '{n} altın', admSend: 'Altın, VIP', admCoins: 'Altın gönder', admHowMany: 'Miktarı yaz', popWeek: 'Haftanın 1.si sensin!', popWeekText: 'Geçen hafta en çok oyuncuyu sen yendin: {n} sandık senin! Dükkanda aç.', popShop: 'Dükkanda aç.',
     admShop: 'Mağaza', admNews: 'Duyuru', admEvent: 'Etkinlik', admPlayers: 'Hesaplar', admGive: 'Hediye et', admWho: '{item}: kime?', admGiveSure: '{item}, {n} adlı oyuncuya gitsin mi?', admGiven: '{item} yola çıktı: {n}.', admFail: 'Olmadı. Bağlantın var mı, hesabına girdin mi?', admWrite: 'Mesajını yaz...', admPublish: 'Yayınla', admNow: 'Şu an yayında:', admNoNews: 'Şu an duyuru yok.', admTake: 'Kaldır', admPub: 'Yayınlandı.', admOff: 'Kaldırıldı.', admGold: '2x altın', admGold2: 'Herkes iki kat altın kazanır', admSale: '%20 indirim', admSale2: 'Dükkandaki her şey ucuzlar', admRain: 'Altın yağmuru', admRain2: 'Bastıktan 1 dakika sonra arenaya 200 altın yağar', admOn: 'AÇIK', admOffB: 'KAPALI', admStart: 'Başlat', admIn: '{n} sn sonra', admRains: 'Yağıyor!', admFind: 'Oyuncu ara', admGuest: 'Hesapsız oynuyor: sadece bu kadarı biliniyor.',
     admVipOn: 'VIP ver', admVipOff: 'VIP\'i al', admVipSure: '{n} VIP olsun mu?', admVipSure2: '{n} artık VIP olmasın mı?', adCoins: 'Altın', adEarned: 'Toplam kazanılan', adLands: 'Diyar', adChests: 'Bedava sandık', adPotions: 'İksir', adKills: 'Yendiği oyuncu', adWeek: 'Bu hafta', adWins: 'Düello zaferi', adEndless: 'Sonsuz', adWave: '{n}. dalga', adSeen: 'Son giriş'
   }
@@ -12950,13 +13010,17 @@ function drawVip() {
   drawHuman(b, 96, 82, 1, { weapon: 'bow', off: 'bow', bowAng: -0.12, bowDraw: 0.75, bow: K.bow, cape: 0.35 + Math.sin(T * 2 + 1) * 0.1 }, K.K, K.sword); fxHeld(b, K.bow, 0.25);
   drawCat(b, { x: 158, y: 82, face: -1, s: 1.45, state: 'sit', anim: T, t: 0, gear: 'vip' }); g.drawImage(B, 0, 0);
 }
-/* the banner in the menu is alive, too */
-function drawMenuBanner() { const cv = $('m-ban'); if (drawMenuBanner.t && T - drawMenuBanner.t < 0.09 && T >= drawMenuBanner.t) return; drawMenuBanner.t = T; bannerDraw(cv.getContext('2d'), save.look.banner); }
-/* the name on it: as large as fits. Members' names are gold or black on every banner */
-function bannerName() {
-  const el = $('m-nick'), box = $('m-acc'), B = BANNERS[save.look.banner] || BANNERS.plain, m = online() ? Net.mine() : '', n = save.nick || lang('account'), h = box.clientHeight || 66, w = (box.clientWidth || 194) * 0.66; el.textContent = n; el.className = m ? 'nm-' + m : '';
-  el.style.color = B.name; el.style.setProperty('--e', B.edge); if (m) { el.style.removeProperty('color'); el.style.removeProperty('--e'); } el.style.fontSize = Math.max(9, Math.min(h * 0.43, w / Math.max(3, n.length) / 0.56)).toFixed(1) + 'px';
+/* ---------- the banner in the menu is alive, and your name is woven into it: twice as fine as the cloth, without soft edges, and it moves with the folds ---------- */
+const MBAN = { t: 0, name: '', low: null };
+function drawMenuBanner() {
+  const cv = $('m-ban'); if (MBAN.t && T - MBAN.t < 0.09 && T >= MBAN.t) return; MBAN.t = T; const g = cv.getContext('2d'), id = save.look.banner; if (!MBAN.low) MBAN.low = mkCanvas(BAN_W, BAN_H);
+  bannerDraw(MBAN.low.getContext('2d'), id); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(MBAN.low, 0, 0, cv.width, cv.height); bannerNameDraw(g, MBAN.name, id, online() ? Net.mine() : '');
 }
+/* its size: whole pixels of the screen for each pixel of the cloth wherever there are enough of them, so that the letters stay sharp */
+function bannerSize() {
+  const el = $('m-acc'), d = window.devicePixelRatio || 1, w0 = $('m-ban').width; el.style.width = ''; const k = el.offsetWidth * d / w0; if (!k) return; $('m-ban').style.imageRendering = k < 0.8 ? 'auto' : ''; if (k >= 0.8) el.style.width = (w0 * Math.max(1, Math.floor(k * 2 + 0.3) / 2) / d).toFixed(2) + 'px';
+}
+function bannerName() { bannerSize(); titlePlace(); const n = save.nick || lang('account'); if (n !== MBAN.name) { MBAN.name = n; MBAN.t = 0; } $('m-acc').setAttribute('aria-label', lang('account') + ': ' + n); }
 /* ui/friends.js: friends: who is online, who was here when, and writing to them, also when they are away */
 
 const FRI = { sel: '', talk: null, found: null, busy: false };
@@ -12990,13 +13054,21 @@ function bindFriends() {
 }
 /* ui/admin.js: the owner's page: presents out of the shop, news, events and accounts. What it may do is decided by the rules of the database, not by this page */
 
-const ADM = { tab: 'shop', kind: 'chest', who: null, list: null, q: '', t: 0 }, ADM_TABS = [['shop', 'admShop'], ['news', 'admNews'], ['event', 'admEvent'], ['players', 'admPlayers']];
+const ADM = { tab: 'shop', kind: 'send', coins: '', who: null, list: null, q: '', t: 0 }, ADM_TABS = [['shop', 'admShop'], ['news', 'admNews'], ['event', 'admEvent'], ['players', 'admPlayers']];
+const ADM_KINDS = () => [['send', 'admSend']].concat(SHOP_TABS.filter(([id]) => id !== 'chest' && id !== 'potion'));
 function openAdmin() { if (Net.mine() !== 'admin') return; sfx('ui'); state = 'admin'; ADM.who = null; buildAdmin(''); showScreen('scr-admin'); Net.beat(); }
 function buildAdmin(note) {
   if (note != null) $('adm-note').textContent = note; $('adm-tabs').innerHTML = tabsHTML(ADM_TABS, ADM.tab); const box = $('adm-items'); clearInterval(ADM.t);
-  if (ADM.tab === 'shop') {
-    const act = (k) => 'give:' + k, L = ADM.kind === 'potion' || ADM.kind === 'chest' ? [] : SHOP[ADM.kind].filter((it) => it.price).sort((a, b) => b.price - a.price);
-    box.innerHTML = '<div class="tabs adm-kinds">' + tabsHTML(SHOP_TABS, ADM.kind) + '</div><div class="it-grid" style="--n:' + (L.length ? 4 : 1) + '">' + (L.length ? L.map((it) => itemCard(act(ADM.kind + ':' + it.id), thumbImg(ADM.kind, it.id), langName(it.name), [], lang('admGive'), 'buy', tint(ADM.kind, it), rareName(it))).join('') : itemCard(act(ADM.kind), giftPic(ADM.kind), giftName(ADM.kind), [], lang('admGive'), 'buy', '', '')) + '</div>'; return;
+  box.classList.toggle('adm-shop', ADM.tab === 'shop');
+  if (ADM.tab === 'shop') {      // the same shelves as in the shop; coins, VIP, chests and potions on the first page
+    const tabs = '<div class="tabs adm-kinds" role="tablist">' + shopTabs(ADM_KINDS(), ADM.kind) + '</div>', give = (k, pic, name, style) => shelfItem('give:' + k, pic, name, lang('admGive'), 'give', style || '');
+    if (ADM.kind === 'send') {
+      box.innerHTML = tabs + '<div class="wall"><div class="shelves"><form id="adm-coins" class="adm-coins" autocomplete="off">' + giftPic('coins') + '<b>' + lang('admCoins') + '</b><input id="adm-n" class="field" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" value="' + esc(ADM.coins) + '" placeholder="' + esc(lang('admHowMany')) + '" aria-label="' + esc(lang('admHowMany')) + '"><button type="submit" class="btn leaf small">' + lang('admGive') + '</button></form>' +
+        shelf('', 1, [give('vip', thumbImg('armor', 'vip'), 'VIP', tint('armor', lookItem('armor', 'vip'))), give('chest', giftPic('chest'), giftName('chest')), give('potion', giftPic('potion'), giftName('potion'))], 'one') + '</div></div>';
+      const f = $('adm-n'); f.addEventListener('input', () => { ADM.coins = f.value = f.value.replace(/\D/g, ''); }); f.addEventListener('keydown', (e) => { if (e.code !== 'Escape') e.stopPropagation(); }); $('adm-coins').addEventListener('submit', (e) => { e.preventDefault(); adminCoins(); }); return;
+    }
+    const L = SHOP[ADM.kind].filter((it) => it.price), leg = L.filter((it) => it.sp), rest = L.filter((it) => !it.sp).reverse(), best = Math.max(0, ...rest.map(rareOf)), one = (it) => give(ADM.kind + ':' + it.id, thumbImg(ADM.kind, it.id), langName(it.name), tint(ADM.kind, it));
+    box.innerHTML = tabs + '<div class="wall"><div class="shelves">' + shelf(lang('special'), 3, leg.map(one)) + shelf(best > 1 ? lang('shelfRest') : lang('rare1'), best, rest.map(one)) + '</div></div>'; return;
   }
   if (ADM.tab === 'news') {
     const n = Net.news(); box.innerHTML = '<div class="adm-news"><textarea id="adm-text" class="field" maxlength="240" placeholder="' + esc(lang('admWrite')) + '"></textarea><div class="row"><button type="button" class="btn leaf small" data-act="publish">' + lang('admPublish') + '</button></div><p>' + (n ? lang('admNow') + ' <b>' + esc(n.m) + '</b>' : lang('admNoNews')) + '</p>' + (n ? '<div class="row"><button type="button" class="btn wood small" data-act="unpublish">' + lang('admTake') + '</button></div>' : '') + '</div>';
@@ -13021,9 +13093,17 @@ async function adminInfo() {
   box.innerHTML = '<h3' + (r.club ? ' class="cl-' + r.club + '"' : '') + '>' + esc(w.n) + '</h3><dl>' + L.join('') + '</dl>' + (s ? '' : '<p class="ar-note">' + lang('admGuest') + '</p>') + (r.club === 'admin' ? '' : '<button type="button" class="btn small ' + (r.vip ? 'wood' : 'brass') + '" data-act="vip:' + (r.vip ? 0 : 1) + '">' + lang(r.vip ? 'admVipOff' : 'admVipOn') + '</button>') +
     '<div class="adm-bag">' + bagOf.map(([k, it, n]) => '<span class="slot' + (look && look[k] === it.id ? ' sel' : '') + '"' + tint(k, it) + ' title="' + esc(fullName(k, it)) + '"><span class="ip">' + thumbImg(k, it.id) + '</span>' + (n > 1 ? '<i class="n">x' + n + '</i>' : '') + '</span>').join('') + '</div>';
 }
+/* coins: the amount first, then to whom */
+function adminCoins() {
+  const n = Math.min(+ADM.coins || 0, Net.coinsMost); if (n < 1) { sfx('ui'); $('adm-note').textContent = lang('admHowMany'); $('adm-n').focus(); return; } $('adm-n').blur(); adminSend('coins:' + n, giftName('coins', n), 'coins');
+}
+function adminSend(k, item, pic) {
+  const say = (ok, n) => { if (ok) ADM.coins = ''; if (state === 'admin') buildAdmin(lang(ok ? 'admGiven' : 'admFail', { item, n })); }; sfx('ui');
+  askPlayer(lang('admWho', { item }), (p) => askSure(lang(k === 'vip' ? 'admVipSure' : 'admGiveSure', { item, n: p.n }), k === 'vip' ? thumbImg('armor', 'vip') : giftPic(pic || k), () => (k === 'vip' ? Net.admin.vip(p.uid, true) : Net.admin.gift(p.uid, k, 1)).then((ok) => say(ok, p.n))));
+}
 function adminAct(act) {
   const say = (ok, good, v) => { if (state === 'admin') buildAdmin(lang(ok ? good : 'admFail', v)); }; sfx('ui');
-  if (act.startsWith('give:')) { const k = act.slice(5), item = giftName(k); askPlayer(lang('admWho', { item }), (p) => askSure(lang('admGiveSure', { item, n: p.n }), giftPic(k), () => Net.admin.gift(p.uid, k, 1).then((ok) => say(ok, 'admGiven', { item, n: p.n })))); return; }
+  if (act.startsWith('give:')) { const k = act.slice(5); adminSend(k, k === 'vip' ? 'VIP' : giftName(k)); return; }
   if (act === 'publish') { const m = $('adm-text').value.replace(/\s+/g, ' ').trim(); if (m) Net.admin.news(m).then((ok) => say(ok, 'admPub')); return; } if (act === 'unpublish') { Net.admin.news('').then((ok) => say(ok, 'admOff')); return; }
   if (act === 'gold' || act === 'sale') { Net.admin.flag(act, !(act === 'gold' ? Net.goldOn() : Net.saleOn())).then((ok) => { if (!ok) say(false); else setTimeout(() => { if (state === 'admin' && ADM.tab === 'event') buildAdmin(''); }, 300); }); return; }
   if (act === 'rain') { Net.admin.rain().then((ok) => { if (!ok) say(false); else setTimeout(() => { if (state === 'admin' && ADM.tab === 'event') buildAdmin(''); }, 300); }); return; }
@@ -13053,7 +13133,7 @@ const TEXT = {
     signUp: 'New account', logIn: 'Log in', logOut: 'Log out', accIn: 'Your account', accSaved: 'Your knight is saved here. Log in with the same e-mail on your other device.', accWait: 'One moment...', accHello: 'Done! Your knight is saved to your account.', accFresh: 'Done! Your new account starts fresh.', accCopy: 'This knight belongs to an account. Log in to go on with it. A new account starts fresh.',
     accSure: 'Log out? Your knight stays safe in your account and comes back when you log in. This device starts fresh.', accBye: 'Logged out. Your knight is safe in your account.', accNotYet: 'You are still logged in: your last progress could not be saved to your account. Check your connection and try again.', gift: 'A present for you: {n} coins!', giftItem: 'A present for you: {item}!', giftBack: '{n} coins were taken back.', forgot: 'Forgot password?', forgotFirst: 'Write your e-mail above first.', forgotSent: 'If this e-mail has an account, a link is on its way. It comes from {m}. Look in the spam folder too.',
     errEmail: 'This e-mail does not look right.', errTaken: 'This e-mail already has an account. Press Log in.', errWeak: 'The password needs 6 letters or more.', errWrong: 'Wrong e-mail or password.', errMany: 'Too many tries. Wait a little.', errNet: 'No connection right now. Try again later.',
-    chooseQuest: 'Choose your quest', begin: 'Begin', mapLabel: 'Map of the lands.', locked: 'locked', stars: '{n} stars',
+    nextLand: 'Land {n}: {name}', chooseQuest: 'Choose your quest', begin: 'Begin', mapLabel: 'Map of the lands.', locked: 'locked', stars: '{n} stars',
     tabPotion: 'Potions', tabSword: 'Swords', tabBow: 'Bows', tabArmor: 'Armor', tabCape: 'Capes', tabKitty: 'Kitty',
     slotSword: 'Sword', slotBow: 'Bow', slotArmor: 'Armor', strength: 'Strength +{n}%', power: 'Power +{n}%', slotCape: 'Cape', slotKitty: 'Kitty',
     potionName: 'Healing Potion', potionSub: 'Heals 2 hearts. Carrying {n}/{max}', bagFull: 'Bag full', buy: 'Buy', owned: 'Owned',
@@ -13084,7 +13164,7 @@ const TEXT = {
     signUp: 'Yeni hesap', logIn: 'Giriş yap', logOut: 'Çıkış yap', accIn: 'Hesabın', accSaved: 'Şövalyen burada kayıtlı. Diğer cihazında aynı e-postayla giriş yap.', accWait: 'Bir saniye...', accHello: 'Tamam! Şövalyen hesabına kaydedildi.', accFresh: 'Tamam! Yeni hesabın sıfırdan başlıyor.', accCopy: 'Bu şövalye bir hesaba ait. Onunla devam etmek için giriş yap. Yeni hesap sıfırdan başlar.',
     accSure: 'Çıkış yapılsın mı? Şövalyen hesabında güvende kalır, giriş yapınca geri gelir. Bu cihaz sıfırdan başlar.', accBye: 'Çıkış yapıldı. Şövalyen hesabında güvende.', accNotYet: 'Hâlâ giriş yapmış durumdasın: son ilerlemen hesabına kaydedilemedi. Bağlantını kontrol edip tekrar dene.', gift: 'Sana bir hediye: {n} altın!', giftItem: 'Sana bir hediye: {item}!', giftBack: '{n} altın geri alındı.', forgot: 'Şifreni mi unuttun?', forgotFirst: 'Önce yukarıya e-postanı yaz.', forgotSent: 'Bu e-postanın hesabı varsa bir bağlantı yola çıktı. {m} adresinden gelir. Spam klasörüne de bak.',
     errEmail: 'Bu e-posta doğru görünmüyor.', errTaken: 'Bu e-postanın zaten hesabı var. Giriş yap\'a bas.', errWeak: 'Şifre en az 6 harf olmalı.', errWrong: 'E-posta ya da şifre yanlış.', errMany: 'Çok fazla denedin. Biraz bekle.', errNet: 'Şu an bağlantı yok. Sonra tekrar dene.',
-    chooseQuest: 'Görevini seç', begin: 'Başla', mapLabel: 'Diyarların haritası.', locked: 'kilitli', stars: '{n} yıldız',
+    nextLand: '{n}. diyar: {name}', chooseQuest: 'Görevini seç', begin: 'Başla', mapLabel: 'Diyarların haritası.', locked: 'kilitli', stars: '{n} yıldız',
     tabPotion: 'İksirler', tabSword: 'Kılıçlar', tabBow: 'Yaylar', tabArmor: 'Zırhlar', tabCape: 'Pelerinler', tabKitty: 'Kitty',
     slotSword: 'Kılıç', slotBow: 'Yay', slotArmor: 'Zırh', strength: 'Dayanıklılık +%{n}', power: 'Güç +%{n}', slotCape: 'Pelerin', slotKitty: 'Kitty',
     potionName: 'Şifa İksiri', potionSub: '2 kalp iyileştirir. Çantada {n}/{max}', bagFull: 'Çanta dolu', buy: 'Al', owned: 'Sende var',
@@ -13170,8 +13250,8 @@ function toMenu() { leaveFriends(); state = 'menu'; Input.reset(); refreshCoins(
 /* the menu's small extras: your name, the arena's lock, the note about accounts, and a mark on Daily until today's challenge is won */
 const arenaOpen = () => save.unlocked > 3, online = () => typeof Net !== 'undefined';
 function refreshMenu() {
-  bannerName(); drawMenuBanner.t = 0; const un = online() ? Net.unread() : 0; $('m-fr-n').hidden = !un; $('m-fr-n').textContent = un; $('m-news').hidden = !online() || !Net.news(); $('m-admin').hidden = !online() || Net.mine() !== 'admin'; $('m-arena').classList.toggle('locked', !arenaOpen());
-  $('m-daily').classList.toggle('new', save.daily.last !== dayId()); $('m-note').hidden = !online() || !!Net.email;
+  bannerName(); MBAN.t = 0; const un = online() ? Net.unread() : 0; $('m-fr-n').hidden = !un; $('m-fr-n').textContent = un; $('m-news').hidden = !online() || !Net.news(); $('m-admin').hidden = !online() || Net.mine() !== 'admin'; $('m-arena').classList.toggle('locked', !arenaOpen());
+  const go = Math.min(save.unlocked, LEVELS.length); $('m-next').textContent = lang('nextLand', { n: go, name: langName(LEVELS[go - 1].name) }); $('m-daily').classList.toggle('new', save.daily.last !== dayId()); $('m-note').hidden = !online() || !!Net.email;
 }
 let noteT = 0;
 function menuNote(text) { const el = $('m-tip'); el.textContent = text; el.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { el.hidden = true; }, 2600); }
@@ -13608,8 +13688,11 @@ function renderFx(dt) {
 }
 /* ui/title.js: the scene behind the title */
 
-/* ---------- title scene: the knight and the cat walk through the twilight forest ---------- */
-const Title = { cam: 0, amb: null };
+/* ---------- title scene: the knight and the cat walk through the twilight forest. Once you are past the first page they come close:
+   large, in everything they wear, in the free place left of the buttons (near: 0 far away, 1 close) ---------- */
+const Title = { cam: 0, amb: null, near: 0, left: 0, floor: 0, a: null, b: null };
+/* where the buttons of the main menu leave room, in units of the game */
+function titlePlace() { const k = VW / Math.max(1, $('scr-menu').getBoundingClientRect().width), n = $('m-modes').getBoundingClientRect(), d = $('m-dock').getBoundingClientRect(); if (n.width && d.width) { Title.left = n.left * k; Title.floor = d.top * k; } }
 function renderTitle(c, dt) {
   const th = buildTheme('title'), sp = 18;
   Title.cam += dt * sp;
@@ -13620,17 +13703,30 @@ function renderTitle(c, dt) {
   updateAmbient(Title.amb, dt, dt * sp);
   b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
   drawSceneBack(b, th, cam);
-  const kx = cam + safe.l / ZOOM + Math.max(56, (VW / ZOOM) * 0.15), ph = T * 4.5, A = 4;
-  composeEntities(b, th, (e) => {
-    shadowAt(e, kx, 10);
-    drawKnight(e, kx, GROUND, 1, { feet: [Math.sin(ph) * A, -Math.max(0, Math.cos(ph)) * 3, -Math.sin(ph) * A, -Math.max(0, -Math.cos(ph)) * 3],
-      bob: Math.abs(Math.sin(ph)) > 0.8 ? -1 : 0, cape: 0.45 + Math.sin(T * 2.4) * 0.12, arm: 0.85, reach: 0.75, wpn: -1.1, weapon: 'sword', off: 'down' }, heroSword());
-    drawCat(e, { x: kx + 40, y: GROUND, face: 1, state: 'run', anim: T * 0.3, t: 0 });
-  }, null);
+  const dx = safe.l / ZOOM + Math.max(56, (VW / ZOOM) * 0.15), kx = cam + dx; Title.near = state === 'title' ? 0 : Math.min(1, Title.near + dt * 2.4);
+  const u = Title.floor ? easeInOut(Title.near) : 0, up = u * Math.max(0, 318 - (Title.floor - 11)) / ZOOM;      // (the ground rises above the wooden bar)
+  composeEntities(b, th, (e) => { if (u) return; shadowAt(e, kx, 10); titleTwo(e, kx, kx + 40, GROUND); }, null);
   drawSceneFront(b, th, cam, Title.amb);
   drawLights(b);
-  blitWorld(c, cam, 0, 0);
-  vignette(c, th.vig);
+  blitWorld(c, cam, 0, -up); if (up > WB.M) c.drawImage(WB.cv, 0, WB.h - 1, WB.w, 1, 0, H - (up - WB.M) * ZOOM - 1, VW, (up - WB.M) * ZOOM + 2);
+  vignette(c, th.vig); if (u) titleNear(c, u, dx * ZOOM, 318 - up * ZOOM);
+}
+/* the two of them, walking on the line y */
+function titleTwo(e, x, cat, y) {
+  const ph = T * 4.5, A = 4;
+  drawKnight(e, x, y, 1, { feet: [Math.sin(ph) * A, -Math.max(0, Math.cos(ph)) * 3, -Math.sin(ph) * A, -Math.max(0, -Math.cos(ph)) * 3],
+    bob: Math.abs(Math.sin(ph)) > 0.8 ? -1 : 0, cape: 0.45 + Math.sin(T * 2.4) * 0.12, arm: 0.85, reach: 0.75, wpn: -1.1, weapon: 'sword', off: 'down' }, heroSword());
+  drawCat(e, { x: cat, y, groundY: y, face: 1, state: 'run', anim: T * 0.3, t: 0 });
+}
+/* large: painted small in a picture of their own (the knight at x 50, the cat's nose ends at 120), with the same dark line around them as in a fight. far, y: where they stand as long as they are far away */
+function titleNear(c, u, far, y) {
+  const W = 156, HH = 104, gy = 92, room = Title.left - safe.l - 30, K1 = clamp(room / 88, ZOOM, 3.05), K = lerp(ZOOM, K1, u), x1 = safe.l + 16 + (room - 88 * K1) * 0.8 - 32 * K1, x0 = lerp(far - 50 * ZOOM, x1, u), foot = y + u, y0 = foot - gy * K;
+  if (!Title.a) { Title.a = mkCanvas(W, HH); Title.b = mkCanvas(W, HH); } const a = Title.a.getContext('2d'), b = Title.b.getContext('2d'), plain = (q) => { q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; };
+  plain(a); a.clearRect(0, 0, W, HH); lateFor = a; try { titleTwo(a, 50, lerp(90, 98, u), gy); } finally { lateFor = null; } plain(a);
+  plain(b); b.clearRect(0, 0, W, HH); b.drawImage(Title.a, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = 'rgba(14,10,12,.86)'; b.fillRect(0, 0, W, HH); plain(b); lateOut(a); plain(a);
+  const gx = x0 + 62 * K, gh = foot - 46 * K, g = c.createRadialGradient(gx, gh, 10, gx, gh, 190); g.addColorStop(0, 'rgba(255,196,110,' + (0.28 * u).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,170,80,0)'); c.fillStyle = g; c.fillRect(gx - 190, gh - 190, 380, 380);
+  c.fillStyle = 'rgba(8,6,8,.42)'; for (const x of [50, lerp(90, 98, u)]) { c.beginPath(); c.ellipse(x0 + x * K, foot + 1, 15 * K, 1.7 * K, 0, 0, Math.PI * 2); c.fill(); }
+  c.imageSmoothingEnabled = false; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) c.drawImage(Title.b, x0 + i * K, y0 + j * K, W * K, HH * K); c.drawImage(Title.a, x0, y0, W * K, HH * K);
 }
 /* main/loop.js: the size of the screen, and the main loop: one picture after the other */
 
@@ -13723,7 +13819,7 @@ function boot() {
   if (online()) Net.onOut = () => { if (state === 'arena') arOut(); if (state !== 'title') { goMenu(); menuNote(lang('accBye')); } };   // logged out in another window
   if (online()) { Net.onClub = clubChanged; Net.onPresent = presentsCame; Net.onFriends = () => { if (state === 'menu') refreshMenu(); else if (state === 'friends' && !FRI.found) buildFriends(); }; }
   bindWindows(); bindFriends(); bindAdmin(); bannerFont(); $('m-fr-ic').src = AR_ICONS.men().toDataURL(); $('m-vip').addEventListener('click', openVip); $('vip-back').addEventListener('click', leaveVip); $('vip-buy').addEventListener('click', vipBuy); $('m-admin').addEventListener('click', openAdmin); $('m-news').addEventListener('click', () => newsShow(false)); $('m-friends').addEventListener('click', () => withNick(openFriends));
-  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (state === 'menu') bannerName(); });
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { MBAN.t = 0; });
   $('mode-go').addEventListener('click', modeGo); bindKeys();
   $('m-armory').addEventListener('click', () => openArmory());
   $('m-shop').addEventListener('click', () => openShop());
