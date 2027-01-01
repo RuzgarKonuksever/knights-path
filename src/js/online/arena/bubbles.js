@@ -6,9 +6,28 @@ const arFont = (px) => '700 ' + px + 'px "Germania One", "Pixelify Sans", monosp
 const arWide = (txt, px) => { c.font = arFont(px); return c.measureText(txt).width; };
 function arPlate(w, h, paint) { const k = SCALE * DPR, cv = mkCanvas(w * k, h * k), x = cv.getContext('2d'); x.scale(k, k); paint(x); return { cv, w: cv.width / k, h: cv.height / k }; }
 function arTag(q) {
-  if (q.tag) return q.tag; const club = arClub(q); if (club) { const word = club === 'vip' ? 'VIP' : 'ADMIN', nm = arText(q.n), w = Math.max(arWide(nm, 13), arWide(word, 11)) + 9; return (q.tag = arPlate(w, 31, (x) => { outlined(x, word, w / 2, 8, club, 'center', 11); outlined(x, nm, w / 2, 21.5, club, 'center', 13); })); }
+  if (q.tag) return q.tag; const club = arClub(q); if (club === 'admin') return (q.tag = arAdminTag(arText(q.n)));
+  if (club) { const nm = arText(q.n), w = Math.max(arWide(nm, 13), arWide('VIP', 11)) + 9; return (q.tag = arPlate(w, 31, (x) => { outlined(x, 'VIP', w / 2, 8, club, 'center', 11); outlined(x, nm, w / 2, 21.5, club, 'center', 13); })); }
   const name = arText(q.n), nw = arWide(name, 12), bt = q.bot ? lang('arBot') : '', bw = bt ? arWide(bt, 9.5) + 8 : 0, w = nw + (bw ? bw + 5 : 0) + 8;
   return (q.tag = arPlate(w, 18, (x) => { outlined(x, name, 4, 9, q === AR.me ? '#f7d774' : '#f6eed8', 'left', 12); if (bt) { x.fillStyle = 'rgba(18,12,8,.9)'; rr(x, nw + 8, 2, bw + 1, 14, 3); x.fill(); x.fillStyle = '#66707e'; rr(x, nw + 9, 3, bw - 1, 12, 2.5); x.fill(); x.font = arFont(9.5); x.fillStyle = '#f2ead6'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(bt, nw + 8.5 + bw / 2, 9.4); } }));
+}
+/* ADMIN: a pointed plate of black iron with a skull, the name below in steel. arAdminFx: dark smoke behind the plate, and now and then a light runs over it */
+const AR_ADM = { h: 17, px: 11, gap: 1.7 };
+function arAdminTag(name) {
+  const { h, px, gap } = AR_ADM, word = [...'ADMIN'], ww = word.map((ch) => arWide(ch, px)), pw = ww.reduce((a, b) => a + b + gap, 0) + 35, w = Math.max(arWide(name, 15), pw) + 10;
+  const tag = arPlate(w, h + 21, (x) => {
+    const x0 = (w - pw) / 2, x1 = x0 + pw, y0 = 2, y1 = y0 + h - 2, ym = (y0 + y1) / 2, shape = (d) => { x.beginPath(); x.moveTo(x0 + 7 + d * 0.5, y0 + d); x.lineTo(x1 - 7 - d * 0.5, y0 + d); x.lineTo(x1 - d * 1.4, ym); x.lineTo(x1 - 7 - d * 0.5, y1 - d); x.lineTo(x0 + 7 + d * 0.5, y1 - d); x.lineTo(x0 + d * 1.4, ym); x.closePath(); };
+    shape(0); x.lineJoin = 'miter'; x.lineWidth = 2.6; x.strokeStyle = 'rgba(5,6,7,.9)'; x.stroke(); const rim = x.createLinearGradient(0, y0, 0, y1); rim.addColorStop(0, '#f4f8fb'); rim.addColorStop(0.5, '#87929c'); rim.addColorStop(1, '#3b4249'); x.fillStyle = rim; x.fill();
+    shape(1.1); const iron = x.createLinearGradient(0, y0, 0, y1); iron.addColorStop(0, '#33383e'); iron.addColorStop(0.5, '#191c1f'); iron.addColorStop(0.52, '#0c0d0f'); iron.addColorStop(1, '#16181b'); x.fillStyle = iron; x.fill();
+    const s = 1.15, sx = x0 + 9, sy = ym - 4.4; x.fillStyle = '#e6ecf1'; for (const [a, b, c1, d] of [[1, 0, 6, 1], [0, 1, 8, 4], [1, 5, 6, 1], [2, 6, 1, 1.6], [3.6, 6, 1, 1.6], [5.2, 6, 1, 1.6]]) x.fillRect(sx + a * s, sy + b * s, c1 * s, d * s); x.fillStyle = '#0c0d0f'; for (const a of [1.4, 4.6]) x.fillRect(sx + a * s, sy + 2 * s, 2 * s, 2 * s); x.fillRect(sx + 3.6 * s, sy + 4.1 * s, 0.9 * s, 1 * s);
+    x.font = arFont(px); x.textAlign = 'left'; x.textBaseline = 'middle'; let at = sx + 8 * s + 5; word.forEach((ch, i) => { x.fillStyle = '#000000'; x.fillText(ch, at, ym + 1.7); x.fillStyle = steelInk(x, ym - px * 0.4, ym + px * 0.44); x.fillText(ch, at, ym + 0.7); at += ww[i] + gap; });
+    outlined(x, name, w / 2, h + 11, 'admin', 'center', 15);
+  }); tag.adm = pw; return tag;
+}
+function arAdminFx(c, p, x, y, a, front) {
+  const w = p.adm, h = AR_ADM.h, x0 = x - w / 2; if (!front) { for (let i = 0; i < 11; i++) { const v = T * 0.42 + fxr(i * 5), F = Math.floor(v), u = v - F, j = F * 7 + i; fxWisp(c, x0 + 4 + fxr(j * 5) * (w - 8), y + 6 - u * 13, 2 + 2.6 * Math.sin(Math.PI * u), SMOKE[j & 3], 0.5 * (1 - u) * a, j * 7); } c.globalAlpha = 1; return; }
+  const u = (T * 0.36) % 1; if (u > 0.34) return; const m = x0 - 8 + (w + 16) * (u / 0.34), g = c.createLinearGradient(m - 9, 0, m + 9, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.save(); c.globalAlpha = a; c.beginPath(); c.moveTo(x0 + 7, y + 2); c.lineTo(x0 + w - 7, y + 2); c.lineTo(x0 + w, y + 2 + (h - 2) / 2); c.lineTo(x0 + w - 7, y + h); c.lineTo(x0 + 7, y + h); c.lineTo(x0, y + 2 + (h - 2) / 2); c.clip(); c.fillStyle = g; c.fillRect(m - 9, y, 18, h + 2); c.restore();
 }
 function arWrap(text, max, px) {   // like wrapLines, but it also breaks endless words
   c.font = arFont(px); const out = []; let cur = '';
@@ -36,12 +55,12 @@ function arWords(c, folk, z) {
   }
   /* names that would cover each other move up a little; the knight in front keeps the place */
   const laid = []; for (let i = folk.length - 1; i >= 0; i--) {
-    const q = folk[i], p = arTag(q), x = (q.lx = arHold(X(q.x), p.w)) - p.w / 2, y1 = Y(q.y) - 53 * z - 3, y0 = y1 - (q.b ? 22 : 0) - (p.h > 24 ? 26 : 13); let up = 0;
+    const q = folk[i], p = arTag(q), x = (q.lx = arHold(X(q.x), p.w)) - p.w / 2, y1 = Y(q.y) - 53 * z - 3, y0 = y1 - (q.b ? 22 : 0) - (p.adm ? 34 : p.h > 24 ? 26 : 13); let up = 0;
     for (let n = 0; n < laid.length; n++) { const o = laid[n]; if (x < o.x + o.w - 6 && x + p.w - 6 > o.x && y1 - up > o.y0 + 0.01 && y0 - up < o.y1) { up = y1 - o.y0; n = -1; } }
     laid.push({ x, w: p.w, y0: y0 - up, y1: y1 - up }); q.up = q.up == null ? up : q.up + (up - q.up) * 0.18;
   }
   for (const q of folk) {
-    const p = arTag(q), x = q.lx, y = Y(q.y) - 53 * z - p.h - q.up; put(p, x - p.w / 2, y, q.a);
+    const p = arTag(q), x = q.lx, y = Y(q.y) - 53 * z - p.h - q.up; if (p.adm) arAdminFx(c, p, x, y, q.a, false); put(p, x - p.w / 2, y, q.a); if (p.adm) arAdminFx(c, p, x, y, q.a, true);
     if (q.b) { const ic = q.eye ? dlEyeIcon() : q.deal ? AR_ICONS.trade() : MENU_ICONS.versus(), s = q.eye ? 1 : 1.15, by = y - 16 + Math.sin(T * 6) * 1.2; c.globalAlpha = 0.92 * q.a; c.fillStyle = q.eye ? 'rgba(34,44,56,.94)' : 'rgba(62,20,16,.94)'; circ(c, x, by + 8, 11.5); c.strokeStyle = '#d4b05a'; c.lineWidth = 1.4; c.stroke(); c.imageSmoothingEnabled = false; c.drawImage(ic, x - (ic.width * s) / 2, by + 8 - (ic.height * s) / 2, ic.width * s, ic.height * s); c.imageSmoothingEnabled = true; }
   }
   const up = AR.t - AR.lit; if (up < 1.6) { c.globalAlpha = clamp((1.6 - up) / 0.4, 0, 1); outlined(c, '+5', X(A.SX), Y(A.SY - 20) - 34 * (1 - (1 - Math.min(1, up / 1.1)) ** 2), '#ffdf7a', 'center', 20); }   // the coins from the plate

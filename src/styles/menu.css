@@ -1,11 +1,23 @@
 /* menu.css: the main menu */
 
-/* main menu, pause menu and settings: straight rows of equal wooden buttons */
-.sign.sm { padding: clamp(4px, 1.6vh, 10px) clamp(18px, 4vw, 38px) clamp(6px, 2vh, 12px); }
-.sign.sm .title { font-size: clamp(30px, 11vh, 66px); }
-.menu-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(8px, 2.6vh, 16px); width: min(860px, 100%); }
-.menu-grid .mbtn { position: relative; flex-direction: column; gap: 3px; height: clamp(50px, 19.5vh, 104px); font-size: clamp(14px, 4.9vh, 24px); letter-spacing: .01em; }
-.menu-grid .mi { height: 1.35em; }
+/* the sign with the name of the game */
+.sign.sm { padding: clamp(3px, 1.2vh, 8px) clamp(16px, 3.4vw, 32px) clamp(5px, 1.6vh, 10px); }
+.sign.sm .title { font-size: clamp(26px, 9.6vh, 66px); }
+/* the main menu: --h and --w are one hundredth of the height and width of the screen, also where the pages are enlarged on a big monitor (--z).
+   The knight and his cat stand on the left (ui/title.js measures the free place), the ways to play on the right, a wooden bar with everything else at the bottom */
+#scr-menu { --h: calc(1vh / var(--z, 1)); --w: calc(1vw / var(--z, 1)); display: block; padding: 0; } #scr-menu[hidden] { display: none; }
+#scr-menu .sign { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; top: max(calc(5 * var(--h)), env(safe-area-inset-top, 0px)); }
+.m-modes { position: absolute; top: calc(27.5 * var(--h)); right: max(18px, calc(env(safe-area-inset-right, 0px) + 10px)); width: min(calc(46.5 * var(--w)), calc(120 * var(--h))); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(2.6 * var(--h)); }
+.m-modes .mbtn { position: relative; flex-direction: column; gap: 2px; height: calc(21 * var(--h)); padding: 0 .2em; font-size: min(calc(4.7 * var(--h)), calc(2.1 * var(--w))); letter-spacing: .01em; } .m-modes .mbtn .mi { height: calc(8.4 * var(--h)); }
+.m-modes .mbtn.first { grid-column: 1 / -1; flex-direction: row; gap: .55em; height: calc(26 * var(--h)); font-size: min(calc(11.5 * var(--h)), calc(5.9 * var(--w))); background: linear-gradient(#a8443a, #7a2a22 55%, #64201a);
+  box-shadow: inset 0 0 0 2px #d8ae5c, inset 0 4px 0 rgba(255, 200, 160, .2), 0 5px 0 #140a07, 0 0 26px rgba(230, 120, 60, .35), 0 10px 18px rgba(0, 0, 0, .45); }
+.m-modes .mbtn.first .mi { height: 1.35em; } .m-modes .first > span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; } .m-modes .first small { margin-top: .35em; font-size: .36em; font-weight: 600; letter-spacing: .02em; color: #f0cf9a; }
+.m-modes .mbtn.first:active { transform: translateY(3px); box-shadow: inset 0 0 0 2px #d8ae5c, 0 2px 0 #140a07; }
+.m-dock { position: absolute; left: 0; right: 0; bottom: 0; height: max(44px, calc(12 * var(--h))); box-sizing: border-box; display: flex; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); border-top: 3px solid #1a120c; background: linear-gradient(#6e5139, #4a3626 70%, #3a291c); box-shadow: inset 0 2px 0 rgba(216, 174, 92, .55), 0 -6px 16px rgba(0, 0, 0, .4); }
+.m-dock .mbtn { flex: 1 1 0; height: auto; padding: 0 .2em; gap: .45em; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: calc(4.6 * var(--h)); letter-spacing: .01em; } .m-dock .mbtn .mi { height: 1.5em; }
+.m-dock .mbtn + .mbtn { border-left: 2px solid rgba(20, 13, 8, .55); box-shadow: inset 1px 0 0 rgba(216, 174, 92, .2); } .m-dock .mbtn:active { transform: none; background: rgba(0, 0, 0, .2); } .m-dock .mbtn:focus-visible { outline-offset: -4px; }
+#m-note { position: absolute; right: max(18px, calc(env(safe-area-inset-right, 0px) + 10px)); top: calc(78.6 * var(--h)); max-width: min(calc(46.5 * var(--w)), calc(120 * var(--h))); font-size: clamp(11px, calc(3.2 * var(--h)), 17px); line-height: 1.15; padding: .15em .8em .2em; text-wrap: balance; }
+#m-tip { left: 50%; transform: translateX(-50%); bottom: calc(max(44px, 12 * var(--h)) + 10px); white-space: nowrap; }
 .mbtn.locked { filter: grayscale(.7) brightness(.72); }
 .mbtn .lk { display: none; position: absolute; right: 7px; top: 14px; width: 14px; height: 10px; background: #d8c39a; border-radius: 2px; }
 .mbtn .lk::before { content: ""; position: absolute; left: 2px; top: -8px; width: 6px; height: 7px; border: 2px solid #d8c39a; border-bottom: 0; border-radius: 6px 6px 0 0; }

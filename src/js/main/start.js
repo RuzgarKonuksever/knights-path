@@ -38,7 +38,7 @@ function boot() {
   if (online()) Net.onOut = () => { if (state === 'arena') arOut(); if (state !== 'title') { goMenu(); menuNote(lang('accBye')); } };   // logged out in another window
   if (online()) { Net.onClub = clubChanged; Net.onPresent = presentsCame; Net.onFriends = () => { if (state === 'menu') refreshMenu(); else if (state === 'friends' && !FRI.found) buildFriends(); }; }
   bindWindows(); bindFriends(); bindAdmin(); bannerFont(); $('m-fr-ic').src = AR_ICONS.men().toDataURL(); $('m-vip').addEventListener('click', openVip); $('vip-back').addEventListener('click', leaveVip); $('vip-buy').addEventListener('click', vipBuy); $('m-admin').addEventListener('click', openAdmin); $('m-news').addEventListener('click', () => newsShow(false)); $('m-friends').addEventListener('click', () => withNick(openFriends));
-  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (state === 'menu') bannerName(); });
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { MBAN.t = 0; });
   $('mode-go').addEventListener('click', modeGo); bindKeys();
   $('m-armory').addEventListener('click', () => openArmory());
   $('m-shop').addEventListener('click', () => openShop());

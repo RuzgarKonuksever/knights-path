@@ -12,4 +12,3 @@
 .mbtn:focus-visible, .tab:focus-visible, .switch:focus-visible { outline: 3px solid #e9d7a9; outline-offset: 3px; }
 .corner { position: absolute; top: max(10px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); }
 .purse img { height: 1.15em; image-rendering: pixelated; }
-@media (max-width: 520px) { .menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

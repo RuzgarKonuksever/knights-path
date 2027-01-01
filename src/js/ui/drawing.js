@@ -8,11 +8,12 @@ for (const fn of ['fillText', 'strokeText', 'measureText']) {
 /* numbers use their own font (Germania One: old, but every digit is easy to tell apart); it only has digits, so words stay Pixelify Sans */
 const numFont = (px) => '400 ' + px + 'px "Germania One", "Pixelify Sans", monospace';
 function outNum(c, txt, x, y, col, align, size) { c.font = numFont(size || 16); c.textAlign = align || 'left'; c.textBaseline = 'middle'; c.lineWidth = 3.4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(18,12,8,.92)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); return c.measureText(txt).width; }
-function outlined(c, txt, x, y, col, align, size) {      // col 'vip': gold, 'admin': black with a light edge
+function outlined(c, txt, x, y, col, align, size) {      // col 'vip': gold, 'admin': polished steel
   c.font = '700 ' + (size || 11) + 'px "Germania One", "Pixelify Sans", monospace'; c.textAlign = align || 'left'; c.textBaseline = 'middle';
-  const k = size || 11; c.lineWidth = col === 'admin' ? 2.4 : 3; c.lineJoin = 'round'; c.strokeStyle = col === 'admin' ? '#dfe6ec' : col === 'vip' ? '#3a1f02' : 'rgba(18,12,8,.9)'; c.strokeText(txt, x, y);
-  if (col === 'vip') { const g = c.createLinearGradient(0, y - k * 0.5, 0, y + k * 0.5); g.addColorStop(0, '#fff6b8'); g.addColorStop(0.5, '#ffcf2e'); g.addColorStop(1, '#e8a018'); c.fillStyle = g; } else c.fillStyle = col === 'admin' ? '#060708' : col; c.fillText(txt, x, y);
+  const k = size || 11; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = col === 'admin' ? '#050607' : col === 'vip' ? '#3a1f02' : 'rgba(18,12,8,.9)'; c.strokeText(txt, x, y);
+  if (col === 'vip') { const g = c.createLinearGradient(0, y - k * 0.5, 0, y + k * 0.5); g.addColorStop(0, '#fff6b8'); g.addColorStop(0.5, '#ffcf2e'); g.addColorStop(1, '#e8a018'); c.fillStyle = g; } else c.fillStyle = col === 'admin' ? steelInk(c, y - k * 0.42, y + k * 0.42) : col; c.fillText(txt, x, y);
 }
+function steelInk(c, y0, y1) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#ffffff'); g.addColorStop(0.46, '#cdd6dd'); g.addColorStop(0.54, '#7f8a94'); g.addColorStop(1, '#e2e8ed'); return g; }
 function medallion(c, x, y, r, who) {
   c.fillStyle = '#16110d'; circ(c, x, y, r + 3); c.fillStyle = '#8f7240'; circ(c, x, y, r + 1.8); c.fillStyle = '#5e4a2a'; circ(c, x, y, r + 0.8);
   c.fillStyle = '#2c241d'; circ(c, x, y, r - 0.2);

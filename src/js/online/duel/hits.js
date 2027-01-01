@@ -1,6 +1,7 @@
 /* online/duel/hits.js: hits in a 1v1, and the special effects of the weapons */
 
 /* ---------- hits ---------- */
+const DL_PUSH = { x: 105, heavy: 160, y: -85 };      // how far a hit throws the other one: not far, he stays in front of you
 /* my sword or arrow touches the rival I see (damageEnemy asks here first) */
 function dlTakeHit(dmg, dir, src, hx, hy, o) {
   const D = G.duel, R = D.R, h = G.hero; if (G.phase !== 'fight' || h.dead || R.dead || R.roll || R.inv > 0) return false;
@@ -9,7 +10,7 @@ function dlTakeHit(dmg, dir, src, hx, hy, o) {
   const q = { i: ++D.hitN, src, x: dir, crit: !!o.crit, heavy, power: !!o.power, d: (arrow ? dmg / bw.pow * dlString(bw) : dmg / sw.dmg * dlBlade(sw)) * (o.crit ? 1.5 : 1), hx: hx - R.x, hy: hy - R.y, r: 1, at: T, fx: dlCarry(R, src, o.fx), held: R.block && dir === -R.face };
   if (!D.link) { if (q.fx === 'shade') q.d += FX_DMG.sword; const a = dlKnock(R, q); if (!a[0]) return false; q.r = a[0]; dlFeel(R, q); dlCount(D, q, a); if (a[0] === 1) dlLands(D, q, q.held ? '' : q.fx); if (R.hp <= 0) dlFoeFell(D); return a[0] === 2 ? 'blocked' : true; }
   /* he decides, but the blow is felt at once, the way it looks from here: on the shield or not */
-  if (R.block && dir === -R.face && !heavy) q.r = 2; else { D.flyT = Math.min(0.24, D.lag * 2 + 0.05); R.vx = dir * 230; R.vy = -230; R.hurtT = 0.22; R.inv = 0.3; }
+  if (R.block && dir === -R.face && !heavy) q.r = 2; else { D.flyT = Math.min(0.24, D.lag * 2 + 0.05); R.vx = dir * DL_PUSH.x; R.vy = DL_PUSH.y; R.hurtT = 0.22; R.inv = 0.3; }
   D.hits.set(q.i, q); if (D.hits.size > 20) D.hits.delete(D.hits.keys().next().value);
   dlFeel(R, q); dlSend(D, 'hit', [q.i, st, Math.round(q.d * 10), dir, (q.crit ? 1 : 0) | (heavy ? 2 : 0), p ? p.id : 0, dlFxNo(q.fx)]);
   return q.r === 2 ? 'blocked' : true;
@@ -70,10 +71,10 @@ function dlStruck(D, m) {
 function dlSuffer(D, d, dir, heavy) {
   const h = G.hero, hp = h.hp; if (G.phase !== 'fight' || h.dead) return [0, 0, hp];
   const r = hurtHero(d, h.x - dir * 40, { heavy }); if (r === 'blocked') return [2, 0, hp]; if (!r) return [0, 0, hp];
-  h.inv = heavy ? DL_SAFE2 : DL_SAFE; if (heavy) h.vx *= 1.3; return [1, hp - h.hp, h.hp];
+  h.inv = heavy ? DL_SAFE2 : DL_SAFE; if (!h.dead) { h.vx = Math.sign(h.vx) * (heavy ? DL_PUSH.heavy : DL_PUSH.x); h.vy = DL_PUSH.y; } return [1, hp - h.hp, h.hp];
 }
 function dlKnock(R, q) {   // the same for the computer knight
   if (R.dead || R.inv > 0) return [0, 0, R.hp]; const shield = R.block && q.x === -R.face; let d = q.d;
   if (shield) { R.vx = q.x * (q.heavy ? 260 : 150); if (!q.heavy) { R.inv = 0.15; return [2, 0, R.hp]; } d *= 0.25; }
-  d = Math.min(R.hp, d * (1 - (R.kit.armor.str || 0))); R.hp -= d; R.inv = q.heavy ? DL_SAFE2 : DL_SAFE; R.hurtT = 0.22; R.vx = q.x * (q.heavy ? 300 : 230); R.vy = -230; R.onGround = false; R.atk = R.bow = null; return [1, d, R.hp];
+  d = Math.min(R.hp, d * (1 - (R.kit.armor.str || 0))); R.hp -= d; R.inv = q.heavy ? DL_SAFE2 : DL_SAFE; R.hurtT = 0.22; R.vx = q.x * (q.heavy ? DL_PUSH.heavy : DL_PUSH.x); R.vy = DL_PUSH.y; R.onGround = false; R.atk = R.bow = null; return [1, d, R.hp];
 }

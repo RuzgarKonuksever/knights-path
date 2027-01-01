@@ -28,10 +28,10 @@ function popNext() {
 }
 function popDone() { if ($('pop-ov').hidden) return; sfx('ui'); $('pop-ov').hidden = true; POP.on = false; if (state === 'arena') AR.eat = performance.now() + 350; refreshMenu(); popNext(); }
 const giftPic = (k) => (k === 'coins' ? '<img class="k-potion" src="' + coinPile(250) + '" alt="">' : k === 'chest' ? '<img class="k-potion" src="' + chestArt(false) + '" alt="">' : k === 'potion' ? '<img class="k-potion" src="' + iconFlask().toDataURL() + '" alt="">' : thumbImg(...k.split(':')));
-const giftName = (k) => { if (k === 'chest') return lang('tabChest'); if (k === 'potion') return lang('potionName'); const [a, b] = k.split(':'); return fullName(a, lookItem(a, b)); };
+const giftName = (k, n) => { if (k === 'coins') return lang('giftCoins', { n: arNum(n) }); if (k === 'chest') return lang('tabChest'); if (k === 'potion') return lang('potionName'); const [a, b] = k.split(':'); return fullName(a, lookItem(a, b)); };
 function presentsCame(L, why) {
   applyLooks(); refreshCoins(); if (state === 'shop') buildShop(); else if (state === 'armory') buildArmory();
-  popAdd({ title: why === 'vip' ? 'VIP' : lang(why === 'week' ? 'popWeek' : 'popGift'), text: why === 'vip' ? lang('vipCoins', { n: arNum(L[0].n) }) : why === 'week' ? lang('popWeekText', { n: L[0].n }) : L.map((g) => (g.n > 1 ? g.n + ' x ' : '') + giftName(g.k)).join(', ') + (L.some((g) => g.k === 'chest') ? '. ' + lang('popShop') : ''), pics: L.slice(0, 6).map((g) => '<span>' + giftPic(g.k) + (g.n > 1 && g.k !== 'coins' ? '<i>x' + g.n + '</i>' : '') + '</span>') });
+  popAdd({ title: why === 'vip' ? 'VIP' : lang(why === 'week' ? 'popWeek' : 'popGift'), text: why === 'vip' ? lang('vipCoins', { n: arNum(L[0].n) }) : why === 'week' ? lang('popWeekText', { n: L[0].n }) : lang('popBought', { item: L.map((g) => (g.n > 1 && g.k !== 'coins' ? g.n + ' x ' : '') + giftName(g.k, g.n)).join(', ') }) + (L.some((g) => g.k === 'chest') ? ' ' + lang('popShop') : ''), pics: L.slice(0, 6).map((g) => '<span>' + giftPic(g.k) + (g.n > 1 && g.k !== 'coins' ? '<i>x' + g.n + '</i>' : '') + '</span>') });
 }
 /* big the first time a device sees them, afterwards behind a small button in the menu */
 function newsShow(first) { const n = Net.news(); if (!n) return; const p = { title: lang('news'), text: n.m, seen: () => store.set('newsSeen', n.id) }; if (first) { if (store.get('newsSeen', '') !== n.id && !POP.q.some((q) => q.id === n.id) && POP.id !== n.id) { POP.id = n.id; popAdd(Object.assign(p, { id: n.id })); } } else popAdd(p); }

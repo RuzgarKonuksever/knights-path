@@ -51,3 +51,32 @@ function bannerFont() {
     for (const m of s.matchAll(/src:\s*url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)[^}]*?unicode-range:\s*([^;}]+)/g)) { const F = new FontFace('Banner One', 'url(' + m[1] + ')', { unicodeRange: m[2] }); F.load().then((q) => document.fonts.add(q), () => {}); }
   }).catch(() => {});
 }
+/* ---------- the name on the cloth ----------
+   x, y: the middle of the free place beside the sign, in half pixels of the cloth. A row of ink: light, middle, deep, and the line around the letters.
+   Gold for VIP, silver for ADMIN (black on a light cloth) */
+const BAN_NAME = { x: 133, y: 37, w: 148 }, BAN_INK = { vip: ['#fff8cc', '#ffd23c', '#d98a10', '#3a1d02'], admin: ['#ffffff', '#c3ccd4', '#77828c', '#050607'], black: ['#3a4148', '#15181c', '#050607', ''] };
+function bannerInk(id, club) {
+  const B = BANNERS[id] || BANNERS.plain, light = ['plain', 'ice'].includes(id); if (club === 'vip') return BAN_INK.vip; if (club === 'admin') return light || id === 'vip' ? BAN_INK.black : BAN_INK.admin;
+  return [mix(B.name, '#ffffff', light ? 0.16 : 0.35), B.name, mix(B.name, light ? '#000000' : B.c[2], light ? 0.25 : 0.3), light ? '' : B.edge];
+}
+/* the letters, three times: on a fold that is lit, on the plain cloth and in the shade */
+function bannerLetters(name, ink) {
+  const font = (px) => '400 ' + px + 'px "Banner One", "Germania One", "Pixelify Sans", serif', m = mkCanvas(BAN_NAME.w + 8, 40), x = m.getContext('2d', { willReadFrequently: true }), txt = arText(name), W = m.width, H = m.height; let px = 28;
+  x.font = font(px); while (px > 11 && x.measureText(txt).width > BAN_NAME.w) x.font = font(--px); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff';
+  const q = x.measureText('Ah'), base = Math.round(H / 2 + (q.actualBoundingBoxAscent - q.actualBoundingBoxDescent) / 2), tall = q.actualBoundingBoxAscent || px * 0.7; x.fillText(txt, W / 2, base);
+  const a = x.getImageData(0, 0, W, H).data, on = (i, j) => i >= 0 && j >= 0 && i < W && j < H && a[(j * W + i) * 4 + 3] > 118;
+  return [0.16, 0, -0.2].map((lit) => {
+    const cv = mkCanvas(W, H), c = cv.getContext('2d'), put = (i, j, col) => { c.fillStyle = lit ? mix(col, lit > 0 ? '#ffffff' : '#000000', Math.abs(lit)) : col; c.fillRect(i, j, 1, 1); };
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      if (on(i, j)) { const u = (j - base + tall) / tall; put(i, j, u < 0.3 ? ink[0] : u < 0.7 ? ink[1] : ink[2]); }
+      else if (ink[3] && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1) || on(i, j - 2) || on(i - 1, j - 1) || on(i + 1, j - 1))) put(i, j, ink[3]);
+      else if (!ink[3] && on(i, j - 1)) { c.fillStyle = 'rgba(255,255,255,.34)'; c.fillRect(i, j, 1, 1); }      // pressed into a light cloth: a bright lower edge
+    }
+    return cv;
+  });
+}
+function bannerNameDraw(g, name, id, club) {
+  const F = document.fonts, key = [name, id, club, F ? F.status + F.check('20px "Banner One"', name) : ''].join('|'); if (bannerNameDraw.key !== key) { bannerNameDraw.key = key; bannerNameDraw.L = bannerLetters(name, bannerInk(id, club)); }
+  const L = bannerNameDraw.L, W = L[0].width, H = L[0].height, x0 = BAN_NAME.x - W / 2, y0 = BAN_NAME.y - H / 2, sd = 17;
+  for (let i = 0; i < W; i++) { const k = Math.floor((x0 + i) / 2) - BAN_X, q = Math.sin(k * 0.21 + sd + T * 0.5) * 0.5 + Math.sin(k * 0.083 + sd * 2 + T * 0.3) * 0.5; g.drawImage(L[q > 0.35 ? 0 : q > -0.35 ? 1 : 2], i, 0, 1, H, x0 + i, y0 + Math.round(q * 1.3), 1, H); }      // (the same folds as in bannerDraw)
+}

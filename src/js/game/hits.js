@@ -1,6 +1,7 @@
 /* game/hits.js: hits on foes: damage, combo, blood and sparks, crumbling to dust */
 
 /* ---------- damage to enemies ---------- */
+const PUSH = { back: 0.45, hop: -55, hopHeavy: -110 };      // how far a hit throws a foe: a part of its kb, and a small hop
 function damageEnemy(e, dmg, dir, src, hx, hy, o) {
   o = o || {}; if (e.takeHit) return e.takeHit(dmg, dir, src, hx, hy, o);   // another knight in a duel decides for himself
   if (e.invuln || e.gone || e.hidden || e.phased || e.state === 'dying' || G.phase === 'dying') return false;
@@ -21,7 +22,7 @@ function damageEnemy(e, dmg, dir, src, hx, hy, o) {
   if (crit) sfx('crit');
   if (!e.boss) {
     const kb = (o.kb || (src === 'sword' ? 170 : 120)) * (e.def && e.def.light ? 1.2 : 1);
-    e.vx = dir * kb; if (!e.fly) { e.vy = o.heavy ? -240 : -140; e.onGround = false; }
+    e.vx = dir * kb * PUSH.back; if (!e.fly) { e.vy = o.heavy ? PUSH.hopHeavy : PUSH.hop; e.onGround = false; }
     e.state = 'stagger'; e.t = src === 'sword' ? (o.heavy ? 0.45 : 0.3) : 0.2;
   } else e.vx += dir * 25;
   G.hitstop = Math.max(G.hitstop, src === 'sword' ? (o.heavy ? 0.1 : 0.055) + (crit ? 0.035 : 0) : crit ? 0.04 : 0.02);

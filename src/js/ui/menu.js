@@ -5,8 +5,8 @@ function toMenu() { leaveFriends(); state = 'menu'; Input.reset(); refreshCoins(
 /* the menu's small extras: your name, the arena's lock, the note about accounts, and a mark on Daily until today's challenge is won */
 const arenaOpen = () => save.unlocked > 3, online = () => typeof Net !== 'undefined';
 function refreshMenu() {
-  bannerName(); drawMenuBanner.t = 0; const un = online() ? Net.unread() : 0; $('m-fr-n').hidden = !un; $('m-fr-n').textContent = un; $('m-news').hidden = !online() || !Net.news(); $('m-admin').hidden = !online() || Net.mine() !== 'admin'; $('m-arena').classList.toggle('locked', !arenaOpen());
-  $('m-daily').classList.toggle('new', save.daily.last !== dayId()); $('m-note').hidden = !online() || !!Net.email;
+  bannerName(); MBAN.t = 0; const un = online() ? Net.unread() : 0; $('m-fr-n').hidden = !un; $('m-fr-n').textContent = un; $('m-news').hidden = !online() || !Net.news(); $('m-admin').hidden = !online() || Net.mine() !== 'admin'; $('m-arena').classList.toggle('locked', !arenaOpen());
+  const go = Math.min(save.unlocked, LEVELS.length); $('m-next').textContent = lang('nextLand', { n: go, name: langName(LEVELS[go - 1].name) }); $('m-daily').classList.toggle('new', save.daily.last !== dayId()); $('m-note').hidden = !online() || !!Net.email;
 }
 let noteT = 0;
 function menuNote(text) { const el = $('m-tip'); el.textContent = text; el.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { el.hidden = true; }, 2600); }

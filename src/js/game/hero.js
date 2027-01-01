@@ -45,7 +45,7 @@ function updateHero(dt) {
     part({ kind: 'px', x: h.x + rand(-3, 3), y: h.y - 1, vx: Math.sign(h.vx) * rand(20, 70), vy: rand(-50, -15), life: rand(0.2, 0.4), size: 1, color: pick(['#eef6fa', '#cfe4ee']), grav: 300 });
   if (h.relock > 0) { h.relock -= dt; if (h.relock <= 0) h.jumpLock = false; }
   h.atkCd = Math.max(0, h.atkCd - dt); h.comboT = Math.max(0, h.comboT - dt); h.bowCd = Math.max(0, h.bowCd - dt); h.bowRel = Math.max(0, h.bowRel - dt);
-  if (h.weapon === 'sword') { swordInput(h, inp); if (h.atk) updateSwing(h, dt); }
+  if (h.weapon === 'sword') { swordInput(h, inp); if (h.atk) updateSwing(h, dt, inp.hitHeld); }
   else bowInput(h, inp, dt);
   if (h.onGround && Math.abs(h.vx) > 25) {
     const a = Math.sin(h.runPhase); h.runPhase += Math.abs(h.vx) * dt * 0.075;

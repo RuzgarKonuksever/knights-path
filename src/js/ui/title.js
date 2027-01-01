@@ -1,7 +1,10 @@
 /* ui/title.js: the scene behind the title */
 
-/* ---------- title scene: the knight and the cat walk through the twilight forest ---------- */
-const Title = { cam: 0, amb: null };
+/* ---------- title scene: the knight and the cat walk through the twilight forest. Once you are past the first page they come close:
+   large, in everything they wear, in the free place left of the buttons (near: 0 far away, 1 close) ---------- */
+const Title = { cam: 0, amb: null, near: 0, left: 0, floor: 0, a: null, b: null };
+/* where the buttons of the main menu leave room, in units of the game */
+function titlePlace() { const k = VW / Math.max(1, $('scr-menu').getBoundingClientRect().width), n = $('m-modes').getBoundingClientRect(), d = $('m-dock').getBoundingClientRect(); if (n.width && d.width) { Title.left = n.left * k; Title.floor = d.top * k; } }
 function renderTitle(c, dt) {
   const th = buildTheme('title'), sp = 18;
   Title.cam += dt * sp;
@@ -12,15 +15,28 @@ function renderTitle(c, dt) {
   updateAmbient(Title.amb, dt, dt * sp);
   b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
   drawSceneBack(b, th, cam);
-  const kx = cam + safe.l / ZOOM + Math.max(56, (VW / ZOOM) * 0.15), ph = T * 4.5, A = 4;
-  composeEntities(b, th, (e) => {
-    shadowAt(e, kx, 10);
-    drawKnight(e, kx, GROUND, 1, { feet: [Math.sin(ph) * A, -Math.max(0, Math.cos(ph)) * 3, -Math.sin(ph) * A, -Math.max(0, -Math.cos(ph)) * 3],
-      bob: Math.abs(Math.sin(ph)) > 0.8 ? -1 : 0, cape: 0.45 + Math.sin(T * 2.4) * 0.12, arm: 0.85, reach: 0.75, wpn: -1.1, weapon: 'sword', off: 'down' }, heroSword());
-    drawCat(e, { x: kx + 40, y: GROUND, face: 1, state: 'run', anim: T * 0.3, t: 0 });
-  }, null);
+  const dx = safe.l / ZOOM + Math.max(56, (VW / ZOOM) * 0.15), kx = cam + dx; Title.near = state === 'title' ? 0 : Math.min(1, Title.near + dt * 2.4);
+  const u = Title.floor ? easeInOut(Title.near) : 0, up = u * Math.max(0, 318 - (Title.floor - 11)) / ZOOM;      // (the ground rises above the wooden bar)
+  composeEntities(b, th, (e) => { if (u) return; shadowAt(e, kx, 10); titleTwo(e, kx, kx + 40, GROUND); }, null);
   drawSceneFront(b, th, cam, Title.amb);
   drawLights(b);
-  blitWorld(c, cam, 0, 0);
-  vignette(c, th.vig);
+  blitWorld(c, cam, 0, -up); if (up > WB.M) c.drawImage(WB.cv, 0, WB.h - 1, WB.w, 1, 0, H - (up - WB.M) * ZOOM - 1, VW, (up - WB.M) * ZOOM + 2);
+  vignette(c, th.vig); if (u) titleNear(c, u, dx * ZOOM, 318 - up * ZOOM);
+}
+/* the two of them, walking on the line y */
+function titleTwo(e, x, cat, y) {
+  const ph = T * 4.5, A = 4;
+  drawKnight(e, x, y, 1, { feet: [Math.sin(ph) * A, -Math.max(0, Math.cos(ph)) * 3, -Math.sin(ph) * A, -Math.max(0, -Math.cos(ph)) * 3],
+    bob: Math.abs(Math.sin(ph)) > 0.8 ? -1 : 0, cape: 0.45 + Math.sin(T * 2.4) * 0.12, arm: 0.85, reach: 0.75, wpn: -1.1, weapon: 'sword', off: 'down' }, heroSword());
+  drawCat(e, { x: cat, y, groundY: y, face: 1, state: 'run', anim: T * 0.3, t: 0 });
+}
+/* large: painted small in a picture of their own (the knight at x 50, the cat's nose ends at 120), with the same dark line around them as in a fight. far, y: where they stand as long as they are far away */
+function titleNear(c, u, far, y) {
+  const W = 156, HH = 104, gy = 92, room = Title.left - safe.l - 30, K1 = clamp(room / 88, ZOOM, 3.05), K = lerp(ZOOM, K1, u), x1 = safe.l + 16 + (room - 88 * K1) * 0.8 - 32 * K1, x0 = lerp(far - 50 * ZOOM, x1, u), foot = y + u, y0 = foot - gy * K;
+  if (!Title.a) { Title.a = mkCanvas(W, HH); Title.b = mkCanvas(W, HH); } const a = Title.a.getContext('2d'), b = Title.b.getContext('2d'), plain = (q) => { q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; };
+  plain(a); a.clearRect(0, 0, W, HH); lateFor = a; try { titleTwo(a, 50, lerp(90, 98, u), gy); } finally { lateFor = null; } plain(a);
+  plain(b); b.clearRect(0, 0, W, HH); b.drawImage(Title.a, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = 'rgba(14,10,12,.86)'; b.fillRect(0, 0, W, HH); plain(b); lateOut(a); plain(a);
+  const gx = x0 + 62 * K, gh = foot - 46 * K, g = c.createRadialGradient(gx, gh, 10, gx, gh, 190); g.addColorStop(0, 'rgba(255,196,110,' + (0.28 * u).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,170,80,0)'); c.fillStyle = g; c.fillRect(gx - 190, gh - 190, 380, 380);
+  c.fillStyle = 'rgba(8,6,8,.42)'; for (const x of [50, lerp(90, 98, u)]) { c.beginPath(); c.ellipse(x0 + x * K, foot + 1, 15 * K, 1.7 * K, 0, 0, Math.PI * 2); c.fill(); }
+  c.imageSmoothingEnabled = false; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) c.drawImage(Title.b, x0 + i * K, y0 + j * K, W * K, HH * K); c.drawImage(Title.a, x0, y0, W * K, HH * K);
 }

@@ -22,8 +22,8 @@ The rules are in [`firebase/database.rules.json`](../firebase/database.rules.jso
 | `arena/{r1..r9}/p/{uid}` | `{ n, x, y, dx, dy, f, l, k, b, t }`: who is on the square, where, walking which way, busy or not. Goes away by itself when the connection ends | read: everybody online; write: the owner |
 | `arena/{room}/chat/{id}` | `{ u, n, m, t }`: one line of the chat | read: everybody online; write and delete: the writer |
 | `adm` | `{ vip: { uid: true }, gold, sale, news: { id, m, t }, rain: { id, t } }`: who is VIP, double coins, 20 % off, the news, when golden rain falls | read: everybody online; write: only the owner of the game |
-| `seen/{uid}` | `{ n, t }`: the name and when he was here last, renewed every two minutes. Whoever gave a sign in the last 200 seconds is online. Also the list for finding players by name | read: everybody online; write: the owner |
-| `gift/{uid}/{id}` | `{ k, n, t }`: a present that waits for a player (`sword:fire`, `chest`, `potion`) | written by the owner of the game, read and taken out by the player |
+| `seen/{uid}` | `{ n, t }`: the name and when he was here last, renewed every two minutes. Whoever gave a sign in the last 200 seconds is online. Together with `board` the list for finding players by name, so nobody has to be online to be found | read: everybody online; write: the owner |
+| `gift/{uid}/{id}` | `{ k, n, t }`: something the owner has sent and that waits for a player (`sword:fire`, `chest`, `potion`, `coins:500`). The player reads "You bought it!" | written by the owner of the game, read and taken out by the player |
 | `friend/{uid}/{other}` | `{ n, s, t, m, r }`: `s` is `ask` (he asks me), `sent` (I asked him) or `ok`; `m` when he wrote last, `r` up to when I have read | the list belongs to `uid`; the other one may only ask, say yes, take himself off, and note that he has written |
 | `msg/{uid}_{uid}/{id}` | `{ u, o, m, t }`: one line between two friends, the smaller id first. Each side keeps its last 30 | the two of them; writing only when they are friends |
 | `rain/{id}/{coin}` | who was first at a coin of the golden rain | read: everybody online; each coin can be written once |

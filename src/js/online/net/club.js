@@ -42,13 +42,14 @@
   N.clubNow = () => { if (beatT) N.beat(); };      // somebody has just logged in: look at once
 
   /* ---------- presents: the mark of each one goes into the save together with the thing, so nothing is given twice ---------- */
-  const giftOk = (k) => k === 'chest' || k === 'potion' || (() => { const p = String(k).split(':'), L = p.length === 2 && SHOP[p[0]]; return Array.isArray(L) && L.some((q) => q.id === p[1] && q.price > 0); })();
+  const giftCoins = (k) => { const m = /^coins:([1-9]\d{0,6})$/.exec(String(k)); return m ? Math.min(+m[1], N.coinsMost) : 0; }; N.coinsMost = 1000000;      // coins travel as "coins:500"
+  const giftOk = (k) => k === 'chest' || k === 'potion' || giftCoins(k) > 0 || (() => { const p = String(k).split(':'), L = p.length === 2 && SHOP[p[0]]; return Array.isArray(L) && L.some((q) => q.id === p[1] && q.price > 0); })();
   async function presents(uid) {
     const o = await lim(B.get('gift/' + uid), 8000); if (N.uid !== uid || !o || typeof o !== 'object') return; const got = [];
     for (const id of Object.keys(o).sort().slice(0, 20)) {
       const g = o[id], n = clamp(Math.floor(+(g && g.n)) || 1, 1, 50);
       if (/^\w{4,12}$/.test(id) && g && giftOk(g.k) && !(save.gifts || []).includes(id)) {
-        save.gifts = (save.gifts || []).concat(id); if (g.k === 'chest') save.chests = (save.chests || 0) + n; else if (g.k === 'potion') save.potions = Math.min(SHOP.potion.max, (save.potions || 0) + n); else for (let i = 0; i < n; i++) ownMore(g.k); got.push({ k: g.k, n });
+        save.gifts = (save.gifts || []).concat(id); const c = giftCoins(g.k); if (c) { save.coins += c; got.push({ k: 'coins', n: c }); continue; } if (g.k === 'chest') save.chests = (save.chests || 0) + n; else if (g.k === 'potion') save.potions = Math.min(SHOP.potion.max, (save.potions || 0) + n); else for (let i = 0; i < n; i++) ownMore(g.k); got.push({ k: g.k, n });
       }
     }
     if (got.length) { persist(); tell(N.onPresent, got, ''); } for (const id of Object.keys(o).slice(0, 20)) await quiet(lim(B.remove('gift/' + uid + '/' + id), 6000));
@@ -76,7 +77,10 @@
   async function on(fn) { if (!(await N.ready())) throw new Error('offline'); const free = hold(); try { if (!(await up(9000))) throw new Error('offline'); return await lim(fn(N.uid), 12000); } finally { free(); } }
   N.players = async (again) => {
     if (folk1 && !again && clock() - folkT < 60000) return folk1;
-    try { const L = await on(() => B.top('seen', 't', 300)); folk1 = L.filter(([, v]) => v && typeof v === 'object').map(([uid, v]) => ({ uid, n: cleanName(v.n), t: +v.t || 0, on: N.time() - (+v.t || 0) < HERE, club: N.clubOf(uid) })); folkT = clock(); return folk1; } catch (e) { return null; }
+    try {      // whoever gave a sign of life, and whoever only stands on the leaderboard because he was not here since (nobody has to be online to be found)
+      const [S, R] = await on(() => Promise.all([B.top('seen', 't', 300), B.top('board', 'm', 300).catch(() => [])])), all = new Map(); for (const [uid, v] of [...R, ...S]) if (v && typeof v === 'object' && v.n) all.set(uid, v);
+      folk1 = [...all].map(([uid, v]) => ({ uid, n: cleanName(v.n), t: +v.t || 0, on: S.some((q) => q[0] === uid) && N.time() - (+v.t || 0) < HERE, club: N.clubOf(uid) })).sort((a, b) => b.t - a.t); folkT = clock(); return folk1;
+    } catch (e) { return null; }
   };
   N.find = async (name) => { const L = await N.players(), q = plain(name).trim(); return L && L.filter((p) => q && plain(p.n).includes(q)).sort((a, b) => (plain(b.n) === q) - (plain(a.n) === q) || b.t - a.t).slice(0, 12); };
 
@@ -85,7 +89,7 @@
   N.unread = () => N.friends().filter((f) => f.s === 'ask' || (f.s === 'ok' && f.m > f.r)).length;
   N.friendsLoad = async () => {
     const uid = N.uid, o = (await lim(B.get('friend/' + uid), 8000)) || {}; if (N.uid !== uid) return;
-    const L = Object.keys(o).filter((u) => o[u] && ['ask', 'sent', 'ok'].includes(o[u].s)).slice(0, 60), T = await Promise.all(L.map((u) => (o[u].s === 'ok' ? quiet(lim(B.get('seen/' + u), 8000)) : null))); if (N.uid !== uid) return;
+    const L = Object.keys(o).filter((u) => o[u] && ['ask', 'sent', 'ok'].includes(o[u].s)).slice(0, 60), T = await Promise.all(L.map((u) => (o[u].s === 'ok' ? quiet(lim(B.get('seen/' + u).then((v) => v || B.get('board/' + u).then((b) => b && { n: b.n, t: Math.min(+b.t || 0, N.time() - HERE) })), 8000)) : null))); if (N.uid !== uid) return;
     FR.clear(); L.forEach((u, i) => { const f = o[u], s = T[i]; FR.set(u, { uid: u, n: cleanName((s && s.n) || f.n), s: f.s, m: +f.m || 0, r: +f.r || 0, t: s ? +s.t || 0 : 0, on: !!s && N.time() - (+s.t || 0) < HERE, club: N.clubOf(u) }); }); tell(N.onFriends);
   };
   const friendDo = (fn) => on(fn).then(() => true, () => false).then(async (ok) => { await quiet(on(() => N.friendsLoad())); return ok; });

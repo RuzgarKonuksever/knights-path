@@ -91,7 +91,7 @@
     if (room) await quiet(lim(room.leave(), 2500)); row = null;
     if (u && !u.email && rec.g === u.uid) { const free = hold(); if (await up(5000)) { old = await quiet(lim(B.get(at), 4000)); await quiet(lim(B.remove(at), 4000)); } free(); }      // the guest stays behind: nobody should meet it on the leaderboard
     try { await B.login(mail, String(pass)); } catch (e) { if (old) { const free = hold(); await quiet(lim(B.set(at, Object.assign(old, { t: B.TS })), 5000)); free(); } throw e; }
-    if (old) rec.g = ''; took(); await quiet(lim(N.sync(), 9000));
+    if (old) rec.g = ''; took(); itsName(); await quiet(lim(N.sync(), 9000));
   });
   /* Logging out: first the account has to have everything, then the progress leaves this device. If that does not work he stays logged in, and nothing is lost.
      still(): false when he has gone on to something else meanwhile */
