@@ -5,7 +5,7 @@ function updateHero(dt) {
   const h = G.hero;
   h.inv = Math.max(0, h.inv - dt); h.flash = Math.max(0, h.flash - dt); h.hurtT = Math.max(0, h.hurtT - dt); h.landT = Math.max(0, h.landT - dt);
   if (h.dead) { h.deadT += dt; h.vx = approach(h.vx, 0, (h.downT ? 900 : 400) * dt); physics(h, dt, true); h.x = clamp(h.x, 12, WORLD_W - 12); if (h.onGround || h.downT) updateDeath(h, dt); return; }
-  const stiff = pwHero(h, dt); if (h.dead) return; let inp = Input.read(); if (inp.aim) h.aimBuf = inp.aim;   // a quick tap may have to wait for the bow: the thumb is gone by then, its direction is not
+  breathStep(h, dt); const stiff = pwHero(h, dt); if (h.dead) return; let inp = Input.read(); if (inp.aim) h.aimBuf = inp.aim;   // a quick tap may have to wait for the bow: the thumb is gone by then, its direction is not
   if (G.cut || h.petting || G.catScene) { inp = NOINP; h.bow = null; h.hitBuf = 0; }
   h.hitBuf = inp.hit ? 0.3 : h.roll ? h.hitBuf : Math.max(0, h.hitBuf - dt); h.jumpBuf = inp.jump ? 0.12 : Math.max(0, h.jumpBuf - dt);   // a press waits a moment until he can do it
   if (h.weapon === 'bow' && inp.kHeld) { inp = Object.assign({}, inp, { x: 0, y: 0 }); h.jumpBuf = 0; }   // the attack key is held: the moving keys aim the bow

@@ -1,7 +1,7 @@
 /* online/duel/hits.js: hits in a 1v1, and the special effects of the weapons */
 
 /* ---------- hits ---------- */
-const DL_PUSH = { x: 105, heavy: 160, y: -85 };      // how far a hit throws the other one: not far, he stays in front of you
+const DL_PUSH = { x: 42, heavy: 115, y: -60 };      // how far a hit throws the other one: not far, he stays in front of you
 /* my sword or arrow touches the rival I see (damageEnemy asks here first) */
 function dlTakeHit(dmg, dir, src, hx, hy, o) {
   const D = G.duel, R = D.R, h = G.hero; if (G.phase !== 'fight' || h.dead || R.dead || R.roll || R.inv > 0) return false;
@@ -10,7 +10,7 @@ function dlTakeHit(dmg, dir, src, hx, hy, o) {
   const q = { i: ++D.hitN, src, x: dir, crit: !!o.crit, heavy, power: !!o.power, d: (arrow ? dmg / bw.pow * dlString(bw) : dmg / sw.dmg * dlBlade(sw)) * (o.crit ? 1.5 : 1), hx: hx - R.x, hy: hy - R.y, r: 1, at: T, fx: dlCarry(R, src, o.fx), held: R.block && dir === -R.face };
   if (!D.link) { if (q.fx === 'shade') q.d += FX_DMG.sword; const a = dlKnock(R, q); if (!a[0]) return false; q.r = a[0]; dlFeel(R, q); dlCount(D, q, a); if (a[0] === 1) dlLands(D, q, q.held ? '' : q.fx); if (R.hp <= 0) dlFoeFell(D); return a[0] === 2 ? 'blocked' : true; }
   /* he decides, but the blow is felt at once, the way it looks from here: on the shield or not */
-  if (R.block && dir === -R.face && !heavy) q.r = 2; else { D.flyT = Math.min(0.24, D.lag * 2 + 0.05); R.vx = dir * DL_PUSH.x; R.vy = DL_PUSH.y; R.hurtT = 0.22; R.inv = 0.3; }
+  if (R.block && dir === -R.face && !heavy) q.r = 2; else if (dlIced(R)) { D.flyT = 0; R.vx = 0; R.inv = DL_TOUCH; } else { D.flyT = Math.min(0.24, D.lag * 2 + 0.05); R.vx = dir * DL_PUSH.x; R.vy = DL_PUSH.y; R.hurtT = 0.22; R.inv = DL_TOUCH; }
   D.hits.set(q.i, q); if (D.hits.size > 20) D.hits.delete(D.hits.keys().next().value);
   dlFeel(R, q); dlSend(D, 'hit', [q.i, st, Math.round(q.d * 10), dir, (q.crit ? 1 : 0) | (heavy ? 2 : 0), p ? p.id : 0, dlFxNo(q.fx)]);
   return q.r === 2 ? 'blocked' : true;
@@ -28,7 +28,7 @@ function dlNumber(R, d, q) { floatText(R.x + rand(-5, 5), R.y - 52, Math.max(1, 
 function dlAnswer(D, m) {
   const q = D.hits.get(m[0]), R = D.R; if (!q || R.dead) return; D.hits.delete(q.i); const r = m[1] | 0, a = [r, clamp(m[2] / 10, 0, 60), clamp(m[3] / 10, 0, 100), m[4]];
   if (r !== q.r && r > 0 && r < 4) { q.r = r; dlFeel(R, q); }
-  if (r === 1) { R.inv = q.heavy ? DL_SAFE2 : DL_SAFE; R.hurtT = Math.max(R.hurtT, 0.15); R.atk = R.bow = null; } else { R.inv = 0; R.hurtT = 0; D.flyT = 0; }
+  if (r === 1) { R.hurtT = Math.max(R.hurtT, 0.15); R.atk = R.bow = null; } else { R.inv = 0; R.hurtT = 0; D.flyT = 0; }
   dlCount(D, q, a); if (r === 1) { const id = dlFxId(m[5]); dlLands(D, q, id === q.fx ? id : ''); }
 }
 /* ---------- the special effects of the weapons (pw... in game/powers.js) ----------
@@ -38,12 +38,11 @@ function dlAnswer(D, m) {
 const DL_REST = 2, dlFxNo = (id) => FX_IDS.indexOf(id) + 1, dlFxId = (n) => FX_IDS[(n | 0) - 1] || '', dlHas = (tool, id) => (id && tool.fx === id ? id : ''), dlFree = (k) => !k.pw && T - k.pwEndT > DL_REST;
 const dlCarry = (R, src, arrow) => { const id = pwCarry(src, arrow); return id === 'shade' || dlFree(R) ? id : ''; };
 function dlLands(D, q, id) {   // my hit has landed, id: the effect he has got from it
-  const R = D.R, h = G.hero; if (id && !R.dead) { R.inv = D.link ? 0.04 : DL_SOFT2; R.vx = q.x * 30; R.vy = Math.max(R.vy, -60); D.flyT = 0; }      // he does not fly away, so that the next cut lands as well
+  const R = D.R, h = G.hero; if (id === 'ice') breathFull(h); if (id && !R.dead) { R.inv = DL_TOUCH; R.vx = q.x * 30; R.vy = Math.max(R.vy, -60); D.flyT = 0; }      // he does not fly away, so that the next cut lands as well
   if (q.fx === 'shade') { if (id) pwBurst(R, id); if (h.unseen > 0) pwShow(h); return; } if (!id || R.dead) return; pwSpend(q.src); pwStart(R, id, q.x, q.src === 'arrow' ? 'bow' : 'sword'); pwStep(R, 0, D.link ? dlTick : dlBurn);
 }
-/* whoever was struck by a special effect is not thrown back, and is protected only for a moment: the second cut of the combo counts. After that one everything is as usual */
-const DL_SOFT2 = 0.16;
-function dlStay(h, dir) { h.inv = DL_SOFT2; h.vx = dir * 30; h.vy = Math.max(h.vy, -60); }
+/* whoever was struck by a special effect is not thrown back, so that the next cut reaches him as well */
+function dlStay(h, dir) { h.inv = DL_TOUCH; h.vx = dir * 30; h.vy = Math.max(h.vy, -60); }
 /* nobody runs or lunges through the other one while he strikes, or while the other one cannot move */
 function dlNoPass(h, x0) {
   const R = G.duel.R; if (!R || R.dead || h.dead || h.roll || R.unseen > 0 || Math.abs(h.y - R.y) > 46 || !(h.atk || h.hitBuf > 0 || R.pw)) return; const side = Math.sign(R.x - x0) || h.face, gap = 25;
@@ -57,24 +56,28 @@ function dlVanished(D) { if (!D.fxOk || D.kit.sword.fx !== 'shade' || D.fxHis.sw
 function dlUnseen(D, R, on) {   // nothing of him is to be seen while on: the one who fights him only knows where he was
   if (on === R.unseen > 0) return; R.unseen = on ? 1 : 0; pwVeil(R); sfx(on ? 'fxshade' : 'fxback');
 }
+/* he needs breath, too: his own side counts it, and this is the check, a little more generous. Whoever plays an older version (or a changed one) cannot strike without end either */
+function dlHisBreath(D) {
+  const [most, rest, each] = BREATH.duel, B = D.hisB || (D.hisB = { n: most + 1.5, t: T }), gap = T - B.t - rest * 0.6; B.t = T; if (gap > 0) B.n = Math.min(most + 1.5, B.n + gap * 1.25 / each); if (B.n < 1) return false; B.n--; return true;
+}
 /* the other one's sword or arrow touched my knight, as his screen saw it. Nothing is taken on trust: what a hit can do at most follows from his gear */
 function dlStruck(D, m) {
   const [i, st, d, dir, fl, id] = m, h = G.hero, arrow = st === -1, k = arrow ? 'bow' : 'sword'; let a = [0, 0, h.hp]; if (!arrow && !SWING[st]) return;
   const want = dlFxId(m[6]), held = h.block && (dir < 0 ? -1 : 1) === -h.face; let fx = want === 'shade' ? (D.hid && T - D.veilT < FX.shade.time + 1 ? want : '') : !held && D.fxOk && D.fxHis[k] < FX_USES[k] && T >= D.fxFrom && dlFree(h) ? dlHas(D.kit[k], want) : '';
   const crit = fl & 1 ? 1.5 : 1, most = 1 + crit * (arrow ? 22.5 * dlString(D.kit.bow) : dlBlade(D.kit.sword) * SWING[st].dmg);
-  if (arrow && D.parried.has(id)) a = [3, 0, h.hp]; else if (arrow || Math.abs(h.x - D.R.x) < 200) a = dlSuffer(D, clamp(d / 10, 0, Math.min(60, most)) + (fx === 'shade' ? FX_DMG.sword : 0), dir < 0 ? -1 : 1, !arrow && !!SWING[st].heavy);
+  if (arrow && D.parried.has(id)) a = [3, 0, h.hp]; else if (arrow || (Math.abs(h.x - D.R.x) < 200 && dlHisBreath(D))) a = dlSuffer(D, clamp(d / 10, 0, Math.min(60, most)) + (fx === 'shade' ? FX_DMG.sword : 0), dir < 0 ? -1 : 1, !arrow && !!SWING[st].heavy);
   if (arrow && a[0]) for (const p of G.projs) if (p.kind === 'earrow' && p.id === id && !p.dead) { p.told = p.dead = true; if (a[0] === 2) dlBounce(p); }
-  if (a[0] !== 1) fx = ''; else if (fx === 'shade') { D.hid = false; pwBurst(h, fx); } else if (fx && !h.dead) { D.fxHis[k]++; D.fxFrom = T + fxWait(fx) - 0.8; pwStart(h, fx, dir < 0 ? -1 : 1, k); pwStep(h, 0, pwSuffer); a[2] = h.hp; } else fx = ''; if (fx && !h.dead) dlStay(h, dir < 0 ? -1 : 1);
+  if (a[0] !== 1) fx = ''; else if (fx === 'shade') { D.hid = false; pwBurst(h, fx); } else if (fx && !h.dead) { D.fxHis[k]++; D.fxFrom = T + fxWait(fx) - 0.8; if (fx === 'ice') D.hisB = null; pwStart(h, fx, dir < 0 ? -1 : 1, k); pwStep(h, 0, pwSuffer); a[2] = h.hp; } else fx = ''; if (fx && !h.dead) dlStay(h, dir < 0 ? -1 : 1);
   dlSend(D, 'ans', [i, a[0], Math.round(a[1] * 10), Math.round(a[2] * 10), D.pots, dlFxNo(fx)]); dlTold(D, true, a, dir < 0 ? -1 : 1, (fl & 3) | (arrow ? 4 : 0), dir < 0 ? 8 : -8, -28, T); if (h.dead) dlFell(D);
 }
 /* what a blow does to my knight: [0 nothing (rolling, or hit a moment ago) | 1 hurt | 2 on the shield, health lost, health left] */
 function dlSuffer(D, d, dir, heavy) {
-  const h = G.hero, hp = h.hp; if (G.phase !== 'fight' || h.dead) return [0, 0, hp];
+  const h = G.hero, hp = h.hp, ice = dlIced(h); if (G.phase !== 'fight' || h.dead) return [0, 0, hp]; if (ice || (h.inv <= 0.1 && !h.roll)) h.inv = 0;
   const r = hurtHero(d, h.x - dir * 40, { heavy }); if (r === 'blocked') return [2, 0, hp]; if (!r) return [0, 0, hp];
-  h.inv = heavy ? DL_SAFE2 : DL_SAFE; if (!h.dead) { h.vx = Math.sign(h.vx) * (heavy ? DL_PUSH.heavy : DL_PUSH.x); h.vy = DL_PUSH.y; } return [1, hp - h.hp, h.hp];
+  h.inv = DL_TOUCH; if (ice && !h.dead) { h.vx = h.vy = 0; h.onGround = h.y >= GROUND - 0.5; } else if (!h.dead) { h.vx = Math.sign(h.vx) * (heavy ? DL_PUSH.heavy : DL_PUSH.x); h.vy = DL_PUSH.y; } return [1, hp - h.hp, h.hp];
 }
 function dlKnock(R, q) {   // the same for the computer knight
   if (R.dead || R.inv > 0) return [0, 0, R.hp]; const shield = R.block && q.x === -R.face; let d = q.d;
   if (shield) { R.vx = q.x * (q.heavy ? 260 : 150); if (!q.heavy) { R.inv = 0.15; return [2, 0, R.hp]; } d *= 0.25; }
-  d = Math.min(R.hp, d * (1 - (R.kit.armor.str || 0))); R.hp -= d; R.inv = q.heavy ? DL_SAFE2 : DL_SAFE; R.hurtT = 0.22; R.vx = q.x * (q.heavy ? DL_PUSH.heavy : DL_PUSH.x); R.vy = DL_PUSH.y; R.onGround = false; R.atk = R.bow = null; return [1, d, R.hp];
+  d = Math.min(R.hp, d * (1 - (R.kit.armor.str || 0))); R.hp -= d; R.inv = DL_TOUCH; if (dlIced(R)) { R.vx = 0; return [1, d, R.hp]; } R.hurtT = 0.22; R.vx = q.x * (q.heavy ? DL_PUSH.heavy : DL_PUSH.x); R.vy = DL_PUSH.y; R.onGround = false; R.atk = R.bow = null; return [1, d, R.hp];
 }

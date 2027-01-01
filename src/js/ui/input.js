@@ -24,7 +24,7 @@ function keyName(code) {
 }
 const keyFor = (a) => keyName(save.keys[a][0] || save.keys[a][1]);   // the key to name in a hint
 
-const ROLL_MS = 48;      // a flick is quicker than this, pushing the stick to walk takes longer
+const ROLL_MS = 72, ROLL_MS2 = 118;      // a flick is quicker than this, pushing the stick to walk takes longer; two flicks the same way may be slower
 const Input = (() => {
   const joy = { id: null, bx: 0, by: 0, dx: 0, dy: 0 }, hitB = { id: null, sx: 0, sy: 0, x: 0, y: 0 }, swapB = { id: null };
   /* a press is remembered (edge) until the game reads it, so a tap is never lost, however short it is and whatever the knight is doing */
@@ -71,10 +71,10 @@ const Input = (() => {
   function joyAt(p) {   // fixed base at home: the knob follows the finger relative to it, clamped to the ring
     const R = jr(); let dx = (p.x - joy.bx) / R, dy = (p.y - joy.by) / R; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     joy.dx = dx; joy.dy = dy;
-    /* dodge roll: a very quick flick from near the center to past 0.85 (ROLL_MS), or two rather quick ones the same way. Just pushing the stick to walk is no flick, and right after a strike nothing rolls */
+    /* dodge roll: a quick flick from near the center to past 0.8 (ROLL_MS), or two slower ones the same way. Just pushing the stick to walk is no flick, and right after a strike nothing rolls */
     const now = performance.now(), ad = Math.abs(dx), s = Math.sign(dx);
     if (ad < 0.3) { joy.ct = now; joy.armed = true; }
-    else if (ad > 0.85 && joy.armed && Math.abs(dy) < 0.6) { joy.armed = false; const q = now - joy.ct; if (now - hitAt > 450 && (q < ROLL_MS || (q < 70 && now - (joy.lf || -1e9) < 300 && joy.ls === s))) rollEdge = s; joy.lf = q < 70 ? now : -1e9; joy.ls = s; }
+    else if (ad > 0.8 && joy.armed && Math.abs(dy) < 0.6) { joy.armed = false; const q = now - joy.ct; if (now - hitAt > 220 && (q < ROLL_MS || (q < ROLL_MS2 && now - (joy.lf || -1e9) < 380 && joy.ls === s))) rollEdge = s; joy.lf = q < ROLL_MS2 ? now : -1e9; joy.ls = s; }
   }
   function up(e) {
     if (e.pointerType === 'mouse') return;

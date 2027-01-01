@@ -1,4 +1,4 @@
-/* online/arena/entrance.js: how members come in (golden light for VIP, darkness for ADMIN), and the golden footprints of VIP */
+/* online/arena/entrance.js: how members come in (golden light for VIP, darkness for ADMIN), and their footprints: golden for VIP, black for ADMIN */
 
 /* ---------- somebody of the club comes in: everybody in the arena sees it ---------- */
 const SHOW_T = { vip: 2.4, admin: 3 };
@@ -22,12 +22,14 @@ function arShowsDraw(b, ox, oy, w, h) {
     arDrawMan(b, s.q, ox, oy); for (let i = 0; i < 14; i++) { const v = t * 0.7 + fxr(i), F = Math.floor(v), a = v - F, j = F * 9 + i; fxWisp(b, x + (fxr(j) - 0.5) * 50, y + 2 - a * 22, 3 + 4 * Math.sin(Math.PI * a), SMOKE[j & 3], 0.6 * env * (1 - a), j * 7); }
   }
 }
-/* ---------- golden footprints: every few steps one, for some seconds ---------- */
+/* ---------- footprints, golden or black: every few steps one, for some seconds ---------- */
 function arPrints() {
-  for (const q of arPeople()) { if (!q.go || q.out || !arVip(q)) continue; if (q.px == null) { q.px = q.x; q.py = q.y; } const dx = q.x - q.px, dy = q.y - q.py, d = Math.hypot(dx, dy); if (d < 11) continue; q.side = -(q.side || 1); AR.prints.push({ x: q.x - (dy / d) * 3 * q.side, y: q.y + (dx / d) * 2 * q.side, t: AR.t, up: Math.abs(dy) > Math.abs(dx) }); q.px = q.x; q.py = q.y; }
+  for (const q of arPeople()) { const dark = arClub(q) === 'admin'; if (!q.go || q.out || !(dark || arVip(q))) continue; if (q.px == null) { q.px = q.x; q.py = q.y; } const dx = q.x - q.px, dy = q.y - q.py, d = Math.hypot(dx, dy); if (d < 11) continue; q.side = -(q.side || 1); AR.prints.push({ x: q.x - (dy / d) * 3 * q.side, y: q.y + (dx / d) * 2 * q.side, t: AR.t, up: Math.abs(dy) > Math.abs(dx), dark }); q.px = q.x; q.py = q.y; }
   while (AR.prints.length && (AR.t - AR.prints[0].t > 5 || AR.prints.length > 220)) AR.prints.shift();
 }
 function arPrintsDraw(b, ox, oy) {
-  for (const p of AR.prints) { const u = (AR.t - p.t) / 5, x = Math.round(p.x + ox), y = Math.round(p.y + oy), w = p.up ? 2 : 4, h = p.up ? 4 : 2; b.globalAlpha = Math.min(1, (1 - u) * 1.6) * 0.5; b.fillStyle = '#a8600a'; b.fillRect(x - (w >> 1) - 1, y - (h >> 1) - 1, w + 2, h + 2); b.globalAlpha = Math.min(1, (1 - u) * 1.6); b.fillStyle = '#ffd84a'; b.fillRect(x - (w >> 1), y - (h >> 1), w, h); b.fillStyle = '#fff6c0'; b.fillRect(x - (w >> 1), y - (h >> 1), 1, 1); }
+  for (const p of AR.prints) { const u = (AR.t - p.t) / 5, x = Math.round(p.x + ox), y = Math.round(p.y + oy), w = p.up ? 2 : 4, h = p.up ? 4 : 2, a = Math.min(1, (1 - u) * 1.6);
+    if (p.dark) { b.globalAlpha = a * 0.5; b.fillStyle = '#000000'; b.fillRect(x - (w >> 1) - 1, y - (h >> 1) - 1, w + 2, h + 2); b.globalAlpha = a; b.fillStyle = '#050607'; b.fillRect(x - (w >> 1), y - (h >> 1), w, h); b.fillStyle = '#4b5158'; b.fillRect(x - (w >> 1), y - (h >> 1), 1, 1); if (u < 0.34) { const k = u / 0.34; fxWisp(b, x, y - 1 - k * 9, 1.6 + k * 2.2, SMOKE[Math.round(p.t * 7) & 3], 0.5 * (1 - k), Math.round(p.t * 50)); } continue; }      // black, and a little smoke rises out of them
+    b.globalAlpha = a * 0.5; b.fillStyle = '#a8600a'; b.fillRect(x - (w >> 1) - 1, y - (h >> 1) - 1, w + 2, h + 2); b.globalAlpha = Math.min(1, (1 - u) * 1.6); b.fillStyle = '#ffd84a'; b.fillRect(x - (w >> 1), y - (h >> 1), w, h); b.fillStyle = '#fff6c0'; b.fillRect(x - (w >> 1), y - (h >> 1), 1, 1); }
   b.globalAlpha = 1;
 }

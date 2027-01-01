@@ -30,7 +30,7 @@ function dlHud(c) {
   const D = G.duel, h = G.hero, R = D.R, z = easeInOut(D.zoom), L = safe.l + 27, E = VW - safe.r - 61, mine = save.nick || 'Knight', p = G.phase;
   if (z > 0.01) dlCloseUp(c, z); if (z > 0.98) { if (p === 'cats') dlSkipSign(c, D); dlEyes(c, D); return; }
   c.save(); c.globalAlpha = 1 - z;
-  if (p === 'fight' || p === 'cats' || p === 'intro') dlNames(c, h, R, mine, D.n, online() && Net.mine() || DL_MINE, 'rival', D.club);
+  if (p === 'fight') { drawBreath(c, h); c.globalAlpha = 1 - z; } if (p === 'fight' || p === 'cats' || p === 'intro') dlNames(c, h, R, mine, D.n, online() && Net.mine() || DL_MINE, 'rival', D.club);
   dlSide(c, L, 1, h, 'knight', mine, online() && Net.mine() || DL_MINE); dlSide(c, E, -1, R, 'rival', D.n, D.club || DL_HIS);
   drawIcon(c, iconArrow(), L + 29, 60, 1.2); const w = outNum(c, String(h.arrows), L + 40, 60, h.arrows <= 3 ? '#f0a08e' : '#f2e8d0', 'left', 17); drawIcon(c, h.weapon === 'sword' ? iconSword(heroSword()) : iconBow(), L + 58 + w, 60, 0.8);
   if (!touchMode && !G.noPotions) { c.globalAlpha = (1 - z) * (canDrink(h) ? 1 : 0.5); drawIcon(c, iconFlask(), L + 84 + w, 59, 1.1); outNum(c, String(save.potions || 0), L + 94 + w, 60, '#f2e8d0', 'left', 17); c.globalAlpha = 1 - z; }   // (on a phone the flask and the effect are buttons)

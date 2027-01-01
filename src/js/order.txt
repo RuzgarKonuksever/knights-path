@@ -108,6 +108,7 @@ game/new-game.js
 game/step.js
 game/hero.js
 game/hero-sword.js
+game/breath.js
 game/hero-bow.js
 game/hero-hurt.js
 game/hits.js

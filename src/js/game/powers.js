@@ -28,7 +28,7 @@ function pwSpend(src) {
   if (!h.lit.bow) for (const p of G.projs) if (p.kind === 'harrow') p.fx = '';
 }
 function pwLand(e, src, dir, arrow) {   // a hit of mine has landed on a foe and he still stands
-  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (id === 'shade') pwShow(h); else pwSpend(src);
+  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (id === 'shade') pwShow(h); else pwSpend(src); if (id === 'ice') breathFull(h);
   if (e.pw) { const F = e.pw, k = PW_BITES[F.id][0], rest = k - F.n; pwEnd(e); if (rest > 0) pwBite(e, (F.d * rest) / k, F.id); if (e.gone || e.state === 'dying') return; }   // the old effect does the rest of its damage at once
   if (id === 'shade') { pwBurst(e, id); pwBite(e, FX_DMG.sword, id); } else { pwStart(e, id, dir, src === 'arrow' ? 'bow' : 'sword'); pwStep(e, 0, pwBite); }
 }

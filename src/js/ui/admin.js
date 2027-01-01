@@ -4,7 +4,7 @@ const ADM = { tab: 'shop', kind: 'send', coins: '', who: null, list: null, q: ''
 const ADM_KINDS = () => [['send', 'admSend']].concat(SHOP_TABS.filter(([id]) => id !== 'chest' && id !== 'potion'));
 function openAdmin() { if (Net.mine() !== 'admin') return; sfx('ui'); state = 'admin'; ADM.who = null; buildAdmin(''); showScreen('scr-admin'); Net.beat(); }
 function buildAdmin(note) {
-  if (note != null) $('adm-note').textContent = note; $('adm-tabs').innerHTML = tabsHTML(ADM_TABS, ADM.tab); const box = $('adm-items'); clearInterval(ADM.t);
+  setNote($('adm-note'), note); $('adm-tabs').innerHTML = tabsHTML(ADM_TABS, ADM.tab); const box = $('adm-items'); clearInterval(ADM.t);
   box.classList.toggle('adm-shop', ADM.tab === 'shop');
   if (ADM.tab === 'shop') {      // the same shelves as in the shop; coins, VIP, chests and potions on the first page
     const tabs = '<div class="tabs adm-kinds" role="tablist">' + shopTabs(ADM_KINDS(), ADM.kind) + '</div>', give = (k, pic, name, style) => shelfItem('give:' + k, pic, name, lang('admGive'), 'give', style || '');
@@ -41,7 +41,7 @@ async function adminInfo() {
 }
 /* coins: the amount first, then to whom */
 function adminCoins() {
-  const n = Math.min(+ADM.coins || 0, Net.coinsMost); if (n < 1) { sfx('ui'); $('adm-note').textContent = lang('admHowMany'); $('adm-n').focus(); return; } $('adm-n').blur(); adminSend('coins:' + n, giftName('coins', n), 'coins');
+  const n = Math.min(+ADM.coins || 0, Net.coinsMost); if (n < 1) { sfx('ui'); setNote($('adm-note'), lang('admHowMany')); $('adm-n').focus(); return; } $('adm-n').blur(); adminSend('coins:' + n, giftName('coins', n), 'coins');
 }
 function adminSend(k, item, pic) {
   const say = (ok, n) => { if (ok) ADM.coins = ''; if (state === 'admin') buildAdmin(lang(ok ? 'admGiven' : 'admFail', { item, n })); }; sfx('ui');

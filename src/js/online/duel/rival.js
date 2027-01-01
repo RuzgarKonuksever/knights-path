@@ -35,7 +35,7 @@ function dlFollow(D, R, dt) {
 /* the rest of his body follows what he reports: landing, where he looks, weapon, shield, roll, bow */
 function dlPose(R, S, dt, air) {
   if (air && R.onGround) { dust(R.x, R.y, 6, true); R.landT = 0.12; }
-  if (!R.atk) R.face = S.f & 1 ? 1 : -1; R.weapon = S.f & 4 ? 'bow' : 'sword'; R.block = !!(S.f & 8); if (S.f & 128) R.hurtT = Math.max(R.hurtT, 0.05); if (S.f & 64) R.inv = Math.max(R.inv, 0.07);
+  if (!R.atk) R.face = S.f & 1 ? 1 : -1; R.weapon = S.f & 4 ? 'bow' : 'sword'; R.block = !!(S.f & 8); if (S.f & 128) R.hurtT = Math.max(R.hurtT, 0.05); if (S.f & 64) R.inv = Math.max(R.inv, 0.05);
   R.lit.sword = R.lit.bow = !!(S.f & 1024); R.hot = approach(R.hot, S.f & 1024 ? 1 : 0, dt * 5);
   if (S.f & 32) { if (!R.roll) { R.roll = { t: S.rt, dir: R.face }; R.atk = R.bow = null; sfx('dash'); dust(R.x, R.y, 6, true); } } else if (R.roll && R.roll.t > 0.12) R.roll = null;
   if (R.roll && (R.roll.t += dt) >= ROLL_T) R.roll = null;
@@ -57,7 +57,7 @@ function dlSwing(R, dt, own) {
   }
   if (!a.fired && p >= S.wind) { a.fired = true; swingFx(R, a.st, R.kit.sword); if (own) { if (S.lunge) { R.vx = R.face * S.lunge; R.lungeT = a.st === STAB ? 0.18 : 0.13; } else if (a.st === SPIN) R.vy = Math.min(R.vy, -150); } }
   if (own && p >= S.wind && p <= S.wind + S.sweep + (a.st < STAB ? 0.08 : 0)) { if (a.st === SPIN) dlReach(R, S.dmg, -S.reach, S.reach, -S.top, 14); else dlReach(R, S.dmg, -6, S.reach, -S.top, 2); }
-  if (own && R.hitBuf > 0 && a.st < 2 && p >= 0.72) { R.atk = null; R.comboT = 0.4; dlStrike(R, 0); return; }
+  if (own && R.hitBuf > 0 && breathOk(R) && a.st < 2 && p >= 0.72) { R.atk = null; R.comboT = 0.4; dlStrike(R, 0); return; }
   if (own && R.hitBuf > 0 && a.st === SPIN && p >= 0.55 && !R.onGround) { R.hitBuf = 0; R.atk = dlAtk(PUNCH); return; }
   if (p >= 1) { R.atk = null; if (a.st === 2) { R.atkCd = 0.22; R.combo = 0; R.comboT = 0; } else if (a.st < 2) R.comboT = 0.4; else if (a.st === STAB) R.atkCd = 0.1; }
 }

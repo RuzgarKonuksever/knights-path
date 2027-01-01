@@ -36,7 +36,7 @@ const CLUB_PLATE = {
       oval(sx, sy - 1, 4.4, 3, '#1a1c20'); poly([sx - 4, sy - 1, sx - 1, sy - 3, sx - 7, sy - 9], '#24272c'); line(sx - 3, sy - 3, sx - 7, sy - 8, '#5b626a'); poly([sx - 1, sy - 3, sx + 2, sy - 3, sx - 1, sy - 8], '#1d2024'); line(sx, sy - 4, sx - 1, sy - 7, '#3b4046'); line(sx - 2, sy - 1, sx + 3, sy - 2, '#3b4046');
       line(sx - 3, sy + 1, sx + 3, sy + 1, '#070809'); line(sx, sy + 3, e[0], e[1], '#33383e'); poly([e[0] - 1, e[1] + 1, e[0] + 1, e[1] + 1, e[0] - 3, e[1] + 4], '#24272c');
     },
-    leg(k) { rect(k[0] - 1, k[1] - 1, 3, 3, '#1d2024'); poly([k[0] + 1, k[1] - 2, k[0] + 2, k[1] + 1, k[0] + 5, k[1] - 3], '#2b2f34'); dot(k[0], k[1] - 1, '#4b5158'); line(k[0] + 1, k[1] + 2, k[2] + 1, k[3] - 2, '#33383e'); },
+    leg(k) { rect(k[0] - 1, k[1] - 1, 3, 3, '#3b4046'); poly([k[0] + 1, k[1] - 2, k[0] + 2, k[1] + 1, k[0] + 5, k[1] - 3], '#4b5158'); dot(k[0], k[1] - 1, '#a3acb5'); line(k[0] + 1, k[1] + 2, k[2] + 1, k[3] - 2, '#8a949d'); },
     sign(ln, shY) { rect(ln - 1, shY + 4, 5, 3, '#6a7179'); rect(ln, shY + 7, 3, 2, '#6a7179'); dot(ln, shY + 5, '#050607'); dot(ln + 2, shY + 5, '#050607'); dot(ln + 1, shY + 8, '#050607'); },   // a small skull
     front(h, sh, hip, back) {
       poly([-1.5, h - 12, 2.5, h - 12, 0.5, h - 21], '#24272c'); line(0, h - 12, 0, h - 20, '#5b626a'); for (const s of [-1, 1]) { poly([s * 2, h - 12, s * 4.6, h - 10, s * 7, h - 18], '#1a1c20'); line(s * 4, h - 12, s * 6, h - 17, '#4b5158'); poly([s * 5.5, sh, s * 9, sh, s * 11, sh - 7], '#24272c'); line(s * 8, sh - 1, s * 10, sh - 6, '#5b626a'); oval(s * 7.5, sh + 1.4, 3.6, 2.4, '#1a1c20'); rect(s * 4 - 1, hip + 10, 3, 2, '#2b2f34'); }
@@ -75,8 +75,9 @@ function clubCape(id, L, R) {
     const v = ((T * 0.36) % 1.5) - 0.2; for (let i = 0; i < 6; i++) { const q = v + i * 0.02; if (q > 0 && q < 0.86) to(at(0.04, q), at(0.96, Math.min(1, q + 0.16)), i === 2 || i === 3 ? '#ffffff' : '#fff0a0'); }
     for (let i = 0; i <= 8; i++) { const p = at(i / 8, 1); dot(p[0], p[1], i & 1 ? '#ffffff' : '#ff3348'); } return;
   }
-  for (const u of [0.2, 0.45, 0.72]) to(at(u * 0.8 + 0.05, 0.15), at(u, 0.93), u === 0.45 ? '#2b2f34' : '#1d2024');
-  for (let i = 0; i <= 10; i++) { const p = at(i / 10, 1); dot(p[0], p[1], i & 1 ? '#3b4046' : '#24272c'); if (i % 2) line(p[0], p[1], p[0] - 1, p[1] + 2 + fxr(i * 3) * 2, '#0a0b0d'); }   // torn
+  for (const u of [0.2, 0.45, 0.72]) to(at(u * 0.8 + 0.05, 0.15), at(u, 0.93), u === 0.45 ? '#33383e' : '#1d2024');
+  for (let i = 0; i < 6; i++) to(at(0, 0.1 + i * 0.15), at(0, 0.25 + i * 0.15), i & 1 ? '#565e66' : '#747e88');      // a worn grey edge, so that the cloth stands out from the black armor
+  for (let i = 0; i <= 10; i++) { const p = at(i / 10, 1); dot(p[0], p[1], i & 1 ? '#808a94' : '#4b5158'); if (i % 2) line(p[0], p[1], p[0] - 1, p[1] + 2 + fxr(i * 3) * 2, '#16181b'); }   // torn
 }
 
 /* ---------- the cats ---------- */
@@ -118,7 +119,7 @@ PLATE_FX.vip = function (c, B, wind, face, s) {
 };
 PLATE_FX.admin = function (c, B, wind, face, s) {
   for (let i = 0; i < 26; i++) { const v = T * (0.4 + 0.25 * fxr(i + 30)) + fxr(i * 7), F = Math.floor(v), a = v - F, j = F * 11 + i, q = [1, 3, 11, 7, 11, 9, 3, 1][j & 7], k = (1 - a) * Math.min(1, a * 5); fxWisp(c, B[q * 2] - face * (4 + a * (9 + wind * 7)) * s + Math.sin(a * 5 + j) * 1.6, B[q * 2 + 1] - a * 13 * s, (1.3 + 2.3 * Math.sin(Math.PI * Math.min(1, a * 1.2))) * s, SMOKE[j & 3], 0.62 * k, j * 7); }
-  for (let i = 0; i < 9; i++) fxWisp(c, B[18] + (fxr(i * 3) - 0.6) * 26 * s, B[19] + 1 - fxr(i) * 3, (1.6 + fxr(i + 5) * 1.8) * s, SMOKE[i & 3], 0.3 + 0.16 * Math.sin(T * 1.7 + i), i * 13);
+  const calm = Math.max(0, 1 - wind * 2.2); if (calm > 0.05) for (let i = 0; i < 9; i++) fxWisp(c, B[18] + (fxr(i * 3) - 0.6) * 26 * s, B[19] + 1 - fxr(i) * 3, (1.6 + fxr(i + 5) * 1.8) * s, SMOKE[i & 3], (0.3 + 0.16 * Math.sin(T * 1.7 + i)) * calm, i * 13);      // (around his feet only while he stands: otherwise his steps could not be seen)
   for (let i = 0; i < 9; i++) { const v = T * 0.3 + fxr(i + 11), F = Math.floor(v), a = v - F, j = F * 7 + i; if (a < 0.9) fxAsh(c, B[4] + (fxr(j * 5) - 0.5) * 34 * s, B[5] + (-14 + a * 46) * s, i); }
 };
 OVER_FX.vip = function (c, x, y, w, h, k, sd) { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + fxr(sd + i), r = (1 - k) * (w + 16); c.fillStyle = FXC.vip[1 + (i % 3)]; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - h * 0.55 + Math.sin(a) * r * 0.9), 2, 2); } fxStar(c, x, y - h * 0.55, 9 * k, '#ffe070'); };

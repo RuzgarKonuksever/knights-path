@@ -1,10 +1,10 @@
 /* game/hero-sword.js: the sword: the three cuts, stab, spin and ground punch */
 
-/* sword: hold the button for the 3-hit combo, over and over; every tap is one plain cut, however fast they come. A tap while running is a stab,
+/* sword: hold the button for the 3-hit combo, over and over; every tap is one whole plain cut, and each strike costs a breath (game/breath.js). A tap while running is a stab,
    a tap in the air is the ground punch (or an air spin while the stick pushes to a side or something flies near), see updateMove */
 function swordInput(h, inp) {
   if (h.hurtT > 0 || h.atk || h.atkCd > 0 || !(h.hitBuf > 0 || inp.hitHeld)) return;
-  const fresh = h.hitBuf > 0, push = Math.abs(inp.x) > 0.35; h.hitBuf = 0;
+  const fresh = h.hitBuf > 0, push = Math.abs(inp.x) > 0.35; h.hitBuf = 0; if (!breathOk(h)) { if (fresh) breathGone(h); return; }
   if (fresh && !h.onGround) startMove(h, !h.spun && inp.y < 0.55 && ((push && Math.abs(h.vx) > 70) || airFoe(h)) ? SPIN : PUNCH);
   else if (fresh && push && h.runT > 0.22 && Math.sign(inp.x) === h.face) startMove(h, STAB);
   else startSwing(h, fresh);
@@ -12,10 +12,10 @@ function swordInput(h, inp) {
 const airFoe = (h) => G.enemies.some((e) => { if (e.gone || e.hidden || e.phased || e.unseen > 0) return false; const r = eRect(e); return r.y1 < GROUND - 34 && r.x0 < h.x + 78 && r.x1 > h.x - 78 && r.y1 > h.y - 100 && r.y0 < h.y + 20; });
 function startSwing(h, tap) {
   const st = !tap && h.comboT > 0 ? (h.combo + 1) % 3 : 0;
-  h.combo = st; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false }; h.hitList = []; h.comboT = 0;
+  breathTake(h); h.combo = st; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false }; h.hitList = []; h.comboT = 0;
 }
 function startMove(h, st) {
-  h.combo = 0; h.comboT = 0; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang: 0 }; h.hitList = []; h.runT = 0;
+  breathTake(h); h.combo = 0; h.comboT = 0; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang: 0 }; h.hitList = []; h.runT = 0;
   if (st === SPIN) h.spun = true;
 }
 /* what an attack looks and sounds like, for any fighter h with the sword sw */
@@ -35,8 +35,7 @@ function updateSwing(h, dt, held) {
     if (S.lunge) { h.vx = h.face * S.lunge; h.lungeT = 0.13; }
   }
   if (p >= S.wind && p <= S.wind + S.sweep + 0.08) swordHits(h, S, a.st);
-  if (h.hitBuf > 0 && a.st < 2 && p >= 0.72) { h.atk = null; h.hitBuf = 0; startSwing(h, true); return; }
-  if (held && a.st < 2 && p >= (a.st ? 0.72 : 0.95)) { h.atk = null; h.comboT = 0.4; startSwing(h); return; }      // (the first cut waits almost to its end: a slow tap is no holding)
+  if (held && !(h.hitBuf > 0) && breathOk(h) && a.st < 2 && p >= (a.st ? 0.72 : 0.95)) { h.atk = null; h.comboT = 0.4; startSwing(h); return; }      // (the first cut waits almost to its end: a slow tap is no holding)
   if (p >= 1) { h.atk = null; if (a.st === 2) { h.atkCd = 0.22; h.combo = 0; h.comboT = 0; } else h.comboT = 0.4; }
 }
 /* running stab: a long lunge, blade first. Air spin: a full turn with the blade out, it hits on both sides.
@@ -88,9 +87,9 @@ function swordHits(h, S, st, box) {
   for (const e of G.enemies) {
     if (e.gone || e.hidden || e.phased || h.hitList.includes(e)) continue;
     const r = eRect(e); if (!rectsHit(box, r)) continue;
-    h.hitList.push(e);
     const crit = Math.random() < S.crit, dir = st >= SPIN ? Math.sign(e.x - h.x) || f : f;
     const res = damageEnemy(e, heroSword().dmg * S.dmg, dir, 'sword', clamp(h.x + dir * 30, r.x0, r.x1), clamp(h.y - 28, r.y0 + 2, r.y1 - 2), { crit, heavy: !!S.heavy, kb: S.kb });
+    if (res !== false) h.hitList.push(e);      // (nothing can hurt him just now: the blade may still reach him a moment later)
     if (res && st >= STAB && h.atk && !h.atk.counted) { h.atk.counted = true; dayCount('moves'); }
   }
   for (const p of G.projs) {

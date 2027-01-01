@@ -31,7 +31,9 @@ const TEXT_DUEL = {
 
 const DL_LANDS = ['forest', 'village', 'keep', 'burning'];   // only for a rival with an older version: every 1v1 takes place in the stone arena (art/colosseum/). No slippery ice, no darkness
 const DL_GAP = 130, DL_CATS = 3.6, DL_EARLY = 6, DL_QUIET = 8;   // start: half the distance between the two; length of the argument; a fight shorter than this does not count; silence that ends it (s)
-const DL_SAFE = 0.45, DL_SAFE2 = 0.62;   // after a hit nothing can hurt you for a moment (longer after a heavy one)
+/* whoever is hit is NOT protected afterwards: every cut that touches counts. That nobody can strike for ever is the work of the breath (game/breath.js). DL_TOUCH is only there so that one
+   cut does not count twice */
+const DL_TOUCH = 0.04, dlIced = (k) => !!k.pw && k.pw.id === 'ice';
 const DL = { bound: false, host: null, join: null, now: null };
 /* how hard things hit in a duel: cut and shot set the length of a fight, edge and pull how much a better sword or bow is worth */
 const DL_POW = { cut: 1.1, edge: 0.5, shot: 0.27, pull: 0.6 }, dlBlade = (sw) => DL_POW.cut * Math.pow(sw.dmg, DL_POW.edge), dlString = (bw) => DL_POW.shot * Math.pow(bw.pow, DL_POW.pull);

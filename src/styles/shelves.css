@@ -1,5 +1,8 @@
 /* shelves.css: the shop is a wooden wall with shelves: legendary things, VIP, and everything else, each with a small price tag */
 .dark .shop-note:empty { display: none; }
+/* what is said about a thing lies over the lower edge of the shelves for some seconds: nothing moves and nothing shrinks */
+#shop-note, #adm-note { position: absolute; z-index: 5; left: 50%; bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 6px)); transform: translateX(-50%); width: max-content; max-width: min(88%, 900px); box-sizing: border-box; padding: .35em 1em .42em; border: 2px solid #a8864c; border-radius: 6px; background: #18100b; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); color: #f6dc94; text-align: center; text-wrap: balance; line-height: 1.25; transition: opacity .35s, visibility .35s; pointer-events: none; }
+#shop-note .ibtn { pointer-events: auto; } #shop-note.off, #adm-note.off { opacity: 0; visibility: hidden; }
 #shop-tabs, .adm-kinds { flex-wrap: nowrap; gap: clamp(3px, .6vw, 8px); } #shop-tabs .tab, .adm-kinds .tab { display: inline-flex; align-items: center; gap: .3em; padding: .2em .5em .26em .35em; white-space: nowrap; font-size: clamp(11px, min(3.5vh, 1.72vw), 20px); } #shop-tabs .tab img, .adm-kinds .tab img { height: 1.5em; max-width: 1.9em; object-fit: contain; image-rendering: pixelated; }
 .shop-items.wall, .adm-shop .wall { flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box; border: 4px solid #1a120c; border-radius: 5px; padding: 4px 14px 6px; box-shadow: inset 0 0 40px rgba(0, 0, 0, .55);
   background: repeating-linear-gradient(90deg, #4a3626 0 58px, #3f2e20 58px 60px, #513c2a 60px 118px, #3f2e20 118px 120px); }
@@ -15,8 +18,7 @@
 .shelf.one { max-width: 420px; width: 100%; margin: 0 auto; } #sure-more { font-weight: 600; font-size: clamp(13px, 4vh, 18px); color: var(--ink-soft); } #sure-more:empty { display: none; }
 @media (max-width: 720px) { #shop-tabs .tab img, .adm-kinds .tab img { display: none; } #shop-tabs .tab, .adm-kinds .tab { padding-inline: .6em; } }
 /* the same shelves on the ADMIN page, which has one more row of tabs */
-.shop-items.adm-shop { display: flex; flex-direction: column; overflow: hidden; } .adm-shop .wall { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #7d6438 transparent; touch-action: pan-y; } .adm-shop .shelves, .shop-note:not(:empty) ~ .adm-shop .shelves { --ih: clamp(44px, 17.5vh, 200px); }
+.shop-items.adm-shop { display: flex; flex-direction: column; overflow: hidden; } .adm-shop .wall { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #7d6438 transparent; touch-action: pan-y; } .adm-shop .shelves { --ih: clamp(44px, 17.5vh, 200px); }
 .adm-coins { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px auto 0; padding: .3em .8em; border: 3px solid #1a120c; border-radius: 6px; background: linear-gradient(#2b2f34, #121416); box-shadow: inset 0 0 0 1.5px #6a7179; font-size: clamp(14px, 4.6vh, 22px); } .adm-coins img { height: clamp(28px, 10vh, 56px); image-rendering: pixelated; } .adm-coins b { color: #ffd84a; white-space: nowrap; }
 .adm-coins .field { width: 8.5em; min-width: 0; font-size: max(16px, 1em); padding: .2em .5em; text-align: center; }
-/* a line of text over the wall: the things are a little smaller, so that the lowest names are still to be seen */
-.shop-note:not(:empty) ~ .shop-items .shelves { --ih: clamp(54px, 20.2vh, 215px); }
+

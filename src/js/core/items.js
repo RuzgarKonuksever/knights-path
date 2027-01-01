@@ -20,8 +20,8 @@ const SHOP = {
     /* only for members (club): nobody can buy these, see online/net/club.js. more: what else of the knight changes with this armor */
     { id: 'vip', name: 'VIP', price: 0, club: 'vip', str: 0.35, steel: ['#fff6b8', '#ffcf2e', '#d6900f', '#8a5206'], leg: ['#f7bd2a', '#cc8712', '#8f5a0a'],
       more: { coat: ['#7c1f2a', '#5a141d', '#a03442'], trim: '#ffd84a', belt: '#8a5206', glove: '#b87008', boot: ['#b87008', '#7e4a06'], plume: ['#fff2b8', '#e8a818'], shield: { rim: '#d6900f', rimL: '#fff0a0', field: '#7c1f2a', fieldD: '#5a141d', mark: '#ffd84a' } } },
-    { id: 'admin', name: 'ADMIN', price: 0, club: 'admin', str: 0.35, steel: ['#4b5158', '#24272c', '#141619', '#070809'], leg: ['#26292e', '#16181b', '#0a0b0c'],
-      more: { coat: ['#15171a', '#0a0b0d', '#22252a'], trim: '#3b4046', belt: '#070809', glove: '#0d0f11', boot: ['#0d0f11', '#050607'], plume: ['#1a1c20', '#08090a'], eye: '#c9d1d8', eyeD: '#4b5158', shield: { rim: '#24272c', rimL: '#4b5158', field: '#101214', fieldD: '#08090a', mark: '#33383e' } } }
+    { id: 'admin', name: 'ADMIN', price: 0, club: 'admin', str: 0.35, steel: ['#4b5158', '#24272c', '#141619', '#070809'], leg: ['#808a94', '#565e66', '#2c3137'],      // (the legs are lighter than the rest: his steps have to be seen)
+      more: { coat: ['#15171a', '#0a0b0d', '#22252a'], trim: '#6a747d', belt: '#3b4046', glove: '#3b4046', boot: ['#3b4046', '#1a1d21'], plume: ['#1a1c20', '#08090a'], eye: '#c9d1d8', eyeD: '#4b5158', shield: { rim: '#24272c', rimL: '#4b5158', field: '#101214', fieldD: '#08090a', mark: '#33383e' } } }
   ],
   cape: [
     { id: 'crimson', name: 'Crimson', price: 0, c: ['#7c342e', '#5b2522', '#96463c'], plume: ['#7e352f', '#5c2622'], field: ['#713b33', '#58302a'] },
@@ -35,7 +35,7 @@ const SHOP = {
     { id: 'night', name: 'Night Sky', price: 250, sp: true, c: ['#26346e', '#121a40', '#8fb0ff'] },
     { id: 'gold', name: 'Golden', price: 250, sp: true, c: ['#e6b84e', '#a07828', '#fff0b0'] },
     { id: 'vip', name: 'VIP', price: 0, club: 'vip', c: ['#f5b41e', '#b87008', '#ffeb8a'], field: ['#c47c0c', '#96590a'] },
-    { id: 'admin', name: 'ADMIN', price: 0, club: 'admin', c: ['#121316', '#070809', '#2b2f34'], field: ['#121316', '#08090a'] }
+    { id: 'admin', name: 'ADMIN', price: 0, club: 'admin', c: ['#121316', '#070809', '#434a51'], field: ['#121316', '#08090a'] }
   ],
   kitty: [
     { id: 'none', name: 'Just Kitty', price: 0 },

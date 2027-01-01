@@ -59,6 +59,7 @@ Most checks can run by themselves in a Chrome without a window. Start it once (i
 | `file two-versions.js` on `two-versions.html` | coins and things of an account neither double nor vanish |
 | `file trade-test.js` on `trade.html?who=AB` | a whole trade between two players |
 | `file duel-fight.js` in two tabs | a whole fight in real time |
+| `file hit-count.js` in two tabs | how many hits of one player reach the other one, also while he is frozen |
 | `file speed.js` | how smoothly the game runs |
 
 ## Before a release

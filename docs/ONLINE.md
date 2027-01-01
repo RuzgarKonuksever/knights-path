@@ -54,6 +54,8 @@ Texts in the database are short: a look is `armor,cape,sword,bow,kitty` (`packLo
 3. Everybody runs their own knight and tells the other side how it stands. Who strikes reports the hit, **who is hit decides what it does** (shield, roll, armor), and nothing that comes over the line is taken on trust: only numbers, and only what the other one's gear can really do.
 4. After eight seconds of silence the fight is over.
 
+Nobody is protected after a hit: every cut that touches counts. What keeps a fight fair is the **breath** (`game/breath.js`): each strike costs one of five, and a pause brings them back. Whoever is hit counts the other one's breath as well (`dlHisBreath`), so neither an old page nor a changed one can strike without end.
+
 Whoever **watches** gets a picture of the fight 8 times a second from one of the two fighters; one message serves all watchers, and nothing is sent when nobody watches.
 
 ## The save of an account

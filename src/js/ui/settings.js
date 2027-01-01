@@ -3,7 +3,7 @@
 /* ---------- helpers of the pages with tabs; the shop, the chest and the inventory themselves are in ui/shop/ ---------- */
 function tabsHTML(list, cur) { return list.map(([id, key]) => '<button type="button" class="tab" role="tab" data-tab="' + id + '" aria-selected="' + (id === cur) + '">' + lang(key) + '</button>').join(''); }
 function setNote(el, note, goKind) {   // a note line, with a button to the inventory after a purchase
-  if (note == null) return; el.textContent = note;
+  if (note == null) return; el.textContent = note; el.classList.remove('off'); clearTimeout(el.offT); if (note) el.offT = setTimeout(() => el.classList.add('off'), goKind ? 8000 : 5500);      // (in the shop it lies over the shelves, so it goes away again)
   if (goKind) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ibtn'; b.dataset.go = goKind; b.textContent = lang('toArmory'); el.append(' ', b); }
 }
 
