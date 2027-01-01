@@ -1,0 +1,27 @@
+# made by build.sh
+dist/
+dist.new/
+
+# made by the tests
+tests/www/game.html
+tests/www/old.html
+tests/www/site/
+tests/browser/shots/
+tests/browser/tabs.json
+tests/browser/*.txt
+tests/browser/lock-*/
+
+# helpers that belong to one computer only
+taslaklar/
+.claude/
+site/
+.publish/
+
+# editors and operating systems
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

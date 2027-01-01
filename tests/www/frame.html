@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- frame.html: the game in a frame of any size (?src=game.html&w=740&h=360), with helpers for keys, mouse, fingers and a magnifying glass -->
+<meta charset="utf-8"><title>frame</title>
+<style>html{overflow:hidden;background:#222}body{margin:0;height:100vh}iframe{border:0;transform-origin:0 0;display:block}#z{position:fixed;left:0;bottom:0;background:#000;image-rendering:pixelated}</style>
+<body><script>
+const q = new URLSearchParams(location.search), w = +(q.get('w') || 740), h = +(q.get('h') || 360);
+const f = document.createElement('iframe'); f.width = w; f.height = h; f.src = (q.get('src') || 'game.html') + (q.get('q') ? '?' + q.get('q') : '') + '#test';
+document.body.appendChild(f);
+const fit = () => { f.style.transform = 'scale(' + Math.min((innerWidth * (devicePixelRatio > 1.2 ? 0.94 : 1)) / w, innerHeight / h) + ')'; }; addEventListener('resize', fit); fit();
+Object.defineProperty(window, 'KP', { get: () => f.contentWindow.KP }); const $g = (id) => f.contentDocument.getElementById(id); window.W = () => f.contentWindow;
+const zc = document.createElement('canvas'); zc.id = 'z'; zc.style.display = 'none'; document.body.appendChild(zc); let zx = 0;
+/* Z(cells, k): a row of magnified crops; Zc(x, y, w, h) in css pixels of the game */
+function Z0(n, cw, ch, k, cols) { cols = cols || n; zc.width = cols * cw * k; zc.height = Math.ceil(n / cols) * ch * k; zc.style.width = zc.width + 'px'; zc.style.display = 'block'; zx = 0; zc.g = { cw, ch, k, cols }; }
+function Zc(x, y, bg) { const { cw, ch, k, cols } = zc.g, gc = f.contentDocument.querySelector('canvas'), r = gc.width / w, c = zc.getContext('2d'), X = (zx % cols) * cw * k, Y = Math.floor(zx / cols) * ch * k; c.imageSmoothingEnabled = false; c.drawImage(gc, x * r, y * r, cw * r, ch * r, X, Y, cw * k, ch * k); c.strokeStyle = '#000'; c.strokeRect(X, Y, cw * k, ch * k); zx++; }
+/* crop around the hero: world to css */
+function Zh(dx, dy) { const G = KP.G, h2 = G.hero, zoom = 1.35, vs = h / 360, x = (h2.x - G.camX) * zoom * vs, y = (h2.y - (300 - 318 / zoom)) * zoom * vs, { cw, ch } = zc.g; Zc(x - cw / 2 + (dx || 0), y - ch + 14 + (dy || 0)); }
+</script>
+<script src="frame-helpers.js"></script>

@@ -1,0 +1,41 @@
+# The style files are joined in this order into one style sheet. The order matters: of two rules with the same weight the later one wins.
+
+# the base and the pages of the game itself
+base.css
+title.css
+buttons.css
+banners.css
+panels.css
+items.css
+map.css
+trophies.css
+menu.css
+account.css
+modes.css
+keys.css
+menu-buttons.css
+pages.css
+settings.css
+rotate.css
+monitor.css
+
+# the arena
+arena.css
+
+# the 1v1
+duel.css
+
+# the shop, the chest and the inventory (they change what items.css and pages.css say, so they come later)
+shop.css
+shelves.css
+chest.css
+inventory.css
+
+# trading
+trade.css
+
+# the gift place (it changes what arena.css says)
+gifts.css
+
+# VIP, ADMIN, friends, the banner in the menu
+club.css

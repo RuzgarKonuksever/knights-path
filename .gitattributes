@@ -1,0 +1,4 @@
+# every text file has LF line ends, also on Windows: build.sh insists on it
+* text=auto eol=lf
+*.png binary
+*.jpg binary

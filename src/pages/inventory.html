@@ -1,0 +1,21 @@
+<!-- inventory.html: the inventory: your knight and everything you own -->
+
+<section id="scr-armory" class="screen page dark" data-screen hidden>
+  <header class="topbar">
+    <button id="arm-back" class="btn wood small" type="button" data-t="back">Back</button>
+    <h2 class="ribbon" data-t="armory">Inventory</h2>
+    <span class="purse" data-ta="coins" aria-label="Coins"><i class="coin"></i><span id="arm-coins">0</span></span>
+  </header>
+  <div class="armory">
+    <div class="arm-side">
+      <canvas id="arm-view" class="shop-view" width="472" height="304" role="img" data-ta="armoryView" aria-label="Your knight and Kitty in their current look"></canvas>
+      <div id="arm-info" class="arm-info" aria-live="polite"></div>
+      <span class="purse"><img id="arm-flask" alt=""><span id="arm-potions">Potions 0/3</span></span>
+    </div>
+    <div class="scroll panel">
+      <div id="arm-tabs" class="tabs" role="tablist"></div>
+      <p id="arm-note" class="shop-note" aria-live="polite"></p>
+      <div id="arm-items" class="shop-items"></div>
+    </div>
+  </div>
+</section>

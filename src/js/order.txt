@@ -1,0 +1,260 @@
+# The script files are joined in this order into one function (see build.sh). The order matters: what a file needs while it is being
+# loaded has to stand above it (inside a function it may use everything), and the files of one closure have to stay in a row.
+
+# where the online part connects to
+online/firebase-config.js
+
+# the data of the game, the save, small helpers: everything below uses them while it is being loaded
+core/messages.js
+core/items.js
+core/trophies.js
+core/lands.js
+core/weapons.js
+core/helpers.js
+core/save.js
+core/state.js
+
+# every sound of the game: one closure (Snd), opened by the first file and closed by the last
+audio/basics.js
+audio/instruments.js
+audio/songs.js
+audio/arrangements.js
+audio/sequencer.js
+audio/building-blocks.js
+audio/ambience.js
+audio/setup.js
+audio/sounds-fight.js
+audio/sounds-foes.js
+audio/sounds-powers.js
+audio/sounds-chest.js
+audio/snd.js
+
+# painting in whole pixels
+art/pixel/kit.js
+art/pixel/buffers.js
+art/pixel/hearts-icons.js
+
+# the ten lands
+art/lands/themes.js
+art/lands/layers.js
+art/lands/woods.js
+art/lands/village.js
+art/lands/keep.js
+art/lands/ground.js
+art/lands/north.js
+art/lands/north-ground.js
+art/lands/build.js
+art/lands/props.js
+art/lands/draw.js
+art/lands/ambient.js
+art/lands/thumbs.js
+
+# every human figure
+art/people/looks.js
+art/people/body.js
+art/people/weapons.js
+art/people/figure.js
+art/people/portraits.js
+
+# animals, foes and flying things
+art/beasts/wolf.js
+art/beasts/crow.js
+art/bosses/ogre.js
+art/bosses/dragon.js
+art/beasts/cat.js
+art/beasts/things.js
+art/beasts/northern-foes.js
+
+# the pictures of the bosses of the later lands
+art/bosses/golem.js
+art/bosses/ice-troll.js
+art/bosses/ice-spider.js
+art/bosses/necromancer.js
+art/bosses/swamp-witch.js
+art/bosses/minotaur.js
+art/bosses/shadow-king.js
+art/bosses/projectiles.js
+
+# the castle square of the arena: one closure (ArenaArt), opened by the first file and closed by the last
+art/arena/basics.js
+art/arena/ground.js
+art/arena/castle.js
+art/arena/houses.js
+art/arena/posts.js
+art/arena/square.js
+art/arena/statue.js
+art/arena/people.js
+art/arena/moving.js
+art/arena/build.js
+
+# the pictures of the special effects
+art/effects/basics.js
+art/effects/signs.js
+art/effects/weapons.js
+art/effects/struck.js
+art/effects/armor.js
+art/effects/club.js
+art/people/banner.js
+
+# the colosseum of the 1v1: one closure (Stands), opened by the first file and closed by the last
+art/colosseum/basics.js
+art/colosseum/sky.js
+art/colosseum/walls.js
+art/colosseum/spectators.js
+art/colosseum/scene.js
+
+# a running fight
+game/new-game.js
+game/step.js
+game/hero.js
+game/hero-sword.js
+game/hero-bow.js
+game/hero-hurt.js
+game/hits.js
+game/powers.js
+game/enemies.js
+game/projectiles.js
+game/pickups.js
+game/effects.js
+game/cat.js
+game/poses.js
+game/draw.js
+game/say.js
+game/weather.js
+
+# the course of a land and what the bosses do
+game/waves.js
+game/bosses/ogre.js
+game/bosses/dark-knight.js
+game/bosses/dragon.js
+game/bosses/northern.js
+game/bosses/golem.js
+game/bosses/ice-troll.js
+game/bosses/ice-spider.js
+game/bosses/necromancer.js
+game/bosses/swamp-witch.js
+game/bosses/minotaur.js
+game/bosses/shadow-king.js
+game/bosses/projectiles.js
+game/victory.js
+
+# the two films: one closure (Film), opened by the first file and closed by the last
+story/painting.js
+story/sets/home.js
+story/sets/fields.js
+story/sets/moor.js
+story/sets/woods.js
+story/sets/castle.js
+story/sets/road.js
+story/drawing.js
+story/knight.js
+story/weather.js
+story/kitty.js
+story/props.js
+story/rain.js
+story/opening.js
+story/ending.js
+story/player.js
+
+# trading in the arena
+online/trade/books.js
+online/trade/exchange.js
+online/trade/page.js
+online/trade/cloud.js
+online/trade/result.js
+
+# the gift place in the arena
+online/gifts.js
+
+# Endless and the daily challenge
+game/modes/page.js
+game/modes/endless.js
+game/modes/daily.js
+
+# the 1v1
+online/duel/basics.js
+online/duel/page.js
+online/duel/course.js
+online/duel/line.js
+online/duel/hits.js
+online/duel/arrows.js
+online/duel/rival.js
+online/duel/computer-knight.js
+online/duel/cats.js
+online/duel/hud.js
+online/duel/end.js
+online/duel/seats.js
+online/duel/show.js
+online/duel/watch.js
+
+# everything that talks to Firebase. Net is one closure, from net/basics.js to net/away.js
+online/net/words.js
+online/net/word-filter.js
+online/net/basics.js
+online/net/account-save.js
+online/net/whose-progress.js
+online/net/login.js
+online/net/arena-room.js
+online/net/duel-room.js
+online/net/trade-room.js
+online/net/watching.js
+online/net/line.js
+online/net/leaderboard.js
+online/net/club.js
+online/net/away.js
+online/net/mock.js
+
+# the arena
+online/arena/basics.js
+online/arena/golden-plate.js
+online/arena/walking.js
+online/arena/step.js
+online/arena/computer-knights.js
+online/arena/birds.js
+online/arena/draw.js
+online/arena/bubbles.js
+online/arena/invite.js
+online/arena/gate.js
+online/arena/others.js
+online/arena/chat.js
+online/arena/tasks.js
+online/arena/leaderboard.js
+online/arena/career.js
+online/arena/rain.js
+online/arena/entrance.js
+online/arena/kitty-fight.js
+online/arena/enter-leave.js
+
+# the shop, the chest and the inventory
+ui/shop/owned.js
+ui/shop/shop.js
+ui/shop/chest.js
+ui/shop/inventory.js
+
+# keys, fingers and what stands on the screen during a fight
+ui/input.js
+ui/drawing.js
+ui/hud.js
+ui/message-scroll.js
+ui/touch-controls.js
+
+# words, menus and pages, and at the very end the start of the game
+ui/windows.js
+ui/vip.js
+ui/friends.js
+ui/admin.js
+ui/texts.js
+ui/language.js
+ui/screens.js
+ui/menu.js
+ui/account.js
+ui/menu-icons.js
+ui/map.js
+ui/settings.js
+ui/shop/pictures.js
+ui/trophies.js
+ui/results.js
+ui/clouds.js
+ui/title.js
+main/loop.js
+main/start.js

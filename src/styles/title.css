@@ -1,0 +1,13 @@
+/* title.css: the title screen: a weathered signboard on two chains */
+
+/* title: a weathered signboard hanging on two chains */
+.sign { position: relative; padding: clamp(6px, 2.2vh, 13px) clamp(22px, 5vw, 46px) clamp(9px, 2.8vh, 16px);
+  background: linear-gradient(#5e4632, #3d2c1f); border: 3px solid #1b130d; border-radius: 6px;
+  box-shadow: inset 0 0 0 2px rgba(176, 141, 79, .55), inset 0 3px 0 rgba(255, 230, 180, .12), 0 10px 26px rgba(0, 0, 0, .55); }
+.sign::before, .sign::after { content: ""; position: absolute; bottom: 100%; width: 4px; height: 60vh;
+  background: repeating-linear-gradient(#7a6038 0 5px, #33261a 5px 8px); }
+.sign::before { left: 18%; } .sign::after { right: 18%; }
+.title { margin: 0; font-family: var(--f-title); font-weight: 400; font-size: clamp(40px, 15vh, 92px); line-height: .95; color: #e9d7a9;
+  text-shadow: 0 3px 0 #1a120c, 0 6px 14px rgba(0, 0, 0, .55); text-wrap: balance; }
+.tagline { margin: 0; font-size: clamp(12px, 3.6vh, 17px); color: #e6d9b8; letter-spacing: .06em; font-weight: 600;
+  background: rgba(18, 13, 9, .62); border: 1px solid rgba(176, 141, 79, .45); padding: .15em .9em; border-radius: 3px; }

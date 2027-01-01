@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- trade.html: two players (or more) who trade, with short commands for every step: await arena('A', 'B'), await door('A'), tapIn(), await deal('A', 'B') ... -->
+<meta charset="utf-8"><style>body{margin:0;background:#222}iframe{border:0;position:absolute}</style><body>
+<script>
+/* test only: up to four devices for the trading house: ?who=AB &src=game.html &q=relay=1&lag=70 &db=NAME */
+const Q = new URLSearchParams(location.search), DB = Q.get('db') || 'tr', FW = +(Q.get('w') || 740), FH = +(Q.get('h') || 360), COL = +(Q.get('cols') || 2), US = (Q.get('who') || 'AB').split(''), F = {}, errs = [], NAMES = { A: 'Aldric', B: 'Edda', C: 'Cem', D: 'Dilara' };
+const nap = (ms) => new Promise((r) => setTimeout(r, ms)), w = (u) => F[u].contentWindow, el = (u, id) => w(u).document.getElementById(id), sv = (u) => w(u).KP.save;
+const till = async (fn, ms) => { const t = performance.now(); while (performance.now() - t < (ms || 5000)) { let r; try { r = fn(); } catch (e) { r = false; } if (r) return r; await nap(12); } return null; };
+if (Q.get('keep') !== '1') for (const k of Object.keys(localStorage)) if (k.includes(DB)) localStorage.removeItem(k);
+async function dev(u, page) {   // the device u is switched on (again): its storage is still there
+  if (F[u]) F[u].remove(); const i = US.indexOf(u), f = document.createElement('iframe'); f.width = FW; f.height = FH; f.style.left = (i % COL) * (FW + 4) + 'px'; f.style.top = Math.floor(i / COL) * (FH + 4) + 'px'; document.body.append(f); F[u] = f;
+  await new Promise((r) => { f.onload = r; f.src = (page || Q.get('src') || 'game.html') + '?net=mock&db=' + DB + '&u=' + u + (Q.get('q') ? '&' + Q.get('q') : '') + '&z=' + Math.random(); }); await till(() => f.contentWindow.KP && f.contentWindow.KPN && f.contentWindow.KPT, 6000);
+  const x = f.contentWindow, ce = x.console.error; x.addEventListener('error', (e) => errs.push(u + ' ' + e.message + ' @' + e.lineno)); x.addEventListener('unhandledrejection', (e) => errs.push(u + ' rejected ' + ((e.reason && e.reason.stack) || e.reason))); x.console.error = (...y) => { errs.push(u + ' ' + y.map((z) => (z && z.stack) || String(z)).join(' ')); ce.apply(x.console, y); }; return x;
+}
+const off = (u) => { if (F[u]) F[u].remove(); delete F[u]; };
+const keep = (u) => w(u).KP.setLang(sv(u).lang === 'en' ? 'tr' : 'en');   // something that saves
+function give(u, L, more) { const s = sv(u), n = {}; for (const k of L) n[k] = (n[k] || 0) + 1; s.owned = Object.keys(n); s.extra = {}; for (const k in n) if (n[k] > 1) s.extra[k] = n[k] - 1; s.trades = []; s.look = { armor: 'steel', cape: 'crimson', kitty: 'none', sword: 'iron', bow: 'b1' }; s.nick = NAMES[u]; s.unlocked = 6; Object.assign(s, more || {}); s.bowTip = s.moveTip = s.fxTip = s.tutorial = true; keep(u); }
+const bagOf = (s) => (s.owned || []).flatMap((k) => Array(1 + ((s.extra || {})[k] || 0)).fill(k)).sort(), bag = (u) => bagOf(sv(u)).join(' '), stored = (u) => JSON.parse(localStorage.getItem('knightspath_' + u + DB + '_save') || '{}');
+const mdb = () => JSON.parse(localStorage.getItem('kpmock_db_' + DB) || '{}'), left = () => { const d = mdb(); return 'duel ' + Object.keys(d.duel || {}).length + ' inv ' + Object.keys(d.inv || {}).length; };
+/* without any page: they meet in the arena's room, one asks, the other says yes */
+const room = {}, inv = {}, res = {};
+async function join(u) { inv[u] = []; room[u] = await w(u).KPN.arenaJoin({ n: sv(u).nick, l: '', x: 100, y: 220, k: 0 }, { join() {}, move() {}, leave() {}, chat() {}, invite: (i) => inv[u].push(i) }); w(u).KPT.after = (X, r, got) => { res[u] = { r, got, t: performance.now() }; X.work = false; X.ok = X.hok = false; }; return room[u]; }
+async function meet(a, b, offer) { await till(() => { room[a].invite; return true; }); const p = room[a].invite(w(b).KPN.uid, JSON.stringify(offer)); const i = await till(() => inv[b].shift(), 6000); if (!i) return { why: 'no invitation' }; const yes = await i.accept(), q = await p; if (!yes.ok || !q.ok) return { why: 'no line', yes, q }; w(a).KPT.begin({ link: q.link, foe: { uid: w(b).KPN.uid, n: sv(b).nick, l: '' }, host: true, mine: offer }); w(b).KPT.begin({ link: yes.link, foe: { uid: i.uid, n: i.n, l: i.l }, host: false }); return { i, ok: true }; }
+const T = (u) => w(u).KPT.TR, both = (f) => Promise.all(US.slice(0, 2).map(f));
+async function agree(a, b, mb) { w(b).KPT.put(mb); await till(() => T(a).his.length === mb.length && T(b).his.length, 4000); await till(() => w(a).KPT.ready(T(a)) && w(b).KPT.ready(T(b)), 4000); }
+</script>
+<script>
+/* the same through the arena, with the real page */
+const AR = (u) => w(u).KPA.AR, place = (u, x, y) => { const m = AR(u).me; m.x = x; m.y = y; m.dx = m.dy = 0; }, man = (u, v) => [...AR(u).men.values()].find((q) => q.n === NAMES[v] && !q.out), vis = (u, id) => { const e = el(u, id); return !!e && !e.hidden && e.getClientRects().length > 0; }, txt = (u, id) => el(u, id).textContent.replace(/\s+/g, ' ').trim();
+const arena = async (...L) => { for (const u of L) w(u).KPA.open(); return !!(await till(() => L.every((u) => w(u).KP.state === 'arena' && AR(u).net === 'on' && !w(u).KP.Trans.blocking && L.every((v) => u === v || man(u, v))), 14000)); };
+const key = (u, code) => { for (const t of ['keydown', 'keyup']) w(u).dispatchEvent(new (w(u).KeyboardEvent)(t, { code, key: code, bubbles: true })); };
+const door = async (u) => { place(u, 320, 262); await till(() => AR(u).door, 3000); key(u, 'KeyJ'); return !!(await till(() => AR(u).page === 'trade', 2000)); };
+const q1 = (u, sel) => w(u).document.querySelector(sel), qa = (u, sel) => [...w(u).document.querySelectorAll(sel)], tapIn = (u, k) => q1(u, '#tr-bag [data-in="' + k + '"]').click(), tapOut = (u, k) => q1(u, '#tr-mine [data-out="' + k + '"]').click(), choose = (u, v) => { const b = qa(u, '#tr-men .tr-man').find((x) => x.textContent === NAMES[v]); if (!b) return false; b.click(); return !b.disabled; };
+const sixOf = (u, id) => qa(u, '#' + id + ' .slot').map((e) => e.dataset.out || e.dataset.look).join(' '), look = (u) => ({ page: AR(u).page, at: w(u).KPT.TRV.at, note: txt(u, 'tr-note'), who: txt(u, 'tr-who'), state: vis(u, 'tr-end') ? txt(u, 'tr-state') : '-', ok: vis(u, 'tr-ok') ? txt(u, 'tr-ok') + (el(u, 'tr-ok').disabled ? ' (off)' : '') : '-', mine: sixOf(u, 'tr-mine'), his: vis(u, 'tr-his') ? sixOf(u, 'tr-his') : '-', card: el(u, 'ar-card').hidden ? '-' : txt(u, 'ar-card') });
+const deal = async (a, b) => { /* a has something in and asks b, who says yes */ if (!choose(a, b)) return 'cannot choose'; if (!(await till(() => vis(b, 'tr-cloud'), 5000))) return 'no cloud'; await nap(80); el(b, 'tr-yes').click(); return (await till(() => T(a) && T(b) && T(b).hv && T(a).hv, 9000)) ? '' : 'no trade'; };
+const agreed = async (a, b) => { await till(() => [a, b].every((u) => w(u).KPT.ready(T(u)) && !el(u, "tr-ok").disabled), 5000); el(a, 'tr-ok').click(); el(b, 'tr-ok').click(); return !!(await till(() => vis(a, 'tr-ov') && vis(b, 'tr-ov'), 15000)); };
+const clearAll = async (...L) => { for (const u of L) for (let k = 0; k < 8 && vis(u, 'tr-ov'); k++) { q1(u, '#tr-acts [data-tr="keep"]').click(); await nap(20); } };
+</script>

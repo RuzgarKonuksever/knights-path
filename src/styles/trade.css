@@ -1,0 +1,31 @@
+/* trade.css: trading */
+/* the trading house (online/trade/): dark like the shop. On the left what you give and your things, on the right who you trade with and what he gives */
+#tr-page { gap: clamp(4px, 1.6vh, 12px); }
+.tr-two { flex: 1 1 auto; min-height: 0; width: min(1080px, 100%); display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(12px, 2.4vw, 28px); text-align: left; }
+.tr-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: clamp(4px, 1.5vh, 10px); }
+#tr-page h3 { margin: 0; display: flex; align-items: center; gap: .5em; font-size: clamp(17px, 5.4vh, 26px); line-height: 1.1; overflow: hidden; white-space: nowrap; } #tr-page h3 span { overflow: hidden; text-overflow: ellipsis; padding-bottom: .08em; }
+#tr-page h3 em { margin-left: auto; font-family: var(--f-ui); font-style: normal; font-weight: 700; font-size: .72em; color: #cdbb92; } #tr-page h3 em.ok { color: #c4e08a; }
+.tr-six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(4px, .8vw, 9px); }
+.tr-six .no { border: 2px dashed #7d6438; border-radius: 3px; aspect-ratio: 1; box-sizing: border-box; opacity: .55; }
+#tr-his { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, clamp(196px, 60vh, 330px)); margin-inline: auto; }
+#tr-note { min-height: 1.25em; margin: 0; font-size: clamp(12px, 3.7vh, 17px); line-height: 1.25; font-weight: 700; color: #f0c860; }
+#tr-bag, #tr-men { flex: 1 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #7d6438 transparent; }
+#tr-bag .inv { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); } #tr-bag .used { opacity: .34; } #tr-page.busy #tr-bag, #tr-page.busy #tr-mine { opacity: .6; pointer-events: none; } #tr-bag p, #tr-men p { margin: 4vh 8px; text-align: center; font-weight: 600; font-size: clamp(13px, 4vh, 18px); line-height: 1.35; color: #cdbb92; }
+.tr-men { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 7px; padding: 3px 4px 6px 3px; }
+.tr-man { appearance: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 5px 4px 6px; border: 2px solid #a8864c; border-radius: 3px; background: linear-gradient(#3c3a44, #25222a); color: #f6e6c0; font-family: var(--f-ui); font-weight: 700; font-size: clamp(12px, 3.7vh, 16px); }
+.tr-man img, .tr-wait img { image-rendering: pixelated; height: clamp(50px, 17vh, 84px); } .tr-man span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tr-man:disabled { cursor: default; filter: grayscale(.6); opacity: .55; } .tr-man:focus-visible { outline: 3px solid #e9d7a9; }
+.tr-wait { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 2.4vh, 14px); text-align: center; font-weight: 700; font-size: clamp(14px, 4.4vh, 20px); }
+.tr-end { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: clamp(3px, 1.2vh, 8px); text-align: center; } .tr-end p { margin: 0; min-height: 1.2em; font-weight: 700; font-size: clamp(13px, 3.9vh, 17px); line-height: 1.2; color: #ead9b0; }
+#tr-ok { position: relative; overflow: hidden; min-width: 9.5em; font-size: clamp(16px, 5vh, 24px); } #tr-ok:disabled { cursor: default; filter: saturate(.35) brightness(.72); } #tr-ok.done:disabled { filter: none; }
+#tr-ok i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: #f0d890; transform-origin: 0 0; animation: trlock 1.5s linear forwards; } @keyframes trlock { from { transform: scaleX(0); } }
+@media (min-height: 600px) { .tr-end { margin-top: clamp(20px, 6vh, 60px); } }
+@media (min-width: 1000px) and (min-height: 600px) { #tr-bag .inv { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; } .tr-men { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; } }
+
+/* somebody asks you: a small cloud with his words, painted by trCloudArt() */
+.tr-cloud { position: absolute; z-index: 13; left: 0; right: 0; margin-inline: auto; top: clamp(44px, 14vh, 130px); width: max-content; max-width: min(430px, 74vw); visibility: visible !important; text-align: center; font-family: var(--f-ui); color: #4a3a28; animation: trcloud .5s cubic-bezier(.3, 1.4, .5, 1), trfloat 4.4s ease-in-out .5s infinite; }
+.tr-cloud canvas { position: absolute; inset: auto; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 6px 7px rgba(20, 12, 8, .42)); }
+.tr-cloud .in { position: relative; display: flex; flex-direction: column; align-items: center; gap: clamp(5px, 1.9vh, 11px); padding: clamp(15px, 5.4vh, 30px) clamp(30px, 6vw, 48px) clamp(13px, 4.6vh, 26px); }
+.tr-cloud p { margin: 0; max-width: 17em; font-weight: 700; font-size: clamp(15px, 4.9vh, 23px); line-height: 1.18; text-wrap: balance; overflow-wrap: anywhere; } .tr-cloud p b { color: #8a372e; }
+.tr-cloud .pics { display: flex; justify-content: center; gap: clamp(3px, .8vw, 7px); } .tr-cloud .slot { width: clamp(30px, 10.4vh, 50px); cursor: default; flex: none; } .tr-cloud .row { gap: 12px; flex-wrap: nowrap; }
+@keyframes trcloud { from { transform: translateY(-14px) scale(.72); opacity: 0; } } @keyframes trfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .tr-cloud { animation: none; } }

@@ -1,0 +1,24 @@
+/* shop.css: the shop and the inventory: dark pages, cards with a coloured outline */
+/* the shop and the inventory: dark, with dark cards in thin brass frames and big pixel pictures */
+.dark { background: radial-gradient(ellipse at 50% 0, #3a2d22, #2a211a 48%, #201811); color: #ead9b0; justify-content: flex-start; }
+.dark .panel { background: none; border: 0; box-shadow: none; padding: 0; margin: 0; gap: clamp(3px, 1.2vh, 8px); }
+.dark .panel::before, .dark .panel::after { content: none; }
+.dark .tab { color: #d8c69c; background: linear-gradient(#3c3a44, #25222a); border-color: #7d6438; padding-inline: .75em; }
+.dark .tab[aria-selected="true"] { color: #f6e6c0; background: linear-gradient(#8a372e, #62241e); border-color: #a8864c; }
+.dark .shop-note { color: #f0c860; text-align: center; } .dark .shop-items { padding-inline: 2px 6px; scrollbar-width: thin; scrollbar-color: #7d6438 transparent; }
+.dark h3 { margin: 0 0 4px; font-family: var(--f-title); font-weight: 400; font-size: clamp(20px, 6.6vh, 30px); line-height: 1; color: #ead9b0; }
+.it-grid { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 9px; max-width: calc(var(--n, 4) * 182px); margin: 0 auto 10px; }
+.it, .slot { position: relative; box-sizing: border-box; border: 3px solid var(--c, #8d8a84); border-radius: 4px;   /* the outline says how rare it is */ background: linear-gradient(#3c3a44, #25222a); color: #f6e6c0; font-family: var(--f-ui); font-weight: 700; }
+.it { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 6px 9px; text-align: center; font-size: clamp(13px, 4vh, 16px); }
+.it small { font-size: .82em; font-weight: 600; color: #cdbb92; } .it .ibtn { margin-top: auto; } .it small + .ibtn { margin-top: 5px; }
+.it .ibtn:disabled { color: #a9c27a; }
+.tag { position: absolute; left: -3px; top: -3px; padding: .05em .6em .1em; font-style: normal; font-size: .78em; color: #17110a; font-weight: 700; background: var(--c, #8d8a84); border-radius: 3px 0 4px 0; }
+.ip { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; background: radial-gradient(circle at 50% 52%, var(--g, transparent), transparent 66%); }
+.ip img { image-rendering: pixelated; pointer-events: none; }
+.it .ip { height: 108px; } .it .k-sword, .it .k-bow, .it .k-kitty { height: 104px; } .it .k-armor, .it .k-cape { height: 108px; } .it .k-potion { height: 70px; }
+.slot { appearance: none; cursor: pointer; padding: 0; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.slot .ip { height: 100%; } .slot .k-sword, .slot .k-bow, .slot .k-kitty, .slot .k-coins { height: 78%; } .slot .k-armor, .slot .k-cape { height: 88%; } .slot .k-potion { height: 44%; }
+.slot i { position: absolute; font-style: normal; font-size: clamp(10px, 3.1vh, 13px); line-height: 1.25; }
+.slot .n { right: 3px; top: 2px; padding: 0 .4em; color: #2a1d10; background: #e0b44c; border-radius: 3px; } .slot .eq { left: 0; right: 0; bottom: 3px; color: #dff0b8; background: rgba(56, 74, 34, .88); }
+.slot.sel { box-shadow: 0 0 0 3px #fffbe8; } .slot.more { border: 2px dashed #a8864c; } .slot.more .eq { color: #f6e6c0; background: none; }
+.slot:focus-visible { outline: 3px solid #e9d7a9; outline-offset: 1px; }

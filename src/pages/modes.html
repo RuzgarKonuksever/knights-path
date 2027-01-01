@@ -1,0 +1,20 @@
+<!-- modes.html: the page in front of Endless and Daily (one page for both) -->
+
+<!-- Endless and Daily share this page (js/game/modes/page.js fills it) -->
+<section id="scr-mode" class="screen page" data-screen hidden>
+  <header class="topbar">
+    <button id="mode-back" class="btn wood small" type="button" data-t="back">Back</button>
+    <h2 id="mode-title" class="ribbon">Endless</h2>
+    <span class="purse" data-ta="coins" aria-label="Coins"><i class="coin"></i><span id="mode-coins">0</span></span>
+  </header>
+  <div class="scroll panel mode">
+    <canvas id="mode-view" class="mode-view" width="200" height="112" aria-hidden="true"></canvas>
+    <div class="mode-text">
+      <p id="mode-rule" class="mode-rule"></p>
+      <p id="mode-sub" class="mode-sub"></p>
+      <div id="mode-facts" class="mode-facts"></div>
+    </div>
+    <div id="mode-more" class="mode-facts more"></div>
+    <button id="mode-go" class="btn big" type="button" data-t="begin">Begin</button>
+  </div>
+</section>

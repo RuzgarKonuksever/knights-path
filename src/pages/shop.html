@@ -1,0 +1,19 @@
+<!-- shop.html: the shop, and the chest that opens over it -->
+
+<!-- the shop sells (and has the chest); the inventory shows and equips what you own (js/ui/shop/, styles/shop.css) -->
+<section id="scr-shop" class="screen page dark" data-screen hidden>
+  <header class="topbar">
+    <button id="shop-back" class="btn wood small" type="button" data-t="back">Back</button>
+    <h2 class="ribbon" data-t="shop">Shop</h2>
+    <span class="purse" data-ta="coins" aria-label="Coins"><i class="coin"></i><span id="shop-coins">0</span></span>
+  </header>
+  <div class="scroll panel">
+    <div id="shop-tabs" class="tabs" role="tablist"></div>
+    <p id="shop-note" class="shop-note" aria-live="polite"></p>
+    <div id="shop-items" class="shop-items"></div>
+  </div>
+  <div id="chest-ov" class="ch-ov" role="dialog" aria-modal="true" data-ta="tabChest" aria-label="Chest" hidden>
+    <div id="ch-run" class="ch-run"><i class="ch-line"></i><div id="ch-strip" class="ch-strip"></div></div>
+    <div id="ch-res" class="ch-res" hidden><em id="ch-leg" class="ch-leg" hidden></em><span id="ch-item" class="ip"></span><b id="ch-name"></b><small id="ch-sub"></small><div id="ch-acts" class="row"></div></div>
+  </div>
+</section>

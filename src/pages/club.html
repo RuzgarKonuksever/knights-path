@@ -1,0 +1,25 @@
+<!-- club.html: the VIP page, the owner's ADMIN page, friends, and the small windows over everything: are you sure, news and presents -->
+
+<section id="scr-vip" class="screen page dark" data-screen hidden>
+  <header class="topbar"><button id="vip-back" class="btn wood small" type="button" data-t="back">Back</button><h2 class="ribbon gold">VIP</h2><span></span></header>
+  <div class="scroll panel vip-box"><canvas id="vip-view" class="vip-view" width="196" height="92" aria-hidden="true"></canvas><div class="vip-r"><ul id="vip-list" class="vip-list"></ul><div class="row"><b id="vip-price" class="vip-price">49,99 TL</b><button id="vip-buy" class="btn brass small" type="button" data-t="vipBuy">Buy</button></div><p id="vip-note" class="vip-note" role="status" aria-live="polite"></p></div></div>
+</section>
+
+<section id="scr-admin" class="screen page dark" data-screen hidden>
+  <header class="topbar"><button id="adm-back" class="btn wood small" type="button" data-t="back">Back</button><h2 class="ribbon black">ADMIN</h2><span></span></header>
+  <div class="scroll panel"><div id="adm-tabs" class="tabs" role="tablist"></div><p id="adm-note" class="shop-note" role="status" aria-live="polite"></p><div id="adm-items" class="shop-items"></div></div>
+</section>
+
+<section id="scr-friends" class="screen page dark" data-screen hidden>
+  <header class="topbar"><button id="fr-back" class="btn wood small" type="button" data-t="back">Back</button><h2 class="ribbon" data-t="friends">Friends</h2><span></span></header>
+  <div class="scroll panel fr">
+    <div class="fr-l"><form id="fr-form" class="fr-form" autocomplete="off"><input id="fr-in" class="field" type="text" maxlength="14" autocapitalize="words" spellcheck="false" enterkeyhint="search" data-ta="frFind" aria-label="Find a player"><button class="btn leaf small" type="submit" data-t="frSearch">Find</button></form><div id="fr-list" class="fr-list"></div></div>
+    <div class="fr-r"><div id="fr-head" class="fr-head"></div><div id="fr-lines" class="fr-lines" aria-live="polite"></div><form id="fr-say" class="fr-form" autocomplete="off" hidden><input id="fr-msg" class="field" type="text" maxlength="80" autocapitalize="sentences" enterkeyhint="send" data-ta="arSay" aria-label="Write something"><button class="btn leaf small" type="submit" data-t="arSend">Send</button></form></div>
+  </div>
+</section>
+
+<div id="kf-ov" class="ov kf" role="dialog" aria-modal="true" hidden><div class="kf-box"><canvas id="kf-view" width="800" height="416" aria-hidden="true"></canvas><p id="kf-text" role="status" aria-live="polite"></p><button id="kf-ok" class="btn brass small" type="button" data-t="ok" hidden>OK</button></div></div>
+
+<div id="sure-ov" class="ov" role="alertdialog" aria-modal="true" hidden><div class="ov-box"><span id="sure-pic" class="ip"></span><p id="sure-text"></p><small id="sure-more"></small><div class="row"><button id="sure-yes" class="btn leaf small" type="button" data-t="sureYes">Yes</button><button id="sure-no" class="btn wood small" type="button" data-t="sureNo">No</button></div></div></div>
+<div id="pick-ov" class="ov" role="dialog" aria-modal="true" hidden><div class="ov-box pick"><p id="pick-text"></p><form id="pick-form" class="fr-form" autocomplete="off"><input id="pick-in" class="field" type="text" maxlength="14" spellcheck="false" enterkeyhint="search" data-ta="frFind" aria-label="Find a player"></form><div id="pick-list" class="fr-list"></div><button id="pick-no" class="btn wood small" type="button" data-t="arCancel">Cancel</button></div></div>
+<div id="pop-ov" class="ov" role="dialog" aria-modal="true" hidden><div id="pop-box" class="ov-box news"><h2 id="pop-title"></h2><div id="pop-pics" class="pop-pics"></div><p id="pop-text"></p><button id="pop-ok" class="btn brass small" type="button" data-t="ok">OK</button></div></div>

@@ -1,0 +1,9 @@
+<!doctype html>
+<!-- two-versions.html: one account on two devices, each with its own version of the game: await dev('A', 'old.html'), await dev('B', 'game.html') -->
+<meta charset="utf-8"><style>iframe{width:49%;height:300px;border:0}</style><body><script>
+/* two devices of one account, each with its own version of the game: await dev('A','old.html') */
+const F = {}, nap = (ms) => new Promise((r) => setTimeout(r, ms)), DB = new URLSearchParams(location.search).get('db') || 'mix';
+async function dev(id, page) { if (F[id]) F[id].remove(); const f = document.createElement('iframe'); document.body.append(f); F[id] = f; await new Promise((r) => { f.onload = r; f.src = page + '?net=mock&db=' + DB + '&u=' + id + '&z=' + Math.random(); }); for (let i = 0; i < 80 && !(f.contentWindow.KP && f.contentWindow.KPN); i++) await nap(50); return f.contentWindow; }
+const cloud = () => { const d = JSON.parse(localStorage.getItem('kpmock_db_' + DB) || '{}'), s = d.saves && Object.values(d.saves)[0]; if (!s) return 'no save'; const j = JSON.parse(s.d).s; return 'cloud coins ' + j.coins + ' gifts ' + JSON.stringify(j.gifts); };
+const say = (id) => { const s = F[id].contentWindow.KP.save; return id + ' coins ' + s.coins + ' gifts ' + JSON.stringify(s.gifts); };
+</script>

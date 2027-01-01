@@ -1,0 +1,38 @@
+<!-- duel.html: the 1v1: make a code or enter one, and the question whether you give up -->
+
+<!-- 1v1: make a code for a friend, or enter the one you got -->
+<section id="scr-versus" class="screen page" data-screen hidden>
+  <header class="topbar">
+    <button id="dl-back" class="btn wood small" type="button" data-t="back">Back</button>
+    <h2 class="ribbon" data-t="versus">1v1</h2>
+    <span class="purse" data-ta="coins" aria-label="Coins"><i class="coin"></i><span id="dl-coins">0</span></span>
+  </header>
+  <div class="scroll panel dl">
+    <div class="dl-half">
+      <h3 id="dl-lt">Play with a friend</h3>
+      <button id="dl-new" class="btn big" type="button" data-t="dlMake">Make a code</button>
+      <div id="dl-wait" class="dl-wait" hidden>
+        <div id="dl-code" class="dl-code" role="text"></div>
+        <button id="dl-copy" class="btn brass small" type="button">Copy</button>
+        <p role="status"><span data-t="dlWait">Waiting for your friend</span></p>
+      </div>
+      <p id="dl-sayl" class="dl-say" role="status" aria-live="polite"></p>
+    </div>
+    <i class="dl-line" aria-hidden="true"></i>
+    <form id="dl-form" class="dl-half" autocomplete="off" novalidate>
+      <label for="dl-in" data-t="dlEnter">Enter a code</label>
+      <input id="dl-in" class="field" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <button id="dl-go" class="btn big" type="submit" data-t="dlFight">Fight</button>
+      <p id="dl-sayr" class="dl-say" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+<!-- in a duel nobody can stop the game: this only asks whether you give up -->
+<section id="scr-yield" class="screen dl-yield" data-screen hidden>
+  <div class="dl-ask" role="dialog" aria-labelledby="dl-askt">
+    <span id="dl-askt" data-t="dlYield">Give up?</span>
+    <button id="dl-yes" class="btn small" type="button" data-t="dlYes">Yes</button>
+    <button id="dl-no" class="btn leaf small" type="button" data-t="dlNo">No</button>
+  </div>
+</section>

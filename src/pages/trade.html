@@ -1,0 +1,29 @@
+<!-- trade.html: trading: your things, the players, the two offers -->
+
+<!-- both lie over the arena's square: js/online/trade/result.js moves them into #scr-arena -->
+<div id="tr-page" class="screen page dark ar-page" role="dialog" data-ta="trTitle" aria-label="Trading house" hidden>
+  <header class="topbar">
+    <button id="tr-back" class="btn wood small" type="button" data-t="back">Back</button>
+    <h2 class="ribbon" data-t="trTitle">Trading house</h2>
+    <span></span>
+  </header>
+  <div class="tr-two">
+    <div class="tr-col">
+      <h3><span data-t="trGive">You give</span><em id="tr-n"></em></h3>
+      <div id="tr-mine" class="tr-six"></div>
+      <p id="tr-note" role="status" aria-live="polite"></p>
+      <div id="tr-bag"></div>
+    </div>
+    <div class="tr-col">
+      <h3><span id="tr-who"></span><em id="tr-hok" class="ok" hidden></em></h3>
+      <div id="tr-men"></div>
+      <div id="tr-wait" class="tr-wait" hidden><img id="tr-wpic" alt=""><span id="tr-wtext" role="status"></span><button id="tr-cancel" class="btn wood small" type="button" data-t="arCancel">Cancel</button></div>
+      <div id="tr-his" class="tr-six" hidden></div>
+      <div id="tr-end" class="tr-end" hidden><p id="tr-state" role="status" aria-live="polite"></p><button id="tr-ok" class="btn leaf" type="button"></button></div>
+    </div>
+  </div>
+  <div id="tr-ov" class="ch-ov" role="dialog" aria-modal="true" hidden>
+    <div id="tr-res" class="ch-res"><em id="tr-leg" class="ch-leg" hidden></em><span id="tr-item" class="ip"></span><b id="tr-name"></b><small id="tr-sub"></small><div id="tr-acts" class="row"></div></div>
+  </div>
+</div>
+<div id="tr-cloud" class="tr-cloud" role="dialog" aria-live="assertive" hidden><canvas id="tr-puff" aria-hidden="true"></canvas><div class="in"><p id="tr-ask"></p><div id="tr-pics" class="pics"></div><div class="row"><button id="tr-yes" class="btn leaf small" type="button" data-t="arYes">Accept</button><button id="tr-no" class="btn wood small" type="button" data-t="arNo">No</button></div></div></div>

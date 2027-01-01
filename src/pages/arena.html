@@ -1,0 +1,35 @@
+<!-- arena.html: what lies over the arena: buttons, chat, cards, tasks, leaderboard and career -->
+
+<!-- the arena: the square is on the canvas, this is only what lies over it -->
+<section id="scr-arena" class="screen" data-screen hidden>
+  <div class="ar-left">
+    <button id="ar-back" class="btn wood small" type="button" data-t="back">Back</button>
+    <span id="ar-here" class="ar-here" role="status" hidden></span>
+  </div>
+  <div class="ar-right">
+    <button id="ar-b-chat" class="btn wood small" type="button"><img alt=""><span data-t="arChat">Chat</span></button>
+    <button id="ar-b-tasks" class="btn wood small" type="button"><img alt=""><span data-t="arTasks">Tasks</span><i id="ar-dot" aria-hidden="true" hidden></i></button>
+    <button id="ar-b-top" class="btn wood small" type="button"><img alt=""><span data-t="arTop">Leaderboard</span></button>
+  </div>
+  <button id="ar-log" class="ar-log" type="button" data-ta="arChat" aria-label="Chat" hidden></button>
+  <div id="ar-career" class="ar-career" role="group" data-ta="arCareer" aria-label="Your career"></div>
+  <div id="ar-card" class="ar-card" role="dialog" aria-live="assertive" hidden></div>
+  <div id="ar-write" class="ar-write" hidden>
+    <form id="ar-form" class="ar-form" autocomplete="off">
+      <input id="ar-in" class="field" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" data-ta="arSay" aria-label="Write something">
+      <button id="ar-send" class="btn leaf small" type="submit" data-t="arSend">Send</button>
+    </form>
+    <div id="ar-lines" class="ar-lines"></div>
+  </div>
+  <div id="ar-page" class="screen page dim ar-page" hidden>
+    <header class="topbar">
+      <button id="ar-pback" class="btn wood small" type="button" data-t="back">Back</button>
+      <h2 id="ar-ptitle" class="ribbon"></h2>
+      <span class="purse" data-ta="coins" aria-label="Coins"><i class="coin"></i><span id="ar-coins">0</span></span>
+    </header>
+    <div class="scroll panel">
+      <div id="ar-tabs" class="tabs" role="tablist"></div>
+      <div id="ar-list" class="shop-items"></div>
+    </div>
+  </div>
+</section>

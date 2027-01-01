@@ -1,0 +1,24 @@
+<!-- menu.html: the main menu: your name, your coins and ten buttons -->
+
+<!-- the main menu: ten equal buttons, first where you play, then your things (texts: TEXT in js/ui/texts.js) -->
+<section id="scr-menu" class="screen" data-screen hidden>
+  <button id="m-acc" class="m-ban" type="button" data-ta="account" aria-label="Account"><canvas id="m-ban" width="118" height="40" aria-hidden="true"></canvas><span><b id="m-nick">Account</b></span></button>
+  <div class="m-left"><button id="m-vip" class="mchip vip" type="button">VIP</button><button id="m-admin" class="mchip adm" type="button" hidden>ADMIN</button></div>
+  <div class="m-right"><button id="m-news" class="mchip news" type="button" data-t="news" hidden>News</button><button id="m-friends" class="mchip" type="button"><img id="m-fr-ic" alt=""><span data-t="friends">Friends</span><i id="m-fr-n" hidden></i></button></div>
+  <span class="purse corner" data-ta="coins" aria-label="Coins"><i class="coin"></i><span id="menu-coins">0</span></span>
+  <div class="sign sm"><h1 class="title">Knight's Path</h1></div>
+  <nav class="menu-grid" data-ta="menu" aria-label="Main menu">
+    <button id="m-play" class="mbtn red" type="button"><img class="mi" data-icon="play" alt=""><span data-t="play">Play</span></button>
+    <button id="m-endless" class="mbtn red" type="button"><img class="mi" data-icon="endless" alt=""><span data-t="endless">Endless</span></button>
+    <button id="m-daily" class="mbtn red" type="button"><img class="mi" data-icon="daily" alt=""><span data-t="daily">Daily</span><i class="nw" aria-hidden="true"></i></button>
+    <button id="m-versus" class="mbtn red" type="button"><img class="mi" data-icon="versus" alt=""><span data-t="versus">1v1</span></button>
+    <button id="m-arena" class="mbtn red" type="button"><img class="mi" data-icon="arena" alt=""><span data-t="arena">Arena</span><i class="lk" aria-hidden="true"></i></button>
+    <button id="m-armory" class="mbtn" type="button"><img class="mi" data-icon="armory" alt=""><span data-t="armory">Armory</span></button>
+    <button id="m-shop" class="mbtn" type="button"><img class="mi" data-icon="shop" alt=""><span data-t="shop">Shop</span></button>
+    <button id="m-troph" class="mbtn" type="button"><img class="mi" data-icon="trophies" alt=""><span data-t="trophies">Trophies</span></button>
+    <button id="m-story" class="mbtn" type="button"><img class="mi" data-icon="story" alt=""><span data-t="story">Story</span></button>
+    <button id="m-settings" class="mbtn" type="button"><img class="mi" data-icon="settings" alt=""><span data-t="settings">Settings</span></button>
+  </nav>
+  <button id="m-note" class="acc-note" type="button" data-t="accNote" hidden>Same knight on your phone and PC? Make an account</button>
+  <p id="m-tip" class="menu-tip" role="status" hidden></p>
+</section>

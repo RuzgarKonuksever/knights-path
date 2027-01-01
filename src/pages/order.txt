@@ -1,0 +1,29 @@
+# The pages are put into the frame (src/index.html) in this order. The order matters: what stands later lies on top.
+
+# the frame, and the pages of the game itself
+title.html
+menu.html
+nickname.html
+account.html
+modes.html
+map.html
+trophies.html
+shop.html
+inventory.html
+settings.html
+pause.html
+result.html
+rotate.html
+
+# the arena
+arena.html
+
+# the 1v1
+duel.html
+watch.html
+
+# trading
+trade.html
+
+# VIP, ADMIN, friends and the small windows
+club.html

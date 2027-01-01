@@ -1,0 +1,15 @@
+<!-- trophies.html: the trophies, and the small note when one is earned -->
+
+<section id="scr-troph" class="screen page" data-screen hidden>
+  <header class="topbar">
+    <button id="troph-back" class="btn wood small" type="button" data-t="back">Back</button>
+    <h2 class="ribbon" data-t="trophies">Trophies</h2>
+    <span class="purse" data-ta="coins" aria-label="Coins"><i class="coin"></i><span id="troph-coins">0</span></span>
+  </header>
+  <div class="scroll panel">
+    <p id="troph-count" class="shop-note"></p>
+    <div id="troph-items" class="shop-items"></div>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toast-medal" class="medal" aria-hidden="true"></span><span><small data-t="trophyEarned">Trophy earned</small><b id="toast-name"></b></span></div>

@@ -1,0 +1,11 @@
+/* gifts.css: the gift place: three chests side by side */
+/* the gift house: three chests side by side, dark like the shop */
+.ar-page.gift .panel { width: min(820px, 100%); flex: 0 1 auto; margin-block: auto; padding: clamp(10px, 4vh, 28px) 18px; background: radial-gradient(ellipse at 50% 0, #3a2d22, #2a211a 48%, #201811); border: 3px solid #a8864c; border-radius: 5px; box-shadow: 0 12px 32px rgba(0, 0, 0, .55); }
+.ar-page.gift .panel::before, .ar-page.gift .panel::after { content: none; } .ar-page.gift .shop-items { display: block; overflow: visible; padding: 0; }
+.gift { display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1.8vh, 12px); color: #f6e6c0; text-align: center; } .gift .shop-note { color: #f0c860; }
+.gift-row { display: flex; justify-content: center; gap: clamp(10px, 3vw, 30px); width: 100%; }
+.gift-ch { flex: 0 1 200px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 12px; border: 3px solid #ffd23c; border-radius: 5px; background: radial-gradient(circle at 50% 42%, #e0b44c4d, transparent 66%), linear-gradient(#3c3a44, #25222a); color: #2a1d10; font-family: var(--f-ui); font-weight: 700; font-size: clamp(14px, 4.6vh, 20px); }
+.gift-ch img { image-rendering: pixelated; height: clamp(74px, 27vh, 160px); animation: chbob 2.6s ease-in-out infinite; } .gift-ch:nth-child(2) img { animation-delay: -.9s; } .gift-ch:nth-child(3) img { animation-delay: -1.7s; }
+.gift-row { align-items: stretch; } #gift-claim, #gift-shop { font-size: clamp(17px, 5.4vh, 26px); }
+.gift-ch.gone { border-color: #5b5348; background: linear-gradient(#302e35, #211f25); } .gift-ch.gone img { animation: none; opacity: .75; }
+.gift-text { margin: 0; font-weight: 700; font-size: clamp(14px, 4.4vh, 20px); } .gift-text span { color: #cdbb92; font-weight: 600; font-size: .86em; }

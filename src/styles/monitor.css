@@ -1,0 +1,10 @@
+/* monitor.css: larger cards on a big monitor, and less movement for whoever asks for it */
+/* a monitor has room: bigger cards, and the map in the middle */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .shop-grid { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); gap: 14px; }
+  .shop-grid .item { padding: 12px 10px 14px; gap: 8px; font-size: 17px; } .shop-grid .ibtn { font-size: 17px; }
+  .shop-grid .pic, .shop-grid .x1 { height: 112px; } .shop-grid .x2 { height: 104px; } .shop-grid .x3 { height: 84px; }
+  .troph-list { width: min(940px, 100%); } .troph-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; } .troph { padding: 10px 12px; }
+  #scr-levels .map { margin-top: auto; } #scr-levels #btn-begin { margin-bottom: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .phone, .btn.big { animation: none; } }

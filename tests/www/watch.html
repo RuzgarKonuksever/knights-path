@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- watch.html: up to four players in one page: ?who=ABCD&w=740&h=360. await hook(), then await go2('A', 'B') lets A and B fight, look('C', 'A') lets C watch -->
+<meta charset="utf-8"><title>watching a fight (mock)</title>
+<style>body{margin:0;background:#222;overflow:hidden;height:100vh}iframe{border:0;position:absolute}</style>
+<body><script>
+/* test only: up to four devices in one page: ?who=ABC &q=relay=1&lag=70 (for all) &w=740&h=360 &src=game.html */
+const Q = new URLSearchParams(location.search), X = Q.get('q') || '', US = [...(Q.get('who') || 'ABC')], FW = +(Q.get('w') || 740), FH = +(Q.get('h') || 360), COL = +(Q.get('cols') || 2), F = {}, errs = [], nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const NAMES = { A: 'Aldric', B: 'Edda', C: 'Cem', D: 'Dilara' }, LOOK = { A: { armor: 'gold', cape: 'royal', sword: 'blue', bow: 'b2', kitty: 'none' }, B: { armor: 'steel', cape: 'forest', sword: 'gold', bow: 'b1', kitty: 'bell' } };
+US.forEach((u, i) => { const f = document.createElement('iframe'); f.width = FW; f.height = FH; f.style.left = (i % COL) * (FW + 4) + 'px'; f.style.top = Math.floor(i / COL) * (FH + 4) + 'px'; f.src = ((Q.get('old') || '').includes(u) ? 'old.html' : Q.get('src') || 'game.html') + '?u=' + u + '&net=mock&db=' + (Q.get('db') || 'duel') + (X ? '&' + X : '') + '&v=' + Date.now() + '#test'; document.body.append(f); F[u] = f; });
+const w = (u) => F[u].contentWindow, el = (u, i) => w(u).document.getElementById(i), txt = (u, i) => el(u, i).textContent;
+function hook(la) { for (const u of US) { const x = w(u); x.addEventListener('error', (e) => errs.push(u + ' ' + e.message + ' @' + e.lineno)); x.addEventListener('unhandledrejection', (e) => errs.push(u + ' rejected ' + (e.reason && e.reason.stack || e.reason))); const ce = x.console.error; x.console.error = (...y) => { errs.push(u + ' ' + y.map((z) => (z && z.stack) || String(z)).join(' ')); ce.apply(x.console, y); };
+  x.KP.setLang(la || 'en'); const s = x.KP.save; s.nick = NAMES[u]; s.bowTip = true; s.unlocked = 6; if (LOOK[u]) Object.assign(s.look, LOOK[u]); x.KP.goMenu(); } }
+const till = async (fn, ms) => { const t = performance.now(); while (performance.now() - t < ms) { let r; try { r = fn(); } catch (e) { r = false; } if (r) return Math.round(performance.now() - t); await nap(25); } return -1; };
+const card = (u) => { const c = el(u, 'ar-card'); return c.hidden ? '-' : [...c.querySelectorAll('.who b, .who span:not(.bot)')].map((e) => e.textContent).join(' / ') + ' [' + [...c.querySelectorAll('button')].map((b) => b.textContent + (b.disabled ? ' (off)' : '')).join(', ') + ']'; };
+const press = (u, i) => el(u, 'ar-card').querySelectorAll('button')[i].click();
+const man = (u, v) => [...w(u).KPA.AR.men.values()].find((q) => q.n === NAMES[v] && !q.out);
+const enter = async (...L) => { for (const u of L) w(u).KPA.open(); return till(() => L.every((u) => w(u).KP.state === 'arena' && w(u).KPA.AR.net === 'on' && !w(u).KP.Trans.blocking && L.every((v) => u === v || man(u, v))), 14000); };
+const tapMan = (u, v) => { const R = w(u).KPA.AR, q = man(u, v), one = R.men.size + R.bots.length; return q && w(u).KPA.tap((q.x - R.cam.x) * R.z, (q.y - 20 - R.cam.y) * R.z); };
+const place = (u, x, y) => { const m = w(u).KPA.AR.me; m.x = x; m.y = y; };
+const duel = async (a, b) => { tapMan(a, b); await nap(60); press(a, 0); const t = await till(() => w(b).KPA.AR.card && w(b).KPA.AR.card.kind === 'call', 9000); if (t < 0) return 'no call: ' + card(a) + ' | ' + card(b); press(b, 0); return till(() => [a, b].every((u) => w(u).DUEL.D && w(u).KP.G && w(u).KP.G.duel), 14000); };
+const look = async (c, a) => { await till(() => man(c, a) && man(c, a).b, 5000); tapMan(c, a); await nap(60); const k = card(c); press(c, 0); const t = await till(() => w(c).DUEL.W, 12000); return k + ' -> ' + (t < 0 ? 'NO PICTURE: ' + card(c) : t + ' ms'); };
+const side = (u) => { const x = w(u), G = x.KP.G, D = x.DUEL.D, V = x.DUEL.W; if (V) return u + ' watches: ' + G.phase + ' ' + V.k.map((k) => k.name + ' ' + Math.round(k.x) + ' hp' + k.hp.toFixed(0) + (k.dead ? ' down' : '')).join(' / ') + ' eyes ' + V.eyes; if (D) return u + ' fights: ' + G.phase + ' ' + Math.round(G.hero.x) + ' hp' + G.hero.hp.toFixed(0) + ' / ' + Math.round(D.R.x) + ' hp' + D.R.hp.toFixed(0) + ' eyes ' + D.eyes + (D.link ? ' ' + D.link.kind + ' ' + D.link.rtt : ' bot'); return u + ' ' + x.KP.state; };
+const st = () => US.map(side).join('\n');
+const db = () => w(US[0]).KPN.test.B.db();
+const clean = () => { const d = db(); return 'rooms ' + JSON.stringify(Object.keys(d.duel || {})) + ' inv ' + JSON.stringify(d.inv || {}) + ' | ' + US.map((u) => { const t = w(u).KPN.test; return u + ': links ' + t.links + ' holds ' + t.holds + ' stage ' + !!t.stage + ' view ' + !!t.view + ' lines ' + t.lines + ' refused ' + JSON.stringify(t.B.refused.map((r) => r.p + ' ' + r.why)); }).join(' | '); };
+</script>
+<script>
+/* how true is the watcher's picture? hist: what the fighter a really showed at every moment of his own clock; compared with what c shows at the moment his own clock of the show (W.at) says */
+let M = null;
+function measure(a, c) {
+  const me = M = { on: true, hist: [], ex: [], ey: [], lag: [], n: 0, hp: 0, jump: 0, last: null, len: [], hits: 0, fps: 0, t0: performance.now() };
+  const S = w(a).KPN.test.stage, step = () => {
+    if (!me.on || M !== me) return; const DA = w(a).DUEL.D, V = w(c).DUEL.W; requestAnimationFrame(step); M.n++;
+    if (DA) { const m = w(a).DUEL.now(DA); if (m) { M.hist.push({ t: m[0] / 1000, k: m[4].map((q) => [q[0] / 10, q[1] / 10, q[5] / 10]) }); if (M.hist.length > 400) M.hist.shift(); if (M.n % 8 === 0) M.len.push(JSON.stringify(m).length); } }
+    if (V && V.a && M.hist.length > 5 && V.ph === 2) {
+      const h = M.hist; let i = h.length - 1; while (i > 0 && h[i].t > V.at) i--; const p = h[i], q = h[i + 1] || p, u = q.t > p.t ? (V.at - p.t) / (q.t - p.t) : 0; if (u < 0 || u > 1.5) return;
+      M.lag.push(h[h.length - 1].t - V.at);
+      V.k.forEach((k, j) => { if (k.dead) return; M.ex.push(Math.abs(k.x - (p.k[j][0] + (q.k[j][0] - p.k[j][0]) * u))); M.ey.push(Math.abs(k.y - (p.k[j][1] + (q.k[j][1] - p.k[j][1]) * u))); if (Math.abs(k.hp - p.k[j][2]) > 0.6) M.hp++; });
+      const now = V.k.map((k) => k.x); if (M.last) now.forEach((x, j) => { if (Math.abs(x - M.last[j]) > 14) M.jump++; }); M.last = now;
+    }
+  }; requestAnimationFrame(step);
+}
+function measured() { M.on = false; const q = (a, p) => { const s = a.slice().sort((x, y) => x - y); return +(s[Math.floor(s.length * p)] || 0).toFixed(1); }; return JSON.stringify({ frames: M.n, fps: Math.round(M.n / (performance.now() - M.t0) * 1000), offX: [q(M.ex, 0.5), q(M.ex, 0.95), q(M.ex, 0.99), q(M.ex, 0.9999)], offY: [q(M.ey, 0.5), q(M.ey, 0.95), q(M.ey, 0.99), q(M.ey, 0.9999)], behind: [q(M.lag, 0.05), q(M.lag, 0.5), q(M.lag, 0.99)], hpOther: M.hp + '/' + M.ex.length, jumps: M.jump, bytes: [q(M.len, 0.5), q(M.len, 0.99), q(M.len, 0.9999)] }); }
+</script>
+<script>
+const ears = () => US.map((u) => u + w(u).KPN.test.B.ears).join(' ');
+/* a and b fight, everybody else stands in the arena; phase: wait until the fight has begun */
+const go = async (a, b, pos) => { const r = await enter(...US); let i = 0; for (const u of US) { place(u, 400 + i * 45, 262 + (i % 2) * 30); i++; } await nap(700); const d = await duel(a, b); return 'arena ' + r + ' ms, duel ' + d + ' ms'; };
+const fight = (...L) => till(() => L.every((u) => w(u).KP.G && w(u).KP.G.phase === 'fight'), 12000);
+const key = (u, code) => w(u).dispatchEvent(new (w(u).KeyboardEvent)('keydown', { code, key: code, bubbles: true }));
+const row = () => { const d = db().duel || {}; return JSON.stringify(Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Object.fromEntries(['h', 'g'].map((s) => [s, Object.keys((v.s || {})[s] || {}).filter((q) => q[0] === 'w').join('+') || '-']))]))); };
+</script>
+<script>
+const SPOT = { A: [380, 262], B: [440, 262], C: [560, 262], D: [620, 262] };
+const still = () => till(() => US.every((u) => US.every((v) => { if (u === v) return true; const q = man(u, v); return q && Math.hypot(q.x - w(v).KPA.AR.me.x, q.y - w(v).KPA.AR.me.y) < 4; })), 9000);
+window.go2 = async (a, b) => { const r = await enter(...US); for (const u of US) place(u, ...SPOT[u]); const s = await still(), d = await duel(a, b); return 'arena ' + r + ' ms, all in place ' + s + ' ms, duel ' + d + ' ms'; };
+</script>
+<script>
+/* who sits where, as u sees it: seat+name, * = was there when the clouds opened, - = is leaving */
+const seats = (u) => { const K = w(u).DUEL.W || w(u).DUEL.D, G = w(u).KP.G; return K ? (K.sits.map((s, i) => (s ? i + ':' + s.n + (s.out ? '-' : '') : '')).filter((s) => s).join(' ') || 'nobody') : 'not there'; };
+const allSeats = (...L) => { const r = (L.length ? L : US).map((u) => seats(u)); return r.every((x) => x === r[0]) ? 'all ' + r.length + ' see [' + r[0] + ']' : 'DIFFERENT ' + (L.length ? L : US).map((u, i) => u + '[' + r[i] + ']').join(' '); };
+const count = () => { for (const u of US) { const D = w(u).DUEL.D; if (D && D.link && !D.counted) { D.counted = { sit: 0 }; const f = D.link.send; D.link.send = (t, d) => { if (t === 'sit') D.counted.sit++; return f(t, d); }; } w(u).KPN.test.B.test.log = []; } };
+const counts = () => US.map((u) => { const D = w(u).DUEL.D, L = w(u).KPN.test.B.test.log || []; return u + ' sit ' + (D && D.counted ? D.counted.sit : '-') + ' w0 ' + L.filter((q) => q.ops.some((o) => /\/w0$/.test(o[0]))).length; }).join(', ');
+</script>
+<script>
+/* the same with the looks: every screen has to show the same people in the same clothes */
+const seatsL = (u) => { const K = w(u).DUEL.W || w(u).DUEL.D; return K && w(u).KP.G ? JSON.stringify([...K.sits].map((s, i) => (s ? [i, s.n, s.l, s.out ? 'leaves' : ''] : 0)).filter((s) => s)) : 'not there'; };
+const same = (...L) => { L = L.length ? L : US; const r = L.map(seatsL); return r.every((x) => x === r[0]) ? r[0].replace(/"/g, '') : 'DIFFERENT ' + L.map((u, i) => u + r[i]).join(' '); };
+LOOK.C = { armor: 'dragon', cape: 'royal', sword: 'fire', bow: 'b1', kitty: 'none' }; LOOK.D = { armor: 'holy', cape: 'forest', sword: 'ice', bow: 'b1', kitty: 'none' };
+</script>

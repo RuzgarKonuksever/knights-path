@@ -1,0 +1,24 @@
+/* online/arena/career.js: small pictures, and the bar with your career */
+
+/* ---------- small pictures and your career ---------- */
+const AR_ICONS = {
+  chat: () => pixIcon('ar-chat', 14, 13, () => { rect(1, 0, 12, 10, '#2a1e15'); rect(0, 1, 14, 8, '#2a1e15'); rect(1, 1, 12, 8, '#e6d6ae'); poly([3, 9, 8, 9, 3, 13], '#2a1e15'); rect(4, 8, 2, 3, '#e6d6ae'); for (const x of [3, 6, 9]) rect(x, 4, 2, 2, '#7a4a34'); }),
+  tasks: () => pixIcon('ar-tasks', 12, 13, () => { rect(0, 0, 12, 13, '#2a1e15'); rect(1, 1, 10, 11, '#e6d6ae'); for (const y of [2, 6]) { line(2, y + 1, 3, y + 2, '#5d7a34'); line(3, y + 2, 5, y, '#5d7a34'); rect(7, y + 1, 3, 1, '#8a7458'); } rect(2, 10, 2, 1, '#8a7458'); rect(7, 10, 3, 1, '#8a7458'); }),
+  top: () => pixIcon('ar-top', 15, 13, () => { rect(0, 7, 5, 6, '#2a1e15'); rect(5, 2, 5, 11, '#2a1e15'); rect(10, 5, 5, 8, '#2a1e15'); rect(1, 8, 4, 5, '#b07a4c'); rect(5, 3, 5, 10, '#d4b05a'); rect(10, 6, 4, 7, '#b4b8ba'); rect(5, 3, 5, 1, '#f6e2a0'); rect(7, 5, 1, 4, '#6f5630'); rect(6, 6, 1, 1, '#6f5630'); }),
+  men: () => pixIcon('ar-men', 15, 12, () => { disc(10.5, 4, 2.6, '#b39a6c'); poly([6, 12, 7, 8, 14, 8, 15, 12], '#7a5a40'); disc(5, 4, 3.4, '#2a1e15'); disc(5, 4, 2.6, '#e0cda2'); poly([0, 12, 1, 7, 9, 7, 10, 12], '#2a1e15'); poly([1, 12, 2, 8, 8, 8, 9, 12], '#a8443b'); }),
+  helm: () => pixIcon('ar-helm', 13, 13, () => { poly([5, 3, 7, 0, 12, 0, 13, 5, 9, 4], '#a8443b'); rect(2, 3, 9, 9, '#2a2420'); rect(3, 2, 7, 1, '#2a2420'); rect(3, 3, 7, 8, '#b4babb'); rect(3, 3, 2, 8, '#e2e5e2'); rect(8, 3, 2, 8, '#858c8e'); rect(3, 6, 7, 1, '#1b1614'); rect(6, 3, 1, 8, '#e2e5e2'); dot(5, 8, '#1b1614'); dot(8, 8, '#1b1614'); }),
+  swords: () => MENU_ICONS.versus(),
+  trade: () => pixIcon('ar-trade', 17, 14, () => { for (const [d, a, b] of [[1, '#2a1e15', '#2a1e15'], [0, '#e8c872', '#c79a4a']]) { rect(1 - d, 2 - d, 10 + d, 3 + d * 2, a); poly([10 - d, -d * 1.4, 10 - d, 7 + d * 1.4, 16 + d * 1.6, 3.5], a); rect(6, 9 - d, 10 + d, 3 + d * 2, b); poly([7 + d, 7 - d * 1.4, 7 + d, 14 + d * 1.4, 1 - d * 1.6, 10.5], b); } }),
+  coin: () => pixIcon('ar-coin', 14, 14, () => { disc(7, 7, 6.9, '#2a1e15'); disc(7, 7, 5.9, '#b07f2c'); disc(6.8, 6.8, 5.2, '#e8b944'); disc(6.6, 6.6, 3.9, '#c8952f'); disc(6.8, 6.8, 3.3, '#f2cc5a'); rect(6, 4, 2, 6, '#a87528'); rect(3, 3, 2, 1, '#fff0b8'); rect(2, 4, 1, 2, '#fff0b8'); }),
+  gift: () => pixIcon('ar-gift', 15, 14, () => { rect(0, 3, 15, 5, '#2a1e15'); rect(1, 7, 13, 7, '#2a1e15'); rect(1, 4, 13, 3, '#c8584a'); rect(2, 8, 11, 5, '#a8443b'); rect(6, 4, 3, 9, '#f0c860'); oval(4.5, 2, 3, 2, '#2a1e15'); oval(10.5, 2, 3, 2, '#2a1e15'); oval(4.5, 2, 2, 1.2, '#f0c860'); oval(10.5, 2, 2, 1.2, '#f0c860'); }),
+  flame: () => pixIcon('ar-flame', 11, 13, () => { poly([5, 0, 8, 4, 10, 6, 10, 10, 8, 13, 3, 13, 1, 10, 1, 7, 3, 5, 4, 6], '#a83f22'); poly([5, 3, 7, 6, 9, 8, 8, 12, 3, 12, 2, 9, 4, 7], '#e8873a'); poly([5, 7, 7, 9, 7, 12, 4, 12, 4, 9], '#ffd77e'); }),
+  skull: () => pixIcon('ar-skull', 12, 12, () => { oval(6, 5, 6, 5, '#2a2420'); rect(3, 8, 6, 4, '#2a2420'); oval(6, 5, 5, 4.2, '#e6dcc0'); rect(4, 8, 4, 3, '#e6dcc0'); rect(3, 5, 2, 2, '#2a2420'); rect(7, 5, 2, 2, '#2a2420'); dot(5, 8, '#2a2420'); dot(6, 10, '#a89a7c'); dot(4, 10, '#a89a7c'); }),
+  horns: () => pixIcon('ar-horns', 15, 13, () => { line(3, 5, 1, 2, '#e6dcc0', 2); line(1, 2, 2, 0, '#b8a98a'); line(11, 5, 13, 2, '#e6dcc0', 2); line(13, 2, 12, 0, '#b8a98a'); oval(7.5, 7, 5.4, 5, '#2a1410'); oval(7.5, 7, 4.5, 4.1, '#a8443b'); rect(5, 10, 5, 3, '#2a1410'); rect(5, 9, 5, 3, '#a8443b'); rect(5, 6, 2, 2, '#ffd77e'); rect(9, 6, 2, 2, '#ffd77e'); rect(6, 11, 1, 1, '#f4eedb'); rect(8, 11, 1, 1, '#f4eedb'); }),
+  bolt: () => pixIcon('ar-bolt', 11, 13, () => { poly([6, 0, 1, 7, 5, 7, 3, 13, 10, 5, 6, 5, 9, 0], '#6f4a16'); poly([6, 1, 2, 6, 6, 6, 5, 10, 8, 6, 5, 6, 8, 1], '#f6d060'); }),
+  arrow: () => pixIcon('ar-arrow', 13, 13, () => { line(2, 10, 10, 2, '#9a7f5a', 2); poly([8, 0, 13, 0, 13, 5], '#d6dadb'); line(1, 9, 3, 7, '#a8443b', 2); line(3, 12, 5, 10, '#a8443b', 2); }),
+  sun: () => MENU_ICONS.daily()
+};
+function arIcon(el, icon, text) { let im = el.querySelector('img'); if (!im) { im = arEl('img'); im.alt = ''; el.append(im, arEl('span')); } if (!im.src) im.src = AR_ICONS[icon]().toDataURL(); if (text != null) el.lastElementChild.textContent = text; }
+function arBar() {
+  const C = save.career, Y = save.tally; $('ar-career').replaceChildren(...[['helm', C.kills, 'kills'], ['swords', C.wins, 'wins'], ['flame', C.best, 'best'], ['skull', Y.kills, 'foes'], ['horns', Y.bosses, 'boss'], ['bolt', bestCombo(), 'combo']].map(([ic, v, k]) => { const d = arEl('div'), im = arEl('img'); im.src = AR_ICONS[ic]().toDataURL(); im.alt = ''; d.append(im, arEl('b', '', arNum(v)), arEl('span', '', lang('arC_' + k))); return d; }));
+}

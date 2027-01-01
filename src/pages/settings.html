@@ -1,0 +1,46 @@
+<!-- settings.html: the settings: sound, touch controls, keys, language -->
+
+<section id="scr-settings" class="screen page" data-screen hidden>
+  <header class="topbar">
+    <button id="set-back" class="btn wood small" type="button" data-t="back">Back</button>
+    <h2 class="ribbon" data-t="settings">Settings</h2>
+    <span></span>
+  </header>
+  <div class="scroll panel">
+    <div id="set-tabs" class="tabs" role="tablist">
+      <button class="tab" type="button" role="tab" data-tab="sound" data-t="sound">Sound</button>
+      <button id="set-touch" class="tab" type="button" role="tab" data-tab="controls" data-t="controls">Controls</button>
+      <button id="set-keys" class="tab" type="button" role="tab" data-tab="keys" data-t="keys">Keys</button>
+      <button class="tab" type="button" role="tab" data-tab="language" data-t="language">Language</button>
+    </div>
+    <div class="set-body">
+      <div class="set-page" data-page="sound">
+        <label class="srow"><span data-t="music">Music</span><input id="s-music" type="range" min="0" max="100" step="5"><output id="o-music"></output></label>
+        <label class="srow"><span data-t="sfxVol">Sound effects</span><input id="s-sfx" type="range" min="0" max="100" step="5"><output id="o-sfx"></output></label>
+        <div class="srow"><span data-t="vibration">Vibration</span><button id="s-vib" class="switch" type="button" aria-pressed="true"></button></div>
+      </div>
+      <div class="set-page set-ctrl" data-page="controls" hidden>
+        <div>
+          <label class="srow"><span data-t="joySize">Joystick size</span><input id="s-joy" type="range" min="70" max="140" step="5"><output id="o-joy"></output></label>
+          <label class="srow"><span data-t="btnSize">Button size</span><input id="s-btn" type="range" min="70" max="140" step="5"><output id="o-btn"></output></label>
+          <label class="srow"><span data-t="ctrlAlpha">Controls opacity</span><input id="s-alpha" type="range" min="20" max="100" step="5"><output id="o-alpha"></output></label>
+          <div class="srow"><span data-t="leftHanded">Left-handed</span><button id="s-left" class="switch" type="button" aria-pressed="false"></button></div>
+        </div>
+        <div class="ctrl-side">
+          <canvas id="ctrl-view" class="ctrl-view" width="240" height="120" aria-hidden="true"></canvas>
+          <button id="s-reset" class="chip" type="button" data-t="reset">Reset</button>
+        </div>
+      </div>
+      <div class="set-page" data-page="keys" hidden>
+        <div id="key-list" class="key-list"></div>
+        <div class="key-foot"><span id="key-note"></span><button id="key-reset" class="chip" type="button" data-t="reset">Reset</button></div>
+      </div>
+      <div class="set-page" data-page="language" hidden>
+        <div class="lang-row">
+          <button class="mbtn" type="button" data-lang="en" lang="en">English</button>
+          <button class="mbtn" type="button" data-lang="tr" lang="tr">Türkçe</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

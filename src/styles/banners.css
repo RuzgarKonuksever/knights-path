@@ -1,0 +1,37 @@
+/* banners.css: ribbons over the pages, banners, stars and the purse with the coins */
+
+/* level select: parchment banners hanging from dark wooden rods */
+.ribbon { position: relative; z-index: 0; margin: 0; display: inline-block; background: linear-gradient(#83332b, #5e231d); color: #efe3c8; font-family: var(--f-title);
+  font-weight: 400; font-size: clamp(22px, 7.5vh, 40px); line-height: 1.15; padding: .04em 1.2em .12em; border-radius: 2px;
+  box-shadow: inset 0 2px 0 #a8864c, inset 0 -2px 0 #a8864c, 0 4px 0 #2a0f0b, 0 8px 16px rgba(0, 0, 0, .45); text-shadow: 0 2px 0 #2a0f0b;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%); }
+.cards { display: flex; gap: clamp(12px, 2.6vw, 24px); justify-content: center; align-items: flex-start; padding-top: 8px; }
+.card { appearance: none; border: 0; background: none; padding: 0; cursor: pointer; position: relative; width: clamp(118px, 23vw, 196px); color: var(--ink);
+  filter: drop-shadow(2px 0 0 #1e1510) drop-shadow(-2px 0 0 #1e1510) drop-shadow(0 2px 0 #1e1510) drop-shadow(0 -2px 0 #1e1510) drop-shadow(0 8px 6px rgba(0, 0, 0, .45));
+  transition: transform .12s; }
+.card::before { content: ""; position: absolute; left: -10px; right: -10px; top: -7px; height: 9px; border-radius: 3px; background: linear-gradient(#6e5139, #33251a); z-index: 2;
+  box-shadow: inset 7px 0 0 #a8864c, inset -7px 0 0 #a8864c; }
+.card:active { transform: translateY(2px); }
+.banner { display: flex; flex-direction: column; align-items: center; gap: clamp(2px, .8vh, 6px);
+  padding: clamp(8px, 2vh, 12px) 10px clamp(20px, 6vh, 32px); background: radial-gradient(ellipse at 50% 40%, #e9ddbe 40%, #cdb88c 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - clamp(14px, 4vh, 22px)), 0 100%); }
+.card .num { font-family: var(--f-title); font-size: clamp(28px, 10vh, 52px); line-height: .9; color: #6a2820; }
+.card .scene { width: 100%; height: clamp(26px, 10vh, 56px); border-radius: 2px; background-size: cover; background-position: center 70%;
+  image-rendering: pixelated; box-shadow: inset 0 0 0 2px rgba(30, 21, 16, .75), 0 1px 0 rgba(255, 248, 230, .4); }
+.sc-forest { background-color: #8d9a96; background-image: linear-gradient(#9fa9a6 0 55%, #4f5d52 55% 78%, #4e4032 78%); }
+.sc-village { background-color: #c59a74; background-image: linear-gradient(#a98a7f, #dfb684 55%, #a68b52 55% 78%, #86715a 78%); }
+.sc-keep { background-color: #222b3a; background-image: linear-gradient(#1a2130, #2e3848 55%, #474b54 55% 78%, #56595f 78%); }
+.card .lname { font-weight: 700; font-size: clamp(12px, 4vh, 18px); }
+.diff { font-size: clamp(11px, 3.2vh, 14px); font-weight: 700; color: #f0e6cc; padding: .08em .7em; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
+.easy .diff { background: #5d6a44; } .med .diff { background: #8f6f34; } .hard .diff { background: #84352b; }
+.stars { display: flex; gap: 3px; }
+.stars i, .big-stars i { display: block; aspect-ratio: 1; background: #5a4d3d; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.stars i { width: clamp(12px, 4vh, 18px); }
+.stars i.on { background: #c9a24e; }
+.card.locked { cursor: not-allowed; }
+.card.locked .banner { filter: grayscale(.85) brightness(.8); }
+.lock { position: absolute; top: 42%; left: 50%; width: 22px; height: 16px; margin-left: -11px; background: #3a3532; border-radius: 3px; box-shadow: inset 0 0 0 2px #1c1816, inset 0 3px 0 #5a534e; }
+.lock::before { content: ""; position: absolute; left: 3px; top: -11px; width: 10px; height: 10px; border: 3px solid #2a2624; border-bottom: 0; border-radius: 8px 8px 0 0; }
+.purse { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: clamp(18px, 6vh, 28px); line-height: 1.25; color: #f6dc94; background: rgba(28, 21, 15, .84);
+  border: 2px solid #8f7240; border-radius: 4px; padding: .05em .6em; font-variant-numeric: tabular-nums; }
+i.coin { display: inline-block; width: .9em; height: .9em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f0d890 0 16%, #cfa64e 20% 60%, #7d5e26 64%); vertical-align: -.1em; }

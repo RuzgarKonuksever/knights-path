@@ -1,0 +1,21 @@
+<!-- account.html: the account: nickname, log in, new account, log out -->
+
+<section id="scr-account" class="screen page" data-screen hidden>
+  <header class="topbar">
+    <button id="acc-back" class="btn wood small" type="button" data-t="back">Back</button>
+    <h2 class="ribbon" data-t="account">Account</h2>
+    <span></span>
+  </header>
+  <div class="scroll panel acc">
+    <div class="acc-row"><span><span data-t="nickAsk">Your nickname</span>: <b id="acc-nick"></b></span><button id="acc-change" class="ibtn" type="button" data-t="change">Change</button></div>
+    <p id="acc-text"></p>
+    <form id="acc-form" class="acc-form" autocomplete="on" novalidate>
+      <label><span data-t="email">E-mail</span><input id="acc-email" class="field" type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email"></label>
+      <label><span><span data-t="pass">Password</span> (<span data-t="passHint">6 letters or more</span>)</span><input id="acc-pass" class="field" type="password" name="password" autocomplete="current-password"></label>
+      <div class="row"><button id="acc-login" class="btn leaf small" type="submit" data-t="logIn">Log in</button><button id="acc-signup" class="btn brass small" type="button" data-t="signUp">New account</button><button id="acc-forgot" class="acc-link" type="button" data-t="forgot">Forgot password?</button></div>
+    </form>
+    <div id="acc-out" class="acc-row" hidden><span><span data-t="accIn">Your account</span>: <b id="acc-mail"></b></span><button id="acc-logout" class="btn wood small" type="button" data-t="logOut">Log out</button></div>
+    <div id="acc-sure" class="acc-ask" hidden><p data-t="accSure">Log out? Your knight stays safe in your account and comes back when you log in. This device starts fresh.</p><div class="row"><button id="acc-yes" class="btn small" type="button" data-t="logOut">Log out</button><button id="acc-no" class="btn wood small" type="button" data-t="arCancel">Cancel</button></div></div>
+    <p id="acc-note" role="status" aria-live="polite"></p>
+  </div>
+</section>

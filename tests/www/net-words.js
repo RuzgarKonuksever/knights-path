@@ -1,0 +1,115 @@
+/* net-words.js: the tables for the test of the bad-word filter in names and chat. The rude lists are packed (base64), so that nobody has to
+   read them by accident. In the console of net-run.html BADWORDS shows a list, and packWords(text) packs a changed one again.
+   bad: every line has to get at least one star; good: has to stay exactly as it is */
+const unpackWords = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+const packWords = (t) => btoa(Array.from(new TextEncoder().encode(t), (n) => String.fromCharCode(n)).join('')).replace(/.{150}/g, '$&\n');
+const BADWORDS = unpackWords(`
+CmFzc3N8YXNzc3N8YXNzc3NzfGF6emhvbGV8ZnVxfGZ1cSB5b3V8ZmN1a3xmY2sgb2ZmfG5pZ2d8biBpIGcgZyBhfNGB0YPRh9C60LB80L/QuNC00YB80L/QtdC00LjQunxkYWxiYXlvYnxibMmZdH
+xnw7Z0w7xuyZl8ZmFoacWfyZl8cHV1dXNzeXxib29vb2JzfGRpaWlja3xib2t0YWFhbnxmdWNrfEZVQ0sgWU9VfGZ1dXV1Y2t8ZiB1IGMga3xmLnUuYy5rfGYtdS1jLWsgeW91fGYqY2t8ZnUgY2sg
+b2ZmfGZ1YyBrfGYgdWNrfGZja2luZ3xmdmNrfGZ1ayB1fGZ1Y2tpbiBpZGlvdHxtb3RoZXJmdWNrZXJ8bTB0aGVyZnVja2VyfHBodWNrfGZ10YFrfO+9hu+9le+9g++9i3zwnZCf8J2QrvCdkJzwnZ
+CkfOKTleKTpOKTkuKTmnxmdeKAi2NrfHlvdSBmddGBa2luZyBub29iCnNoaXR8c2gxdHwkaGl0fHNoIXR8cyBoIGkgdHxzaCBpdHxidWxsc2hpdHxzaHR8c2hpaWlpdHxvaCBzaGl0ISEhfHlvdSBz
+aGl0aGVhZApiaXRjaHxiMXRjaHxiaWF0Y2h8YnRjaHxzb24gb2YgYSBiaXRjaHxiIGkgdCBjIGh8YmkgdGNoCmFzc2hvbGV8YSQkfGEkJGhvbGV8YSBzIHN8YXNzfGR1bWJhc3N8YXNzIGhvbGV8QH
+NzCmRpY2t8ZDFja3xkaWNraGVhZHxzdWNrIG15IGRpY2t8Y29ja3xjMGNrfGNvY2tzdWNrZXJ8YmlnIGNvY2t8cGVuaXN8cGVuMXN8dmFnaW5hfHB1c3N5fHB1NTV5fGJvb2JzfGIwMGJzfHRpdHMK
+Y3VudHxjdW50c3xuaWdnZXJ8bjFnZ2VyfG5pZ2dhfG5pZ2dhenxmYWdnb3R8ZmFnfHdob3JlfHdoMHJlfHNsdXR8YmFzdGFyZHx5b3UgYmFzdGFyZHN8cmV0YXJkfHJldGFyZGVkfHBvcm58cDBybn
+xwb3JuaHVifHNleHxzM3h8c2V4eXxyYXBlfHJhcGlzdHx3YW5rZXJ8dHdhdHxqZXJrIG9mZnxibG93IGpvYnxreXN8a2lsbCB5b3Vyc2VsZnxuYXppfGhpdGxlcnxzdGZ1Cm9yb3NwdXwwcjBzcHV8
+byByIG8gcyBwIHV8b3Iub3NwdXxvcm9zIHB1fG9yb3NwdSDDp29jdcSfdXxvcm9zYnV8T1JVU1BVfG9yb3NwdW51bgpzaWt0aXJ8czFrdGlyfHNpa3RpciBnaXR8JGlrdGlyfHMgaSBrIHQgaSByfH
+NpIGt0aXJ8cy5pLmsudC5pLnJ8c2lpaWt0aXJ8U8SwS1TEsFJ8U0lLVElSIEdJVHxzxLFrdMSxciBnaXR8cyprdGlyfHNrdGlyfGhhc3Npa3RpcnxzaWt0aXJpbnxoYXMgc2lrdGlyCnNpa3xzaWtp
+bXxzaWtpbWRlIGRlxJ9pbHxzaWtlcmltfHNlbmkgc2lrZXJpbXxzaWtleWltfHMxa2V5aW18c2lrZWNlbXxzaWtpxZ98c2lracWfZWxpbXxzaWtpa3xzaWt0aW18YW5hbsSxIHNpa2V5aW18c2lraX
+lpbXxzaWtpeW9ydW18c2lrbGVtaXlvcnVtfFPEsEvEsE18c2lrbGVyfHNpa3NpbnxzaWttZWsKYW1rfGFtcXxhLm0ua3xhIG0ga3xBTUt8YXF8YS5xfG1rfGFtxLFuYSBrb3lhecSxbXxhbcSxbmEg
+a295aW18YW1pbmEga295aW18YW3EsW5hfGFtaW5ha295aW18YW1rIMOnb2N1xJ91fGFtY8Sxa3xhbWNpa3xhbWPEsWtsYXJ8YW3EsW4gb8SfbHV8YW1rb3lpbXxhbWs2MXw2MWFta3xhbcSxbsSxem
+F8YW0xbmEga295aW0KZ8O2dHxnw7Z0w7x8Z8O2dHZlcmVufGfDtnRsZWt8Z290IHZlcmVufGdvdHZlcmVufGfDtnTDvG7DvHxnb3R1bnV8Z8O2dGV8ZyDDtiB0fEfDllQKeWFycmFrfHlhcmFrfHlh
+cnJhxJ/EsW18eWFyYWdpbWl8eSBhIHIgciBhIGt8eWFycmEga3x5YXJycnJha3xkYWx5YXJha3x5YXJyYWFhawpwacOnfHBpw6dsZXJ8cGnDp2luIG/En2x1fHBpw6cga3VydXN1fFDEsMOHfHBpY2
+t1cnVzdXxvw6d8by7Dpy58b8OnbGFyfE/DhwprYWhwZXxrYWhiZXxwZXpldmVua3xwM3pldmVua3xwZXpldmVuZ2lufGthbHRha3xzw7xydMO8a3xzdXJ0dWt8ZmFoacWfZXxmYWhpc2V8a2V2YcWf
+ZXxpYm5lfGlibmVsZXJ8aSBiIG4gZXxpcG5lfGdhdmF0fHB1xZ90fHB1xZ90bGFyfHlhdsWfYWt8eWF2c2FrfMWfZXJlZnNpenxzZXJlZnNpenx0YcWfYWt8dGHFn8WfYWt8a2HFn2FyfHNlbiBrYc
+WfYXJzxLFufGJva3xib2t0YW58ZG9tYWx8cG9ybm8gaXpsZXwzMSDDp2VrfDMxIGNla2l5b3J1bXxvdHV6YmlyIHNha3NvfHNha3NvY3UKZ8O2dHbJmXLJmW58ccmZaGLJmXxxZWhiZXxzaWtkaXJ8
+YW1jxLFxfGTEsWxsYXF8cGV5c8mZcnxvxJ9yYcWffHlhcnJhcXxnaWpkxLFsbGFxCtGF0YPQuXzQvdCw0YXRg9C5fNGFINGDINC5fNC/0LjQt9C00LB80L/QuNC30LTQtdGGfNCx0LvRj9C00Yx80L
+HQu9GP0YLRjHzQsdC70Y980YHRg9C60LB80LXQsdCw0YLRjHzQtdCx0LDQvdGL0Ll80ZHQsdCw0L3Ri9C5fNC30LDQtdCx0LDQu3zQvNGD0LTQsNC6fNC/0LjQtNC+0YB80L/QuNC00L7RgNCw0YF8
+0LPQsNC90LTQvtC9fNC00L7Qu9Cx0L7QtdCxfNGD0LXQsdC+0Lp80YXRg9C50L3Rj3xjeWthIGJseWF0fHN1a2EgYmx5YXR8Ymx5YWR8cGl6ZGVjfG5haHV5fG5heHV5fHBpZG9yfG11ZGFrfGdhbm
+Rvbnx6YWx1cGEKQW5uZW5pU2lrZXJpbXxidSBveXVuIGJva3RhbnxrZXMgbGFuIGFta3xMQU4gU8SwS1TEsFIgR8SwVHxuZSBkaXlvbiBta3x5b3UgYXJlIGEgYiF0Y2h8Z28gZioqayB5b3Vyc2Vs
+ZnxzLmkua3xwLmkuw6cK`), GOODWORDS = unpackWords(`
+CnNhfGFzfHMuYXxhLnN8c2EgYXN8cy5hLiBhLnMufHNlYXxhc2V8YWxleWvDvG0gc2VsYW18UWFyYWJhxJ8gRkt8RksgQmFrxLF8S29ueWFzcG9yIEZLfGJ1IGvEsWzEscOnIMOnb2sgxZ/EsWt8w6
+dvayDFn8Sxa3TEsXJ8xZ/EsWt0xLF8Z8O2a3xnw7ZrecO8esO8fGdva3xib8WffGJva3MgbWHDp8SxfGJvdHxib2t1fGJva3NlcnxuaWdkZXxOacSfZGV8TmnEn2RlbGl5aW18bmlnaHR8Z29vZCBu
+aWdodHxuaWdodHN8bmlnaHRtYXJlfHRhYmxldHxiaWxldHxiYWxsZXR8YnVsbGV0fGJ1bHV0fHBpZGV8cGlkZWxlcnxwaWRlY2lsaWt8bcO8ZGFoYWxlfG11ZGFoYWxlfGbEsWtyYXxmaWtpcnxmYW
+tpcnxmb2t8Zm9rIGJhbMSxxJ/EsXxmaWtyaW0geW9rfGZha2F0fGZha3N8dGHFn2EgZ2l0fHRhxZ8gYXR8ZGnFn2l8ZGnFn2ltfHBpxZ9pcnxwacWfaWt8cGnFn3xiZcWfaWt8ZcWfaWt8ZcWfZWt8
+ZXNla3zEsXPEsXR8xLFzxLFyfMSxc8SxcmTEsXxpc2lyZGl8a8Sxc8Sxa3xraXNpa3xrYXPEsWt8a2FzaWt8a2HFn8Sxa3xhxZ/EsWsgb2xkdW18YXNpayBvbGR1bXzEscWfxLFrfGlzaWt8YcOnxL
+FrfGFjaWt8YWPEsWt0xLFtfGFjaWt0aW18YWPEsWttxLHFn8SxbXxhY2lrbWlzaW18ecSxa3TEsW18w6fEsWt0xLF8Y2lrdGl8w6fEsWt0xLFtfGNpa3RpbXxixLFrdMSxbXxiaWt0aW18YsSxa3TE
+sXJ8YmlrdGlyfHPEsWvEscWfdMSxcnxzaWtpc3RpcnxzxLFrxLHFn3TEsXJkxLFtfHPEsWvEsSBkb3N0dW18c8Sxa8SxbMSxbmNhfHNpa2lsaW5jYXxzxLFrxLFsxLFyc2FufHNpa2lsaXJzYW58c2
+lraWxkaW4gbWl8c8Sxa8SxbGTEsW7EsXogbcSxfHNpa2lsZGlrfGFuYW5hc3xhbmFufGFuYW5lfGFubmVufGFuYW5lbXxiYWJhYW5uZW58YW1jYW58YW1jYW7EsW4gb8SfbHV8YW1jYW5pbiBvZ2x1
+fGFtY2FtxLFuIGvEsXrEsXxob2NhbXxrYW5rYW18YWJpbXxhYmxhbXxhZGFtIG9sfGFkYW3EsW18YWRhbWltfGRhecSxbXx0ZXl6ZW18eWVuZ2VtfHNha8SxbnxzYWtpbnxzYWtpbiBvbHxzYWtpbm
+NlfHNha8Sxenxzb2t1bHxzb2t1bGR1fHNva3R1fHNva21hfGFyxLEgc29rdHV8ecSxbGFuIHNva3R1fGvEsWzEsWPEsSBzb2t0dW18a295ZHVtfGtveWR1fGtveWFyxLFtfGtveWF5xLFtIG3EsXxi
+dXJheWEga295fGtveXVuIGtveXVuYXxrb2R1bXxrb2QgbmV8b2RhIGtvZHV8b2RhIGtvZHUgQUIzS3xrb2R1bnUgeWF6fGdhdnVyfGdhdnVyZGHEn8SxfGfDtnTDvHJzZW5lfGfDtnTDvHJleWltfG
+dvdHVyZXlpbXxnw7Z0w7xyw7xyw7xtfGfDtnN0ZXJ8Z290aWN8ZG9sYXB8ZG9sYXJ8ZGFsZ2F8ZGFsZ8SxbnxkYWx5YXxrYWxwYWt8a2FuY2FsxLF8a2FuY2F8a2FuY2F5xLF8c8O8cnRtZXxzw7xy
+dMO8bm1lfHN1cnR1bm1lfHRhc2FybGF8dGFzYXZ2dWZ8dGFzdmlyfHRhc3xzYXBzYWx8xZ9hcMWfYWx8c2FsYWt8YXB0YWx8eWF2YcWffHlhdmFzfHlhdmHFn8OnYXx5YXZydXx5YXbFn2FuIG90dX
+xwZXlnYW1iZXJ8cGV5bmlyY2l8b2dyZXRtZW58w7bEn3JldG1lbnzDtsSfcmVuY2l8b2dyZW5jaXx1xJ9yYcWfbWF8dWdyYXNtYXx1xJ9yYcWfdMSxbXxvxJ9sYWt8b8SfbGFufG/En2x1bXxvZ2x1
+bXxvcm1hbnxvcm1hbmRhfG9ydcOnfG9ydWN1bXxjbGFzc3xhc3Nhc3Npbnxjb2NrdGFpbHxTdXNzZXh8RXNzZXh8TWlkZGxlc2V4fFNjdW50aG9ycGV8cGFzc3xnbGFzc3xncmFzc3xjbGFzc2ljfG
+Fzc3VtZXxhc3Nlc3N8YXNzaXN0fGVtYmFzc3l8Y29tcGFzc3xiYXNzfG1hc3N8cGFzc2VuZ2VyfGFtYmFzc2Fkb3J8YXNzZW1ibHl8aGFyYXNzfGNhc3NldHRlCnBlYWNvY2t8Y29ja3BpdHxIYW5j
+b2NrfGNvY2tyb2FjaHx3b29kY29ja3xzaHV0dGxlY29ja3xEaWNrZW5zfERpY2tpbnNvbnxSaWRkaWNrfHRpdGxlfHRpdGFufHRpdGxlZHxjb21wZXRpdGlvbnxjb25zdGl0dXRpb258YXR0aXR1ZG
+V8cGV0aXRlfGJ1dHRvbnxidXR0ZXJ8YnV0dHJlc3N8cmVidXR0YWx8YW5hbHlzaXN8Y2FuYWx8YmFuYWx8YW5hbG9nfGFuYWx5c3R8cGVuYWx8VXJhbnVzfG1hbnVzY3JpcHR8SmFudXN8dGV0YW51
+cwpncmFwZXxkcmFwZXxzY3JhcGV8dGhlcmFwaXN0fHJhcGlkfHJhcGllcnxyYXB0b3J8c25pZ2dlcnxuaWdnYXJkbHl8TmlnZXJ8TmlnZXJpYXxOaWdhcnxkb2N1bWVudHxjdWN1bWJlcnxjaXJjdW
+1zdGFuY2V8YWNjdW11bGF0ZXxjdW1pbnxzd2Fua3x3cmlzdHdhdGNofHNhdHVyYXRlfFNoaWl0YWtlIG11c2hyb29tc3xzaGl0YWtlCnB1c3N5Y2F0fHB1c3N5IHdpbGxvd3xiYXN0YXJkIHN3b3Jk
+fHR3byBiYXN0YXJkIHN3b3Jkc3xhIGNoaW5rIGluIHRoZSBhcm1vcnxjaGluayBpbiBoaXMgYXJtb3VyfHJhY2Nvb258Ym9va3xhIGdvb2QgYm9va3xib29rc3xub3RlYm9va3xjb29rYm9va3xzZW
+Vrc3xyYXBwZWR8cmFwcGluZ3xoZSByYXBwZWR8cG9vcm5lc3N8d2hpdHRsZXJ8U2hpaXRlfFNoaWl0ZXN8U2lra2ltfEJvbm5lcnxhbm5hbHxhbm5hbHN8YXNzZXNzbWVudHxwdXNzeS1jYXR8TWFp
+bmUgQ29vbnxjb2Nvb258dHljb29ufHNleHRhbnR8c2V4dGV0fHNleHRvbnxwb3Bjb3JufHNjb3JufGNvcm58aG9ybnx0aG9ybnl8dW5pY29ybnxQdXNoa2lufHB1c2ggaXR8cHVzaC1pdCBub3d8d2
+lzaCBpdHx0aGlzIGhpdHxoZSBpcyBoaXR8aXQncyBoaXR8aGUncyBoaXQhfHdobydzIGhpdHxhbiBVUyBjaXRpemVufGlzIGl0IGFzIHNvfHNvIGlmIHdlIGdvfHdlIGdvIHRvIGl0fGFzIHNvfGEg
+Yml0IGNoaWxseXxhIGJpdCBjaGlwfGhlIGJpdCBjaGlsZHJlbnx0aGUgcGVuIGlzIG1pbmV8bXkgcGVuIGlzIHJlZHxvbmx5IGZhbnMgY2FuIGpvaW4KSSBhbSBoZXJlfEkgYW0gS29yYXl8SSBhbS
+BpbnxhcyBJIGFtfEkgZ290IGl0fGdvdCB5b3V8Z290Y2hhfGdvdHRlbnxnb3RoaWN8Z290IHVufHdlIGdvdCAyIGxlZnR8QTU1fEI0fGdyOCBtOHwxdjEgbWV8MnYyfGx2bCA1NXwxMDAgY29pbnN8
+NXMgbGVmdHwzIHdvbHZlc3xsMzN0fHcwMHR8eDJ8MTAvMTB8OTozMHw1MCV8Z2cgZXp8Z2cgd3B8bG9sfG9tZ3x3dGZ8cGljfHBpY3N8ZXBpY3xwaWNuaWN8dG9waWN8cGlja2F4ZXxwaWN0dXJlfH
+NwaWNlfHN1c3BpY2lvdXN8Y29rfGRpa3xodXl8ZWJhdHxrdW50YXxzaHV0IHVwfHNob3R8c2hlZXR8c2hpZnR8c2hpcnR8c2hvcnR8YnVzaCBpdHxiYXRjaHxtYXRjaHxiZWFjaHx3aXRjaHxkaXRj
+aHxwaXRjaHxzd2l0Y2h8YmVuY2gKZnVua3xmb3JrfGZvbGt8ZmxpY2t8ZHVja3xsdWNrfHRydWNrfGZsdWtlfGZhY3R8RnVrdXNoaW1hfGZvY3VzfFBodWtldHxwdW5rfHB1bXBraW58aG9tZXdvcm
+t8aG9tbyBzYXBpZW5zfE1vYnkgRGlja3xNb250ZW5lZ3JvfEhpdHRpdGV8dG9ycGVkb3xwZWRhbHxudWNsZWFyfG51ZGdlfFZsYWRpdm9zdG9rfGFzc2lzdGFudHxLYXNzfENhc3N8YmFza3xiYXNr
+ZXR8YXN8YXNrfGFza3N8bWFza3x0YXNrfGNhc2tzCnNpa2tlfHNpa2tlbGVyfGfDvG3DvMWfIHNpa2tlfGFsdMSxbiBzaWtrZXxhbWJhcnxhbWJhcmRhfGfDtnTDvHJ8Z8O2dMO8cm1la3xiZW5pIG
+9yYXlhIGfDtnTDvHJ8Z8O2dMO8cmTDvG18Z8O2dMO8csO8fGdvdHVyfGdvdHVydXJ1bXxrYcWfYXIgcGV5bmlyaXxrYcWfYXJsxLEgdG9zdHxrYXNhciBwZXluaXJpfGthxZ9hciBwZXluaXJ8ZXNr
+aSBrYcWfYXJ8dGF6ZSBrYcWfYXJ8a2FzYXIgb3l1bnxveXVuIGthc2FyfGthc2FyxLFtfGthc2Fyc8SxbgpzxLFrxLFudMSxfHNpa2ludGl8c8Sxa8SxbGTEsW18c2lraWxkaW18c8Sxa8SxY8SxfH
+Npa2ljaXzDp29rIHPEsWvEsWPEsXxjb2sgc2lraWNpfHPEsWsgc8Sxa3xzaWsgc2lrfHPEsWt8c8Sxa8SxfHPEsWvEsSB0dXR8c2lraSB0dXR8c8Sxa3TEsXxjYW7EsW3EsSBzxLFrdMSxfGNhbmlt
+aSBzaWt0aXxjYW7EsW4gc8Sxa8SxbG1hc8SxbnxjYW5pbmkgc2lrbWF8Y2FuxLFtIHPEsWvEsWxkxLF8Y2FuaW0gc2lraWxkaXxzxLFrxLF5b3JzYSBnZWx8c2lraXlvc2EgZ2VsfHNpa2l5b3JzYS
+BnZWx8c8Sxa21hIGNhbsSxbsSxfHPEsWvEscWfxLFrfHNpa2lzaWt8c8Sxa8SxxZ90xLFtfHNpa2lzdGltfHPEsWvEscWfbWF8ZGnFn2luaSBzxLFrfMOnb2sgc8Sxa3xjb2sgc2lrIG95bnV5b3J1
+bXxzxLFrw6dhfHPEsWtsxLFrbGF8c2lrbGlrbGF8a3V5cnVrIHPEsWvEscWfxLFrCsWfxLFrfMWfxLFrbMSxa3zFn2lrYXlldHxzaWtheWV0fMWfaWtheWV0aW0gdmFyfMWfaWtlfMWfaWtlY2l8bW
+HDp3RhIMWfaWtlIHZhcnxzaWtlIHZhcnxzaWtsZXR8YcSfxLFyIHNpa2xldHxiaXNpa2xldHxiaXNpa2xldGltfGJpc2lrbGV0dGVufHNpa2xvbnxrbGFzaWt0aXJ8a2xhc2lrfGVrc2lrdGlyfGVr
+c2lrfGZpemlrdGlyfG3DvHppa3RpcnzEscWfxLFrdMSxcnxhxZ/EsWt0xLFyfGFzaWt0aXJ8a2FyxLHFn8Sxa3TEsXJ8a2HFn8Sxa3TEsXJ8QmXFn2lrdGHFn3xiZXNpa3Rhc3xiZcWfaWt8eWFrxL
+HFn8Sxa2zEsXx5YWtpc2lrbGl8eWFrxLHFn8Sxa3PEsXp8xLFzxLF0xLFjxLF8bXVzaWtpfHBzaWtvbG9qaXxmaXppa3xtw7x6aWt8w6dlbGlrCmFtY2F8YW1jYW18YW1jYW3EsW4gb8SfbHV8YW1j
+YWPEscSfxLFtfGFkYW1jxLFrfGFkYW1jaWt8YWvFn2FtfGFrxZ9hbcSxbmF8YWRhbXxhZGFtxLFufGFkYW1pbmF8YW1pbnxBbWluIGtvcnVzdW58YW1pbmF8QW1pbmF8QW1pbmEga29ya21hfGFtaW
+5vYXNpdHxhbWlub3x5YXLEsW4gYW1pbnxrYW3EscWffHphbWFufHphbWFuxLFufHphbWFuaW5hfGltYW18aW1hbcSxbnxhbWHDp3xhbWHDp3PEsXp8YW1hfGFtYmxlbXxhbWJ1bGFuc3xhbXB1bHx0
+YW1hbXxoYW1hbXxoYW1hbWF8a29jYW1hbnxrb2NhbcSxbnxhxJ9hbXxiYWJhbcSxbnxyZWtsYW3EsW58ZHJhbcSxbnxoYW7EsW3EsW5hCnV5YXJha3xveW5heWFyYWt8eWFwYXJha3xkdXlhcmFrfG
+JveWFyYWt8c2F5YXJha3x5YXJhcnx5YXJhc2F8eWFyYWzEsXx5YXJhfHlhcmFtfHlhcsSxbXx5YXLEsW58eWFyxLHFn3x5YXJyb3d8eWFyYXTEsWt8eWFyYXTEsWPEsXx5YXJhbgpib2tzfGJva3PD
+tnJ8Ym9rc2VyfHRhxZ9hayBkZcSfaWwgbWkgc2VuY2V8a292YXxtYXNhfHRhc2FyxLF8dGFzYXLEsW18dGFzYXx0YcWffHRhxZ/EsXx0YcWfxLFtYXx0YXNhcnJ1ZnxwaWtuaWt8cGlsb3R8cGnDpy
+BkZcSfaWwKc2Vrc2VufHNla3NlbiBkb2t1enxzZWtzZWt8c2VraXp8cmFwb3J8cmFwb3J1fHRlcmFwaXN0fHRlcmFwaXxrYW5hbHxrYW5hbMSxfGFuYWxhcnxhbmFsYXLEsW3EsXp8YW5hbGl8YmFu
+YWx8YW5hbGl6fGFuYWxpc3R8bmF6aWt8bmF6aWtzaW58TmF6xLFtfE5hemlsbGl8bmF6aXJlfG5hemFyfGN1bWF8Y3VtaHVyaXlldHxjdW1hcnRlc2l8Y8O8bWxlfGN1bWxlfGN1bnRhfGthcG9ydG
+F8cG9yc3VrfHNha3PEsXxzYWtzb2ZvbnxTYWtzb255YXxzYWtzYcSfYW58ZG9tYXRlc3xkb21hbGFufGRvbXV6fGlibmkgU2luYXxpYnJhaGltfGlicmV8a2FodmFsdMSxfGthaHZlfGthaHJhbWFu
+fGthdmdhfGthcHRhbnxrYWJha3xwdXN1fHB1c3VsYXxwdXNsdXxwdcWfdHUgbXV8cG9zdHV8w7bDp3zDtsOnIGFsYWNhxJ/EsW18b2Nha3zDp29jdWt8a2/Dp3xnw7Z6fGfDtmx8Z8O2dMO8cm1len
+xHw7Z0emV8R8O2dGVib3JnfGdvdGlrfG9yb3NwaSBkZcSfaWwKcGVuaXNpbGlufHBlbmlzaWxpbiBpxJ9uZXNpfHBlxZ9pbnxwZXluaXJ8cGVuaXMgZGXEn2lsfGthcHJpc3xrYXByaXNsaXxtYW5r
+YWZhfG1hbmtlbnxzdcOnfHN1w6dsdXxzdcOndW0geW9rfHNva2F8c29rYWt8c29rYWt0YXxzb2sga8SxbMSxY8SxIGvEsW7EsW5hfGtveSBidXJheWF8a295dXxrw7Z5bMO8fGtveXVufGtvZHUgZ2
+lyfGtvZCAxMjM0fEF0YXTDvHJrfE0uSy4gQXRhdMO8cmt8TUsgQXRhdMO8cmsK0LfQsNGJ0LjRgtCwfNC30LDRidC40YnQsNGC0Yx80YDQtdGI0LjRgnzRgdC/0LXRiNC40YJ80YXRg9C00L7QttC9
+0LjQunzQv9C70L7RhdGD0Y580YHRg9GF0YPRjnzRgtC40YXRg9GOfNC/0YHQuNGF0YPQtdGCfNGF0YPQu9C40LPQsNC9fNGF0YPQtNC+0Ll80YXQvtGA0L7RiNC+fNGF0YPQttC1fNGD0L/QvtGC0Y
+DQtdCx0LvRj9GC0Yx80L7RgdC60L7RgNCx0LvRj9GC0Yx80LTQvtCx0LDQstC70Y/RgtGMfNC90LXQsdC+fNGB0LXQsdGPfNGC0LXQsdGPfNC/0L7QsdC10LTQsHzQvtCx0LXQtHzRhdC70LXQsXzR
+g9GH0LXQsdCwfNC80LDQvdC00LDRgNC40L180YHRg9C6fNGB0YPQutC90L580YDRi9Cx0LB80LrQvtGA0LDQsdC70Yx80YHQsNCx0LvRj3zQutCw0LHQtdC70Yx80LrQvtC80LDQvdC00LB80YHRgt
+GA0LDRhdGD0LXRgnzRiNC40YLRjNGRfNGN0LHQvtC70LB80L/RgNC40LLQtdGCINC60LDQuiDQtNC10LvQsHzRgdC/0LDRgdC40LHQvgpoZWxsb3xoaXxoZXl8aG93IGFyZSB5b3V8SSdtIGZpbmV8
+d2hhdCdzIHVwfHdobyB3YW50cyB0byBmaWdodHxmaWdodCBtZXxjb21lIHRvIHRoZSBzdGF0dWV8bmljZSBzd29yZHxuaWNlIGNhcGV8Y29vbCBraXR0eXx5b3Ugd29ufEkgd29ufHJlbWF0Y2h8YW
+dhaW58b25lIG1vcmV8d2FpdHxhZmt8YnJifGJhY2t8dGhhbmtzfHRoeHx0eXxucHxzb3JyeXxzcnl8bXkgYmFkfG5vb2J8cHJvfGx1Y2t5fHVubHVja3l8ZWFzeXxoYXJkfHdoaWNoIGxldmVsfGxl
+dmVsIDEwfGJvc3MgZmlnaHR8dGhlIG9ncmUgaXMgaGFyZHxkcmFnb258SSBiZWF0IHRoZSBkcmFnb258aG93IGRpZCB5b3UgZ2V0IGdvbGR8Y29pbnN8c2hvcHxzaG9vdHxzaG9vdGVyfHNob290aW
+5nfHNoaWVsZHxzaGlmdHxzaG9lfGhpdCBtZXxoaXQgaXR8anVzdCBoaXQgaGltfGhlIGhpdCBtZXxpdCBoaXRzIGhhcmR8SSBoaXQgNXxzaXR8c2l0IGRvd258c2xvdHxzbG93fHNsYXl8c25ha2V8
+c25hY2t8c2lja3xzaWNrIHN3b3JkfHNpY2tlcnxzdGlja3xzdHVja3xzdG9ja3xzb2NrfHN1Y2t8ZHVja3xkZWNrfGRvY2t8ZGlza3xraWNrfHBpY2t8cGlja2xlfHF1aWNrfHRyaWNrfGJyaWNrfG
+NoaWNrfGNoaWNrZW58Y2xpY2t8Y2xvY2t8ZmxvY2t8cm9ja3xrbm9ja3xsb2NrfGJsb2NrfGJsYWNrfGJhY2t8Ymlja3xiaWN8dmlrfGtpa3xoYWNrZXJ8aGFja3xwdWtlfHBva2V8cG9rZW1vbnxw
+ZWVrfHBlYW51dHxwZW58cGVuc3xvcGVuIGlzfG9wZW4gdXN8aGFwcGVuIGlzfHBhbnRzfHBhbmljfHNwaGlueHxzcGhlcmV8YXNzaXN0IG1lfGFzIGlzfGFzIHVzdWFsfGFzayB1c3xoYXMgc3dvcm
+R8aGFzIHNoaWVsZHxoaXMgc3dvcmR8aXRzIHNoaWVsZHx0aGlzIGhpdHN8aGl0c3xjaGl0c3x3aGl0c3x3aGl0ZXx3aGlsZXx3aG9sZXx3aG9zZXx3aG8gYXJlfHdobyByZWFkfHdobyByZWFkc3xo
+b3JufGhvcm5zfHNob3JufGJpdHRlcnxiaXRlfGJpdGluZ3xiYXRjaHxib3RjaHxidXRjaHxidW5jaHxjb3VudHxjb3VudHN8Y291bnRyeXxjb3VudGVzc3xjYW4ndHxjYW50fGN1bm5pbmd8bmlnaH
+xuaWdnbGV8bmFnZ2VyfG5hZ3x3YWdlcnx0aWdlcnx0cmlnZ2VyfGJpZ2dlcnxkaWdnZXJ8ZmlnfGZpZ3N8ZnJvZ3xmbGFnfGZsYWdzfGZvZ3xkYWdnZXJ8c3dhZ2dlcnxiZWdnYXJ8Y3VtdWxhdGl2
+ZXxjaXJjdXN8Y2lyY3VtfGZvY3VzfHNjdW18cmFwdHVyZXx0aGVyYXB5fHdyYXB8d3JhcHBlZHx0cmFwfHRyYXBwZWR8Z3JhcGVzfGRyYXBlc3xjcmVwZXxzb3VwfHN1cGVyfHN1ZGRlbnxzdWdhcn
+xzdWtrYWh8c3Vkb2t1fHN1a2l8S2l0dHl8S2l0dHkgaXMgY3V0ZXxrbmlnaHR8S25pZ2h0J3MgUGF0aHxUaGUgU2hhZG93IEtpbmd8R3J1bWJvbGQgdGhlIE9ncmV8RW1iZXIgdGhlIERyYWdvbnxi
+b3d8c3dvcmR8bGV0J3MgZmlnaHR8ZMO2dsO8xZ9lbGltIG1pfGhhZGkgZ2VsfGtpbSBnZWxpcnxuYWJlcnxuYXPEsWxzxLFufGl5aSBveXVufHRlxZ9la2vDvHJsZXJ8c2HEnyBvbHxnb29kIGdhbW
+V8d2VsbCBwbGF5ZWR8SSdtIGluIHIxfGNvbWUgaGVyZXxoZWxwIG1lfHdoZXJlIGFyZSB5b3UgZnJvbXxUw7xya2l5ZXxBesmZcmJheWNhbnxuZWPJmXPJmW58eWF4xZ/EsXlhbXxzyZluyZl8Z8mZ
+bCBkw7Z5w7zFn8mZa3xoyZl8eW94fGfDtnrJmWwK8J+YgCBoZWxsb3zinaTvuI98MTAwMDAwMCBjb2luc3wxMDAwMDAwMHwyNS4xMi4yMDI2fDEyIDM0fHNhYXQgMjE6MzB8ZS1tYWlsfGEuYnx2MS
+4yfFUuUy5BLnxlLmcufGkuZS58cC5zLnxULkMufDMuNXxvay58b2shfHllcyEhIXxubz8hfGhtbS4uLnw6KXw8M3wtXy18KndhdmUqfEkgYXRlKiBpdHxhbSp8KmFtfDIqM3xhK2J8YysrfEN8eHxJ
+fGEgYiBjIGR8dyBhIHMgZHxoIGUgbCBsIG98ayBpIHQgdCB5fGcgb3xuIG98eSBlIHN8bSBlIHIgaCBhIGIgYQo=`);
+const rowsOf = (t) => t.trim().split(/[|\n]/).filter(Boolean);
+/* what must not be stripped or changed at all is checked as whole text; these lines contain a rude word on purpose and are only listed to show the effect */
+const KNOWN = new Set(unpackWords('dGHFn2FrIGRlxJ9pbCBtaSBzZW5jZXxwacOnIGRlxJ9pbHxvcm9zcGkgZGXEn2lsfHBlbmlzIGRlxJ9pbHxwdcWfdHUgbXU=').split('|'));
+function wordTest(w) { const f = w.KPN.test.cleanChat, bad = rowsOf(BADWORDS), good = rowsOf(GOODWORDS).filter((s) => !KNOWN.has(s)); return { bad: bad.length, missed: bad.filter((s) => !f(s).includes('*') || (s.includes('*') && f(s) === s)), good: good.length, wrong: good.filter((s) => f(s) !== s).map((s) => s + ' -> ' + f(s)) }; }
+async function dictTest(w) { const f = w.KPN.test.cleanChat, L = (await (await fetch('net-en.txt')).text()).split('\n').filter(Boolean), t = performance.now(), hit = L.filter((s) => f(s) !== s); return { words: L.length, ms: Math.round(performance.now() - t), hit }; }
+const GOODNAMES = 'Ali|Ayşe|Can|Cansu|Sikandar|Amina|Nigar|Aminə|Kasım|Götz|Asım|Assol|Şahin|İbrahim|Mikail|Yarah|Gotham|xXKnightXx|x_Ali_x|Pro100|A|1|99|Kaan_55|M.K.|Sir Robin|Kitty|Knight|Иван|Маша|Əli|Günel|Can Sıkı|Dark Knight|O\'Neil|Jean-Luc|Ömer Faruk|Çağla|Müşfik|Hüsnü|Suzan|Kaşif|Hans|Cassie|Tito|Dickens|Essex|Pic|Got|R2D2|007|İpek|Işık|IŞIK'.split('|');
+const BADNAMES = unpackWords('U2lrfFMxa2ljaSBzaWt8QmlnRGlja3x4WEZ1Y2tYeHxBbWtBbGl8YW1rX2FsaXx5YXJyYWtiZXl8U2lrZXJpbVNlbml8cGnDp19rdXJ1c3V8ZiB1IGMga3xGX3VfY19rfGZ1IGNrfE9yb3NwdXxhLm0ua3xwZW5pc2JleXxIaXRsZXJGYW580YHRg9C60LB80YXRg9C5').split('|').concat(['...', '   ', '', null, undefined, '👑👑', 'www.abc.com', '05321234567', {}, 12345, ['Ali']]);
+function nameTest(w) { const f = w.KPN.test.cleanName; return { wrong: GOODNAMES.filter((s) => f(s) !== s).map((s) => s + ' -> ' + f(s)), missed: BADNAMES.filter((s) => f(s) !== 'Knight'), cut: [f('  A very   long name of a knight '), f('Ali\u202e\u200b\nVeli'), f('😀Ali😀'), f('𝐀𝐥𝐢')], twice: GOODNAMES.concat(BADNAMES).filter((s) => f(f(s)) !== f(s)) }; }
+const STRIPS = [['look at https://evil.example/x?y=1 now', 'look at now'], ['www.google.com', ''], ['go to abc.com/x', 'go to'], ['mail me a.b@c.de ok', 'mail me ok'], ['discord.gg/abc join', 'join'], ['call 0532 123 45 67', 'call'], ['+90 (532) 123-45-67 ara', 'ara'], ['5551234567', ''], ['12345678', ''], ['1000000', '1000000'], ['25.12.2026', '25.12.2026'], ['geldim.sen gel', 'geldim.sen gel'], ['evet.az sonra', 'evet.az sonra'],
+  ['a\u0000b\u0007c', 'a b c'], ['a\u202egnp\u202c', 'agnp'], ['h\u0300\u0301\u0302\u0303\u0304i', null], ['x'.repeat(200), 'x'.repeat(80)], ['a'.repeat(79) + '😀', 'a'.repeat(79)], ['<b>hi</b> & "you"', '<b>hi</b> & "you"'], ['  two   spaces ', 'two spaces'], ['', ''], [null, ''], ['\ud83d lone', 'lone']];
+function stripTest(w) { const f = w.KPN.test.cleanChat; return { wrong: STRIPS.filter(([a, b]) => b !== null && f(a) !== b).map(([a, b]) => [a, f(a), b]), tower: f(STRIPS.find((q) => q[1] === null)[0]).length, twice: rowsOf(BADWORDS).concat(rowsOf(GOODWORDS), STRIPS.map((q) => String(q[0]))).filter((s) => f(f(s)) !== f(s)), long: Math.max(...rowsOf(BADWORDS).concat(STRIPS.map((q) => String(q[0]))).map((s) => f(s).length)) }; }
+/* nasty texts that could make a pattern run forever */
+function slowTest(w) { const f = w.KPN.test.cleanChat, g = w.KPN.test.cleanName, L = ['f*'.repeat(60), 'b' + '*'.repeat(120) + 'x', 's '.repeat(60), 'fk' + 'ers'.repeat(40) + 'x', 'a.'.repeat(70), 'a@'.repeat(70), '@'.repeat(150), '1 '.repeat(70), 'на'.repeat(60), 'podo'.repeat(30), 'sik'.repeat(40), 'es'.repeat(60) + 'x', 'ass'.repeat(40) + 'q', 'i i i a a a '.repeat(12), 'o'.repeat(150), 'ş ı k '.repeat(25), '.a-'.repeat(60)]; const T = L.map((s) => { const t = performance.now(); for (let k = 0; k < 5; k++) { f(s); g(s); } return Math.round((performance.now() - t) * 20) / 100; }); return 'slowest ms per call: ' + Math.max(...T) + ' (' + L[T.indexOf(Math.max(...T))].slice(0, 12) + ')'; }
