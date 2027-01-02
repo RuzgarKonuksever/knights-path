@@ -13,7 +13,7 @@ function arFade() {
   AR.lines.slice(-6).forEach((l, i) => { const end = l.t + 14000, old = end <= now; log.children[i].classList.toggle('old', old); if (!old && !AR.old) AR.old = end; }); log.classList.toggle('old', !AR.old);
 }
 function arList() {   // the last lines small, and the whole list when it is open
-  const log = $('ar-log'), put = (box, L, tag) => box.replaceChildren(...L.map((l) => { const p = arEl(tag, l.club === 'vip' ? 'vipl' : ''); p.append(arEl('b', l.club ? 'cl-' + l.club : l.me ? 'me' : '', l.n), ' ' + l.m); return p; }));
+  const log = $('ar-log'), put = (box, L, tag) => box.replaceChildren(...L.map((l) => { const p = arEl(tag, l.club === 'vip' ? 'vipl' : l.club === 'admin' ? 'adml' : ''); p.append(arEl('b', l.club ? 'cl-' + l.club : l.me ? 'me' : '', l.n), ' ' + l.m); return p; }));
   put(log, AR.lines.slice(-6), 'span'); arFade(); log.hidden = !AR.lines.length || AR.chat; AR.hud = null; if (!AR.chat) return;
   const box = $('ar-lines'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 30, off = AR.net === 'off', sys = off ? 'arNoNet' : ![...AR.men.values()].length ? 'arAlone' : !AR.lines.length ? 'arQuiet' : '';
   put(box, AR.lines, 'p'); if (sys) box.append(arEl('p', 'sys', lang(sys))); if (low) box.scrollTop = box.scrollHeight; $('ar-in').disabled = $('ar-send').disabled = off;
