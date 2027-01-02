@@ -5,7 +5,7 @@
 .field:focus { outline: 3px solid #b08d4f; outline-offset: 1px; }
 .screen.high { justify-content: flex-start; padding-top: max(16px, env(safe-area-inset-top, 0px)); z-index: 20; }
 .nick-box { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 12px; width: min(460px, 100%); }
-.nick-box .panel-title { width: 100%; font-size: clamp(24px, 8vh, 38px); } .nick-box .field { flex: 1 1 200px; width: auto; } .nick-box small { width: 100%; font-weight: 600; color: var(--ink-soft); font-size: clamp(11px, 3.4vh, 14px); }
+.nick-box .panel-title { width: 100%; font-size: clamp(24px, 8vh, 38px); } .nick-box .field { flex: 1 1 200px; width: auto; } .nick-box small.bad { color: #a02c1c; } .nick-box small { width: 100%; font-weight: 600; color: var(--ink-soft); font-size: clamp(11px, 3.4vh, 14px); }
 .panel.acc { gap: clamp(5px, 1.8vh, 12px); align-items: center; justify-content: center; max-width: 720px; }
 .acc-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-weight: 700; font-size: clamp(15px, 5vh, 22px); }
 .acc-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; width: min(600px, 100%); }

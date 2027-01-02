@@ -44,7 +44,7 @@ const AR = { me: null, men: new Map(), bots: [], doves: [], flock: null, room: n
   duel: false, eye: false, trade: false, door: null, knock: null, gate: false, back: null, vs: 0, lit: -9, inside: null, best: null, king: null, bestT: 0, tops: {}, topId: 0, tab: 'w', words: '', bound: false, old: 0, eat: 0, shows: [], prints: [], pops: [], kf: null };      // shows: members coming in, prints: golden footprints, pops: coins picked up, kf: the cats' fight
 const arMan = (o) => Object.assign({ uid: '', n: '', l: '', k: 0, b: false, eye: false, deal: false, x: 500, y: 240, dx: 0, dy: 0, f: 1, view: 3, vt: 0, ph: 0, sp: 0, go: false, a: 1, out: false, age: 0, seed: Math.random() * 9, say: null, tag: null }, o);
 const arEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const arName = () => save.nick || cleanName('');
+const arName = () => (online() && Net.uid ? Net.nick() : save.nick || cleanName(''));      // the name the others see
 const arNum = (n) => Math.max(0, Math.floor(+n || 0)).toLocaleString(save.lang === 'tr' ? 'tr-TR' : 'en-US');
 
 /* the two sign posts (ArenaArt.doors: the spot in front of each) and the statue: the sign itself for a tap, the word and the picture on the round button, and what happens there. off: nothing there right now,

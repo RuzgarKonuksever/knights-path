@@ -3,14 +3,14 @@
   /* ---------- the arena: who is here, where they walk, what they say, and invitations to a duel ---------- */
   const FRESH = 90000, SEATS = 12, CALL = 30000;                   // somebody who gave no sign for 90 s is gone; people in one room; how long an invitation waits
   const num = (v, a, b) => (typeof v === 'number' && v === v ? clamp(v, a, b) : 0), r1 = (v) => Math.round(num(v, 0, 4000) * 10) / 10, r2 = (v) => Math.round(num(v, -1, 1) * 100) / 100;
-  const looks = (l) => packLook(unpackLook(l)), self = () => ({ u: N.uid, n: cleanName(save.nick), l: packLook(save.look) });
+  const looks = (l) => packLook(unpackLook(l)), self = () => ({ u: N.uid, n: N.nick(), l: packLook(save.look) });
   const person = (uid, v) => (v && typeof v === 'object' && typeof v.t === 'number' ? { uid, n: cleanName(v.n), l: N.fair(v.l, uid), x: num(v.x, 0, 4000), y: num(v.y, 0, 4000), dx: num(v.dx, -1, 1), dy: num(v.dy, -1, 1), f: num(v.f, -99, 99), k: int(v.k, 999999), b: v.b === true, t: v.t, age: Math.max(0, (B.time() - v.t) / 1000) } : null);
   let room = null;
   N.arenaJoin = async (me, on) => {
     if (room) await quiet(room.leave()); if (!(await N.ready())) return null;
     const free = hold(), uid = N.uid;
     try {
-      if (await up(9000)) for (let i = 1; i <= 9; i++) {
+      if (await up(9000)) await named(); if (live) for (let i = 1; i <= 9; i++) {
         const at = 'arena/r' + i, my = at + '/p/' + uid, here = () => lim(B.get(at + '/p'), 6000).then((o) => Object.keys(o || {}).filter((u) => u !== uid && B.time() - o[u].t < FRESH).length);
         if (await here() >= SEATS) continue;
         const R = openRoom(at, my, me, on || {}, uid, free); await lim(R.enter(), 6000);
@@ -21,7 +21,7 @@
     free(); return null;
   };
   function openRoom(at, my, me, on, uid, free) {
-    const people = {}, asked = {}, mine = [], offs = [], who = { n: cleanName(me.n), l: looks(me.l), k: int(me.k, 999999) }; let b = false, here = true, wroteAt = 0, moveT = 0, sayAt = -1e9, out = null;
+    const people = {}, asked = {}, mine = [], offs = [], who = { n: N.nick(), l: looks(me.l), k: int(me.k, 999999) }; let b = false, here = true, wroteAt = 0, moveT = 0, sayAt = -1e9, out = null;
     let cur = { x: r1(me.x), y: r1(me.y), dx: 0, dy: 0, f: num(me.f, -99, 99) || 1 }, sent = cur;
     const enter = () => { wroteAt = clock(); sent = cur; quiet(B.bye(my)); return B.set(my, Object.assign({ b, t: B.TS }, who, cur)); };
     const write = () => { clearTimeout(moveT); moveT = 0; if (!here || !live) return; wroteAt = clock(); sent = cur; B.update(my, Object.assign({ t: B.TS }, cur)).catch(() => { if (here && live) quiet(enter()); }); };   // (refused: our entry got lost, so write all of it)

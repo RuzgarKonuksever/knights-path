@@ -2,9 +2,9 @@
 
 /* ---------- the leaderboard ---------- */
 function arWeekList(box) {      // who has beaten the most players this week, and what the first one gets
-  const my = ++AR.topId, W = weekId(), C = save.career, end = (W + 1) * 7 * 864e5 - 3 * 864e5 - Date.now(), d = Math.floor(end / 864e5), h = Math.floor((end % 864e5) / 36e5), prize = arEl('div', 'ar-prize'), im = arEl('img'); im.src = chestArt(false); im.alt = ''; prize.append(im, arEl('span', '', lang('arPrize', { n: Net.weekChests })), arEl('small', '', lang('arPrizeEnd', { d, h }))); box.replaceChildren(prize, arEl('p', 'ar-note', lang('arSoon')));
+  const my = ++AR.topId, W = weekId(), end = (W + 1) * 7 * 864e5 - 3 * 864e5 - Date.now(), d = Math.floor(end / 864e5), h = Math.floor((end % 864e5) / 36e5), prize = arEl('div', 'ar-prize'), im = arEl('img'); im.src = chestArt(false); im.alt = ''; prize.append(im, arEl('span', '', lang('arPrize', { n: Net.weekChests })), arEl('small', '', lang('arPrizeEnd', { d, h }))); box.replaceChildren(prize, arEl('p', 'ar-note', lang('arSoon')));
   Net.ready().then((ok) => (ok ? Net.weekTop(20) : null)).then((L) => {
-    if (my !== AR.topId || AR.page !== 'top') return; if (!L) { box.replaceChildren(prize, arEl('p', 'ar-note', lang('arTopOff'))); return; } const me = { uid: Net.rowId(), n: arName(), w: C.week === W ? C.weekKills : 0 }; L = L.filter((p) => p.uid !== me.uid).concat(me.w ? me : []).sort((a, b) => b.w - a.w).slice(0, 20);
+    if (my !== AR.topId || AR.page !== 'top') return; if (!L) { box.replaceChildren(prize, arEl('p', 'ar-note', lang('arTopOff'))); return; } const R = Net.myRow(), me = { uid: R.uid, n: arName(), w: Math.floor(R.wk / 100000) === W ? R.wk % 100000 : 0 };      // (what the database has: only real fights count there) L = L.filter((p) => p.uid !== me.uid).concat(me.w ? me : []).sort((a, b) => b.w - a.w).slice(0, 20);
     const line = (p, i) => { const mine = p.uid === me.uid, r = arEl('div', 'ar-row' + (mine ? ' me' : '')), club = Net.clubOf(p.uid), v = arEl('span', 'val', arNum(p.w)); r.append(arEl('span', 'rank' + (i >= 0 && i < 3 ? ' r' + (i + 1) : ''), i < 0 ? '-' : i + 1), arEl('span', 'nm' + (club ? ' cl-' + club : ''), p.n), v); return r; };
     box.replaceChildren(prize, ...L.map(line)); if (!L.length) box.append(arEl('p', 'ar-note', lang('arNobody'))); if (!me.w) box.append(line(me, -1));
   }, () => {});
@@ -14,7 +14,7 @@ function arTopList(box) {
   const kind = AR.tab, my = ++AR.topId, hit = AR.tops[kind], note = (k) => box.replaceChildren(arEl('p', 'ar-note big', lang(k)));
   const rows = (L) => {
     if (my !== AR.topId || AR.page !== 'top') return; if (!L) { note('arTopOff'); return; } AR.tops[kind] = { t: Date.now(), L };
-    const me = Object.assign({ uid: Net.rowId() }, arRow()), own = me[kind], on = own > 0 && (L.length < 20 || own > L[19][kind] || L.some((p) => p.uid === me.uid));
+    const R = Net.myRow(), me = { uid: R.uid, n: arName(), k: R.k, m: R.m, s: R.s || swordRank(heroSword()) * 1000000, l: packLook(save.look) }, own = R[kind], on = own > 0 && (L.length < 20 || own > L[19][kind] || L.some((p) => p.uid === me.uid));
     L = L.filter((p) => p.uid !== me.uid).concat(on ? me : []).sort((a, b) => b[kind] - a[kind]).slice(0, 20);   // the list may still be older than your last win
     const line = (p, i) => {
       const mine = p.uid === me.uid, r = arEl('div', 'ar-row' + (mine ? ' me' : '')), club = Net.clubOf(p.uid), nm = arEl('span', 'nm' + (club ? ' cl-' + club : ''), mine ? arName() : cleanName(p.n)), v = arEl('span', 'val'); if (mine) nm.append(' ', arEl('small', '', '(' + lang('arYou') + ')'));

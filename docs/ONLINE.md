@@ -18,10 +18,13 @@ The rules are in [`firebase/database.rules.json`](../firebase/database.rules.jso
 | Place | What | Who may read and write |
 |---|---|---|
 | `saves/{uid}` | `{ d, r, t }`: the save of an account as text, its revision number, the time | only the owner |
-| `board/{uid}` | `{ n, k, m, s, wk, l, t }`: a row of the leaderboard: name, players beaten, coins ever earned, sword, this week's wins, look | read: everybody online; write: the owner |
+| `name/{key}` | whose name this is: the `uid`. The key of a name is small letters without dots, spaces and signs (`nameKey` in `net/name-key.js`), so "Mauro" and "m.a uro" are the same name | read: everybody online; write: whoever takes a free name, and its owner |
+| `nick/{uid}` | `{ n, k, a }`: how a player is called, the key of it, and whether he has an account. Every other place that carries a name takes only this one | read: everybody online; write: the owner |
+| `board/{uid}` | `{ n, k, m, md, mb, s, wk, pw, l, t, f, h }`: a row of the leaderboard: name, players beaten, coins ever earned (`mb` of them when the day `md` began), sword, this week's wins, look, whom he has beaten last, `h` a guest who has become somebody else | read: everybody online; write: the owner, but see below |
+| `foe/{uid}/{other}` | `{ t, d, n, y, u }`: `other` tells that he fights `uid`: when, how many times that day (20 at most), `y` he has lost, `u` used up | the two of them |
 | `arena/{r1..r9}/p/{uid}` | `{ n, x, y, dx, dy, f, l, k, b, t }`: who is on the square, where, walking which way, busy or not. Goes away by itself when the connection ends | read: everybody online; write: the owner |
 | `arena/{room}/chat/{id}` | `{ u, n, m, t }`: one line of the chat | read: everybody online; write and delete: the writer |
-| `adm` | `{ vip: { uid: true }, gold, sale, news: { id, m, t }, rain: { id, t } }`: who is VIP, double coins, 20 % off, the news, when golden rain falls | read: everybody online; write: only the owner of the game |
+| `adm` | `{ vip: { uid: true }, ban: { uid: true } (off the leaderboard), gold, sale, news: { id, m, t }, rain: { id, t } }`: who is VIP, double coins, 20 % off, the news, when golden rain falls | read: everybody online; write: only the owner of the game |
 | `seen/{uid}` | `{ n, t }`: the name and when he was here last, renewed every two minutes. Whoever gave a sign in the last 200 seconds is online. Together with `board` the list for finding players by name, so nobody has to be online to be found | read: everybody online; write: the owner |
 | `gift/{uid}/{id}` | `{ k, n, t }`: something the owner has sent and that waits for a player (`sword:fire`, `chest`, `potion`, `coins:500`). The player reads "You bought it!" | written by the owner of the game, read and taken out by the player |
 | `friend/{uid}/{other}` | `{ n, s, t, m, r }`: `s` is `ask` (he asks me), `sent` (I asked him) or `ok`; `m` when he wrote last, `r` up to when I have read | the list belongs to `uid`; the other one may only ask, say yes, take himself off, and note that he has written |
@@ -32,6 +35,10 @@ The rules are in [`firebase/database.rules.json`](../firebase/database.rules.jso
 | `duel/{eight letters}` | where a trade is decided: each of the two writes the two offers they say yes to. The trade is done when both are there and equal | the same rules |
 
 Texts in the database are short: a look is `armor,cape,sword,bow,kitty` (`packLook`), a code has four letters. `s` on the leaderboard is the rank of the sword times 1,000,000 plus the players beaten, `wk` the number of the week times 100,000 plus the players beaten in it, so that one number sorts the list. `pw` is the same for the last week he fought in before this one: that is how the winner of last week is found on Monday (`weekPrize` in `net/club.js`).
+
+**Names** (`net/my-name.js`): a name belongs to one player. An account keeps it for good, the name of a guest is free again when he was not here for two weeks. ADMIN and VIP are nobody's name, Mauro is the owner's. `named()` runs before anything with a name goes out; whoever finds his name taken is called "Knight 1234" and is asked for a new one.
+
+**The leaderboard** (`net/leaderboard.js`) does not believe what a page says. `k` and `wk` grow by one, and only together with a `foe` entry the other player has written himself; it is used up in the same moment. When he has not admitted that he lost (`y`), it counts after a minute. `m` grows by 5000 a day at most. The owner can take somebody off (`adm/ban`).
 
 ## The owner, VIP and presents (`net/club.js`)
 

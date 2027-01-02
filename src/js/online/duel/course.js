@@ -35,7 +35,7 @@ function dlFlow(dt) {
   if (h.dead && !D.fell) { dlFell(D); return; }
   if (p === 'intro') {
     if (Trans.blocking) return;
-    if (!D.told) { D.told = true; D.heard = T; dlSend(D, 'rdy', 1); }
+    if (!D.told) { D.told = true; D.heard = T; dlSend(D, 'rdy', 1); if (D.link && online() && Net.fight) Net.fight(D.uid, 'on'); }      // (without this his win would not count on the leaderboard)
     if (!D.link || D.ready) { G.phase = 'cats'; G.phaseT = 0; } else if (quiet > DL_QUIET + 2) dlLeft(D);
   } else if (p === 'cats') {
     if (D.cats.t >= DL_CATS || (D.skip && (!D.link || D.skip2))) { D.cats.t = Math.max(D.cats.t, DL_BOLT); G.phase = 'fight'; G.phaseT = 0; G.cut = false; Input.reset(); sfx('horn'); sfx('setBoss', true); }

@@ -41,7 +41,7 @@ function arBest() {
   Net.best().then((b) => { if (b) AR.king = b; arStatue(); }, () => {});
 }
 function arStatue() {
-  const C = save.career, wk = weekId(), me = C.week === wk && C.weekKills > 0 ? { n: arName(), wk, kills: C.weekKills, l: packLook(save.look) } : null, worth = (p) => (p ? p.wk * 1e5 + p.kills : 0);
+  const wk = weekId(), R = online() ? Net.myRow() : null, me = R && R.wk % 100000 ? { n: arName(), wk: Math.floor(R.wk / 100000), kills: R.wk % 100000, l: packLook(save.look) } : null, worth = (p) => (p ? p.wk * 1e5 + p.kills : 0);
   let b = AR.king; if (worth(me) > worth(b)) b = me; if (b && !(b.kills > 0 && b.wk >= wk - 1)) b = null;   // (last week's best stays until somebody wins in the new week)
   const l = b ? packLook(unpackLook(b.l)) : ''; if (l !== (AR.best ? AR.best.l : '')) ArenaArt.setBest(b ? unpackLook(l) : null);
   AR.best = b ? { n: cleanName(b.n), k: Math.floor(b.kills), l, last: b.wk < wk, a: AR.best ? AR.best.a : null } : null;

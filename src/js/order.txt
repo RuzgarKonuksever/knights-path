@@ -190,10 +190,12 @@ online/duel/watch.js
 # everything that talks to Firebase. Net is one closure, from net/basics.js to net/away.js
 online/net/words.js
 online/net/word-filter.js
+online/net/name-key.js
 online/net/basics.js
 online/net/account-save.js
 online/net/whose-progress.js
 online/net/login.js
+online/net/my-name.js
 online/net/arena-room.js
 online/net/duel-room.js
 online/net/trade-room.js

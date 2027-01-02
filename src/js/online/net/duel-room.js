@@ -5,7 +5,7 @@
   const foeOf = (v) => (v && typeof v === 'object' && typeof v.u === 'string' ? { uid: v.u.slice(0, 128), n: cleanName(v.n), l: looks(v.l) } : null);
   /* o.only: the only one who may come in (an invitation), o.once: give up when the line to the first guest does not work, o.offer: it is for a trade, and this is offered */
   async function host(o) {
-    if (!(await N.ready())) return null; const free = hold(); if (!(await up(9000))) { free(); return null; }
+    if (!(await N.ready())) return null; const free = hold(); if (!(await up(9000))) { free(); return null; } await quiet(named());
     const me = self(), offs = [], put = (g) => B.set(at, Object.assign({ h: me, t: B.TS }, g ? { g } : null, o && o.offer ? { s: { h: { wo: o.offer } } } : null)); let at = '', code = '', over = false, given = false, guest = null, link = null, end;
     for (let k = 0; ; k++) {
       do code = rid(CODE, ABC); while (cleanChat(code) !== code); at = 'duel/' + code;
@@ -29,7 +29,7 @@
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const no = (err) => { if (free) free(); return { ok: false, link: null, err }; }; let free = null;
     if (code.length < 4 || code.length > 8) return no('nocode');
     try {
-      if (!(await N.ready())) return no('net'); free = hold(); if (!(await up(9000))) return no('net');
+      if (!(await N.ready())) return no('net'); free = hold(); if (!(await up(9000))) return no('net'); await named();
       const at = 'duel/' + code, stand = () => B.update(at, { g: null, s: null, m: null }); let seat = '';  // I stand up again and leave the room as clean as it was
       const look = async () => { const v = await lim(B.get(at), 7000), foe = v && foeOf(v.h); seat = (v && v.g && v.g.u) || ''; return !foe || B.time() - v.t > OLD ? 'nocode' : seat ? 'full' : foe; };
       let foe = await look(); if (seat === N.uid && sat === code) { await lim(stand(), 7000); foe = await look(); }      // (only what this page did: on my other device I may be fighting there)

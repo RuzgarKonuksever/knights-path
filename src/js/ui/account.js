@@ -17,7 +17,7 @@ async function accGo(isNew) {
   accBusy = true; buildAccount(lang('accWait')); let r;
   try { r = isNew ? await Net.signUp(mail, pass) : await Net.logIn(mail, pass); } catch (e) { r = { ok: false, err: 'net' }; }
   accBusy = false; if (r.ok) { $('acc-pass').value = ''; $('acc-email').value = ''; for (const id of ['acc-email', 'acc-pass']) $(id).blur(); sfx('love', 2); }
-  if (r.ok) Net.clubNow();
+  if (r.ok) { NickQ.lost = null; Net.clubNow(); }      // (the account has its own name)
   if (state === 'account') buildAccount(lang(r.ok ? (isNew && Net.fresh ? 'accFresh' : 'accHello') : ACC_ERR[r.err] || 'errNet')); refreshMenu();
 }
 async function accForgot() {   // a link to choose a new password goes to the e-mail he wrote above

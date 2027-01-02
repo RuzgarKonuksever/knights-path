@@ -23,7 +23,7 @@
       guest: () => au.signInAnonymously(), create: (m, p) => au.createUserWithEmailAndPassword(m, p), login: (m, p) => au.signInWithEmailAndPassword(m, p), logout: () => au.signOut(),
       forgot: (m, l) => { au.languageCode = l; return au.sendPasswordResetEmail(m); },
       link: (m, p) => au.currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(m, p)),
-      get: (p) => R(p).get().then((s) => s.val()), set: (p, v) => R(p).set(v), update: (p, v) => R(p).update(v), remove: (p) => R(p).remove(), key: (p) => R(p).push().key,
+      get: (p) => R(p).get().then((s) => s.val()), set: (p, v) => R(p).set(v), update: (p, v) => R(p).update(v), remove: (p) => R(p).remove(), both: (v) => db.ref().update(v), key: (p) => R(p).push().key,
       txn: (p, fn) => R(p).transaction(fn, undefined, false).then((r) => ({ ok: r.committed })),
       on: (p, ev, fn, last) => { const q = last ? R(p).limitToLast(last) : R(p), f = (s) => fn(s.val(), s.key); q.on(ev, f, () => {}); return () => q.off(ev, f); },
       top: (p, by, n) => R(p).orderByChild(by).limitToLast(n).get().then((s) => { const a = []; s.forEach((x) => { a.push([x.key, x.val()]); }); return a.reverse(); }),
@@ -87,10 +87,10 @@
   /* forgot the password: Firebase sends a link to choose a new one, in the player's language. It never tells whether an e-mail has an account */
   N.forgot = (mail) => act(async () => { mail = mailOk(mail); await lim(start(), 12000); try { await B.forgot(mail, save.lang === 'tr' ? 'tr' : 'en'); } catch (e) { if (!/user-not-found/.test(e.code)) throw e; } });
   N.logIn = (mail, pass) => act(async () => {
-    mail = mailOk(mail); if (!pass) throw fail('wrong'); await lim(start(), 12000); windows(); const u = B.user(), at = u && 'board/' + u.uid; let old = null;
+    mail = mailOk(mail); if (!pass) throw fail('wrong'); await lim(start(), 12000); windows(); const u = B.user(), at = u && 'board/' + u.uid; let old = '';
     if (room) await quiet(lim(room.leave(), 2500)); row = null;
-    if (u && !u.email && rec.g === u.uid) { const free = hold(); if (await up(5000)) { old = await quiet(lim(B.get(at), 4000)); await quiet(lim(B.remove(at), 4000)); } free(); }      // the guest stays behind: nobody should meet it on the leaderboard
-    try { await B.login(mail, String(pass)); } catch (e) { if (old) { const free = hold(); await quiet(lim(B.set(at, Object.assign(old, { t: B.TS })), 5000)); free(); } throw e; }
+    if (u && !u.email) { const free = hold(); if (await up(5000)) { if (rec.g === u.uid) { old = at; await quiet(lim(B.set(at + '/h', true).catch(() => B.remove(at)), 4000)); } await quiet(nameOff()); } free(); }      // the guest stays behind: nobody should meet it on the leaderboard, and its name is free
+    try { await B.login(mail, String(pass)); } catch (e) { if (u && !u.email) { const free = hold(); if (old) await quiet(lim(B.remove(at + '/h'), 5000)); if (save.nick) await quiet(named()); free(); } throw e; }
     if (old) rec.g = ''; took(); itsOwn(); await quiet(lim(N.sync(), 9000));
   });
   /* Logging out: first the account has to have everything, then the progress leaves this device. If that does not work he stays logged in, and nothing is lost.
