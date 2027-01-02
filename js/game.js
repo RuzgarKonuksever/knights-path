@@ -5790,7 +5790,7 @@ function makeHero() {
   return { x: 130, y: GROUND, vx: 0, vy: 0, w: 20, h: 44, face: 1, onGround: true, hp: 100, maxHp: 100, inv: 0, flash: 0, hurtT: 0,
     weapon: 'sword', arrows: 12, atk: null, combo: 0, comboT: 0, hitBuf: 0, atkCd: 0, hitList: [], lungeT: 0, runT: 0, spun: false,
     bow: null, bowCd: 0, bowRel: 0, lastAng: 0, block: false, blockT: 0, coyote: 0, jumpLock: false, jumpBuf: 0, relock: 0, runPhase: 0, landT: 0,
-    dead: false, deadT: 0, petting: false, lit: { sword: false, bow: false }, hot: 0, unseen: 0, seenAt: -9, pw: null, pwEndT: -9, fxFrom: -99 };
+    dead: false, deadT: 0, petting: false, lit: { sword: false, bow: false }, hot: 0, unseen: 0, seenAt: -9, pw: null, pwEndT: -9, pwBy: '', fxFrom: { sword: -99, bow: -99 } };
 }
 function makeEnemy(type, x) {
   const d = ETYPES[type], L = G.L;
@@ -5856,7 +5856,7 @@ function updateHero(dt) {
   const h = G.hero;
   h.inv = Math.max(0, h.inv - dt); h.flash = Math.max(0, h.flash - dt); h.hurtT = Math.max(0, h.hurtT - dt); h.landT = Math.max(0, h.landT - dt);
   if (h.dead) { h.deadT += dt; h.vx = approach(h.vx, 0, (h.downT ? 900 : 400) * dt); physics(h, dt, true); h.x = clamp(h.x, 12, WORLD_W - 12); if (h.onGround || h.downT) updateDeath(h, dt); return; }
-  breathStep(h, dt); const stiff = pwHero(h, dt); if (h.dead) return; let inp = Input.read(); if (inp.aim) h.aimBuf = inp.aim;   // a quick tap may have to wait for the bow: the thumb is gone by then, its direction is not
+  const stiff = pwHero(h, dt); if (h.dead) return; let inp = Input.read(); if (inp.aim) h.aimBuf = inp.aim;   // a quick tap may have to wait for the bow: the thumb is gone by then, its direction is not
   if (G.cut || h.petting || G.catScene) { inp = NOINP; h.bow = null; h.hitBuf = 0; }
   h.hitBuf = inp.hit ? 0.3 : h.roll ? h.hitBuf : Math.max(0, h.hitBuf - dt); h.jumpBuf = inp.jump ? 0.12 : Math.max(0, h.jumpBuf - dt);   // a press waits a moment until he can do it
   if (h.weapon === 'bow' && inp.kHeld) { inp = Object.assign({}, inp, { x: 0, y: 0 }); h.jumpBuf = 0; }   // the attack key is held: the moving keys aim the bow
@@ -5925,22 +5925,24 @@ function swapWeapon(h) {
 }
 /* game/hero-sword.js: the sword: the three cuts, stab, spin and ground punch */
 
-/* sword: hold the button for the 3-hit combo, over and over; every tap is one whole plain cut, and each strike costs a breath (game/breath.js). A tap while running is a stab,
-   a tap in the air is the ground punch (or an air spin while the stick pushes to a side or something flies near), see updateMove */
+/* sword: tap to chain the 3-hit combo, hold to keep swinging. Two quick cuts and a strong one, then a short rest (COMBO_REST, in s). In a 1v1, where nobody is protected after a hit, it is
+   longer, so that the other one gets his turn. A tap while running is a stab, a tap in the air is the ground punch (or an air spin while the stick pushes to a side or something flies near), see updateMove */
+const COMBO_REST = { duel: 0.5, land: 0.22 }, comboNext = (k) => (k.comboT > 0 ? (k.combo + 1) % 3 : 0), comboRest = () => COMBO_REST[G.duel ? 'duel' : 'land'];
+/* he has frozen somebody: a whole combo is free for him, even if that was the last cut of one */
+function comboFresh(h) { h.combo = 0; h.fresh = !!h.atk && h.atk.st === 2; }
 function swordInput(h, inp) {
   if (h.hurtT > 0 || h.atk || h.atkCd > 0 || !(h.hitBuf > 0 || inp.hitHeld)) return;
-  const fresh = h.hitBuf > 0, push = Math.abs(inp.x) > 0.35; h.hitBuf = 0; if (!breathOk(h)) { if (fresh) breathGone(h); return; }
+  const fresh = h.hitBuf > 0, push = Math.abs(inp.x) > 0.35; h.hitBuf = 0;
   if (fresh && !h.onGround) startMove(h, !h.spun && inp.y < 0.55 && ((push && Math.abs(h.vx) > 70) || airFoe(h)) ? SPIN : PUNCH);
   else if (fresh && push && h.runT > 0.22 && Math.sign(inp.x) === h.face) startMove(h, STAB);
-  else startSwing(h, fresh);
+  else startSwing(h);
 }
 const airFoe = (h) => G.enemies.some((e) => { if (e.gone || e.hidden || e.phased || e.unseen > 0) return false; const r = eRect(e); return r.y1 < GROUND - 34 && r.x0 < h.x + 78 && r.x1 > h.x - 78 && r.y1 > h.y - 100 && r.y0 < h.y + 20; });
-function startSwing(h, tap) {
-  const st = !tap && h.comboT > 0 ? (h.combo + 1) % 3 : 0;
-  breathTake(h); h.combo = st; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false }; h.hitList = []; h.comboT = 0;
+function startSwing(h) {
+  const st = h.combo = comboNext(h); h.atk = { st, t: 0, dur: SWING[st].dur, fired: false }; h.hitList = []; h.comboT = 0;
 }
 function startMove(h, st) {
-  breathTake(h); h.combo = 0; h.comboT = 0; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang: 0 }; h.hitList = []; h.runT = 0;
+  h.combo = 0; h.comboT = 0; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang: 0 }; h.hitList = []; h.runT = 0;
   if (st === SPIN) h.spun = true;
 }
 /* what an attack looks and sounds like, for any fighter h with the sword sw */
@@ -5952,7 +5954,7 @@ function swingFx(h, st, sw) {
   else if (st === SPIN) slashFx(h, 0, -26, S.from, S.to, sw.len + 24, S.w, toHex(sw.trail), 0.32, 0.12, 1);
   else { slashFx(h, 2, -31, S.from, S.to, sw.len + 16, S.w, toHex(sw.trail), S.sweep * S.dur, st === 2 ? 0.22 : 0.15, 1); if (S.lunge) dust(h.x - h.face * 6, h.y, 6, true); }
 }
-function updateSwing(h, dt, held) {
+function updateSwing(h, dt) {
   const a = h.atk, S = SWING[a.st]; if (a.st >= STAB) { updateMove(h, dt); return; }
   a.t += dt; const p = a.t / a.dur;
   if (!a.fired && p >= S.wind) {
@@ -5960,8 +5962,8 @@ function updateSwing(h, dt, held) {
     if (S.lunge) { h.vx = h.face * S.lunge; h.lungeT = 0.13; }
   }
   if (p >= S.wind && p <= S.wind + S.sweep + 0.08) swordHits(h, S, a.st);
-  if (held && !(h.hitBuf > 0) && breathOk(h) && a.st < 2 && p >= (a.st ? 0.72 : 0.95)) { h.atk = null; h.comboT = 0.4; startSwing(h); return; }      // (the first cut waits almost to its end: a slow tap is no holding)
-  if (p >= 1) { h.atk = null; if (a.st === 2) { h.atkCd = 0.22; h.combo = 0; h.comboT = 0; } else h.comboT = 0.4; }
+  if (h.hitBuf > 0 && a.st < 2 && p >= 0.72) { h.atk = null; h.comboT = 0.4; h.hitBuf = 0; startSwing(h); return; }
+  if (p >= 1) { h.atk = null; if (a.st === 2) { h.atkCd = h.fresh ? 0.05 : comboRest(); h.fresh = false; h.combo = 0; h.comboT = 0; } else h.comboT = 0.4; }
 }
 /* running stab: a long lunge, blade first. Air spin: a full turn with the blade out, it hits on both sides.
    Ground punch: up, a short stop in the air, straight down, and his fist sends a shock along the ground */
@@ -6022,33 +6024,6 @@ function swordHits(h, S, st, box) {
       p.dead = true; clang(p.x, p.y, '#f3e2b0'); floatText(p.x, p.y - 10, 'Parry!', '#efe3c4');
     }
   }
-}
-/* game/breath.js: the knight's breath: nobody can strike without end */
-
-/* ---------- breath ----------
-   Every strike with the sword costs one breath, tapped or held. A short pause brings it back. Whoever has used up everything is tired and has to wait until he has three again, enough for a whole combo.
-   BREATH: how many there are, how long after a strike it begins to come back (s), and how long each one takes (s). In a 1v1 it is short, so that both get their turn; in the
-   lands, where many foes come at once, it is long. Knights of the computer have the same. k: any knight */
-const BREATH = { duel: [5, 0.5, 0.36], land: [10, 0.15, 0.16] }, breathRule = () => BREATH[G.duel ? 'duel' : 'land'];
-function breathStep(k, dt) {
-  const [most, rest, each] = breathRule(); if (k.breath == null) k.breath = most; k.breathW = k.atk ? rest : Math.max(0, (k.breathW || 0) - dt); if (!k.breathW) k.breath = Math.min(most, k.breath + dt / each);
-  if (k.tired && k.breath >= 3) k.tired = false; k.gasp = Math.max(0, (k.gasp || 0) - dt); k.breathA = approach(k.breathA || 0, k.breath < most ? 1 : 0, dt * (k.breath < most ? 8 : 2.5));
-}
-const breathOk = (k) => k.breath == null || (!k.tired && k.breath >= 1);
-function breathTake(k) { if (k.breath == null) k.breath = breathRule()[0]; k.breath = Math.max(0, k.breath - 1); if (k.breath < 1) k.tired = true; }
-function breathFull(k) { k.breath = breathRule()[0]; k.tired = false; }      // he has frozen somebody: now he can make use of it
-function breathGone(h) { if (h.gasp > 0) return; h.gasp = 0.5; sfx('grunt'); floatText(h.x, h.y - 58, lang('noBreath'), '#f0a08e', 13); }      // he wants to strike and cannot
-
-/* little marks on the ground under his feet, only as long as something is missing; red when he is tired */
-function drawBreath(c, h) {
-  const most = breathRule()[0], a = h.breathA || 0; if (a < 0.02 || h.dead || h.breath == null) return; const w = most > 5 ? 5 : 9.5, g = 2, all = most * (w + g) - g, x0 = (h.x - G.camX) * ZOOM - all / 2 + (h.gasp > 0 ? Math.sin(T * 60) * 2 : 0), y = (GROUND - VIEW_Y0) * ZOOM + 8;
-  c.globalAlpha = a; c.fillStyle = 'rgba(14,9,6,.72)'; rr(c, x0 - 3, y - 2.5, all + 6, 9, 3); c.fill();
-  for (let i = 0; i < most; i++) { const f = clamp(h.breath - i, 0, 1), x = x0 + i * (w + g); c.fillStyle = h.tired ? 'rgba(216,80,60,' + (0.45 + Math.sin(T * 10) * 0.2).toFixed(2) + ')' : 'rgba(255,240,210,.16)'; c.fillRect(x, y, w, 4); if (f) { c.fillStyle = h.tired ? '#d8503c' : f < 1 ? '#a8864c' : '#f0c860'; c.fillRect(x, y, w * f, 4); } } c.globalAlpha = 1;
-}
-/* the same around the fight button on a phone */
-function breathRing(c, h, x, y, r) {
-  if (!G || h.breath == null || h.weapon !== 'sword') return; const most = breathRule()[0], gap = 0.1, one = Math.PI * 2 / most; c.lineWidth = 3.4; c.lineCap = 'butt';
-  for (let i = 0; i < most; i++) { const f = clamp(h.breath - i, 0, 1), s = -Math.PI / 2 + i * one + gap / 2; c.strokeStyle = h.tired ? 'rgba(200,64,46,.55)' : 'rgba(18,12,8,.4)'; c.beginPath(); c.arc(x, y, r, s, s + one - gap); c.stroke(); if (f > 0.02) { c.strokeStyle = h.tired ? '#e0604a' : '#f0c860'; c.beginPath(); c.arc(x, y, r, s, s + (one - gap) * f); c.stroke(); } }
 }
 /* game/hero-bow.js: the bow: drawing, aiming, letting go */
 
@@ -6265,16 +6240,16 @@ function drawDust(c) {
    The button lights the weapon in hand up (h.lit), the next hit of it that lands carries the effect and uses up one of G.fxN[weapon]; a miss or a blocked hit costs
    nothing. With the shadow sword he vanishes at once (h.unseen: seconds left), and the hit that comes out of the dark does the damage.
    Whoever suffers an effect has e.pw = { id, t: how long already, n: bites so far, dir }. Every effect does FX_DMG in all (d), in so many bites.
-   Pressing the button only makes the weapon strong: nobody is hurt by that alone. After one was used the next has to wait (h.fxFrom), with either weapon: */
+   Pressing the button only makes the weapon strong: nobody is hurt by that alone. After one was used the next has to wait (h.fxFrom); the sword and the bow each have a clock of their own: */
 const PW_BITES = { fire: [6, 0.5, 0.5], storm: [3, 0.25, 0.5], shade: [1, 0, 0], ice: [1, 0, 0], vip: [1, 0, 0], admin: [1, 0, 0] };   // how many, when the first one comes, how long until the next (s)
 const PW_COL = { fire: '#ffae4a', storm: '#d6bcff', shade: '#c08cff', ice: '#bdeaff', vip: '#ffe070', admin: '#a9b2bb' }, VEIL = { x: 0, y: 0 }, NOBODY = { dead: true };   // VEIL: where he vanished
 const pwHand = (h) => (h.weapon === 'sword' ? heroSword() : heroBow()).fx || '', pwGear = () => heroSword().fx || heroBow().fx || '';   // the effect of the weapon in hand; of anything he carries
-const pwWait = (h) => Math.max(0, (h.fxFrom || -99) - T);   // seconds until the button works again
+const pwWait = (h) => Math.max(0, (h.fxFrom && h.fxFrom[h.weapon] || -99) - T);   // seconds until the button works again, with the weapon in his hand
 function pwUse(h) {   // the button
   const id = pwHand(h), no = () => { sfx('ui'); }; if (!id || G.noFx || !(G.fxN[h.weapon] > 0) || pwWait(h) > 0) { no(); return; }
   if (id !== 'shade') { if (h.lit[h.weapon]) return; h.lit[h.weapon] = true; sfx('fxready'); burst(h.x + h.face * 14, h.y - 34, 9, PW_COL[id], 0.22); return; }
   if (h.unseen > 0 || (G.duel && T - h.seenAt < 2)) { no(); return; }   // (in a duel nobody stays in the dark for long)
-  G.fxN[h.weapon]--; h.fxFrom = T + fxWait(id); h.unseen = FX.shade.time; VEIL.x = h.x; VEIL.y = h.y; pwVeil(h); sfx('fxshade'); if (G.onVanish) G.onVanish();
+  G.fxN[h.weapon]--; h.fxFrom[h.weapon] = T + fxWait(id); h.unseen = FX.shade.time; VEIL.x = h.x; VEIL.y = h.y; pwVeil(h); sfx('fxshade'); if (G.onVanish) G.onVanish();
 }
 function pwTip(h) {   // told once, the first time he fights with such a weapon, when nobody else is talking
   if (Msg.cur || Msg.q.length || !/wave|boss|fight/.test(G.phase) || G.phaseT < 1.2) return; save.fxTip = true; persist(); if (G.duel) G.duel.tipT = T + 10;
@@ -6285,16 +6260,17 @@ function pwShow(h) { if (!(h.unseen > 0) && h.seenAt > T - 0.05) return; h.unsee
 /* which effect a hit of mine carries (arrow: what the arrow took along when it was shot), and what it costs when it has landed */
 function pwCarry(src, arrow) { const h = G.hero; if (h.unseen > 0) return 'shade'; if (src === 'arrow') return h.lit.bow ? arrow || '' : ''; return h.lit.sword && src === 'sword' ? heroSword().fx || '' : ''; }
 function pwSpend(src) {
-  const h = G.hero, k = src === 'arrow' ? 'bow' : 'sword'; G.fxN[k] = Math.max(0, G.fxN[k] - 1); h.fxFrom = T + fxWait((k === 'bow' ? heroBow() : heroSword()).fx); h.lit.sword = h.lit.bow = false;
+  const h = G.hero, k = src === 'arrow' ? 'bow' : 'sword'; G.fxN[k] = Math.max(0, G.fxN[k] - 1); h.fxFrom[k] = T + fxWait((k === 'bow' ? heroBow() : heroSword()).fx); h.lit[k] = false;
   if (!h.lit.bow) for (const p of G.projs) if (p.kind === 'harrow') p.fx = '';
 }
 function pwLand(e, src, dir, arrow) {   // a hit of mine has landed on a foe and he still stands
-  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (id === 'shade') pwShow(h); else pwSpend(src); if (id === 'ice') breathFull(h);
-  if (e.pw) { const F = e.pw, k = PW_BITES[F.id][0], rest = k - F.n; pwEnd(e); if (rest > 0) pwBite(e, (F.d * rest) / k, F.id); if (e.gone || e.state === 'dying') return; }   // the old effect does the rest of its damage at once
+  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (id === 'shade') pwShow(h); else pwSpend(src); if (id === 'ice') comboFresh(h);
+  if (e.pw) { pwHurry(e, pwBite); if (e.gone || e.state === 'dying') return; }
   if (id === 'shade') { pwBurst(e, id); pwBite(e, FX_DMG.sword, id); } else { pwStart(e, id, dir, src === 'arrow' ? 'bow' : 'sword'); pwStep(e, 0, pwBite); }
 }
+function pwHurry(e, bite) { const F = e.pw, k = PW_BITES[F.id][0], rest = k - F.n; pwEnd(e); if (rest > 0) bite(e, (F.d * rest) / k, F.id); }      // another effect begins: the old one does the rest of its damage at once
 function pwBurst(e, id) { fxHit(id, e.x, e.y - e.h * 0.55); }
-function pwStart(e, id, dir, by) { e.pw = { id, t: 0, n: 0, d: FX_DMG[by] || FX_DMG.sword, dir: dir || 1, at: T, on: false }; pwBurst(e, id); if (id !== 'storm') sfx(id === 'vip' ? 'fxbreak' : id === 'admin' ? 'fxback' : 'fx' + id); }
+function pwStart(e, id, dir, by) { e.pwBy = by || ''; e.pw = { id, t: 0, n: 0, d: FX_DMG[by] || FX_DMG.sword, dir: dir || 1, at: T, on: false }; pwBurst(e, id); if (id !== 'storm') sfx(id === 'vip' ? 'fxbreak' : id === 'admin' ? 'fxback' : 'fx' + id); }
 function pwEnd(e) { const F = e.pw; e.pw = null; e.pwEndT = T; if (F && F.id === 'ice') { sfx('fxbreak'); fxBreak(e.x, e.y, e.w, e.h); } }
 /* the clock of an effect; bite(e, damage, id) does each part of the damage, false: not now, he cannot be hurt at this moment */
 function pwStep(e, dt, bite) {
@@ -9738,9 +9714,9 @@ const TEXT_DUEL = {
 
 const DL_LANDS = ['forest', 'village', 'keep', 'burning'];   // only for a rival with an older version: every 1v1 takes place in the stone arena (art/colosseum/). No slippery ice, no darkness
 const DL_GAP = 130, DL_CATS = 3.6, DL_EARLY = 6, DL_QUIET = 8;   // start: half the distance between the two; length of the argument; a fight shorter than this does not count; silence that ends it (s)
-/* whoever is hit is NOT protected afterwards: every cut that touches counts. That nobody can strike for ever is the work of the breath (game/breath.js). DL_TOUCH is only there so that one
-   cut does not count twice */
-const DL_TOUCH = 0.04, dlIced = (k) => !!k.pw && k.pw.id === 'ice';
+/* whoever is hit is NOT protected afterwards: every cut that touches counts. That nobody can strike for ever is the work of the combo (COMBO_REST in
+   game/hero-sword.js). DL_TOUCH is only there so that one cut does not count twice; DL_HURT: for so long he cannot do anything, then he can already raise his shield before the next cut comes */
+const DL_TOUCH = 0.04, DL_HURT = 0.15, dlIced = (k) => !!k.pw && k.pw.id === 'ice';
 const DL = { bound: false, host: null, join: null, now: null };
 /* how hard things hit in a duel: cut and shot set the length of a fight, edge and pull how much a better sword or bow is worth */
 const DL_POW = { cut: 1.1, edge: 0.5, shot: 0.27, pull: 0.6 }, dlBlade = (sw) => DL_POW.cut * Math.pow(sw.dmg, DL_POW.edge), dlString = (bw) => DL_POW.shot * Math.pow(bw.pow, DL_POW.pull);
@@ -9828,7 +9804,7 @@ function startDuel(o) {
   dlBind(); if (DL.now) dlHang(DL.now); const link = o.link || null, p = (link && link.peer) || {}, f = o.foe || p, look = unpackLook(link && online() ? Net.fair(f.l || p.l, String(f.uid || p.uid || '')) : f.l || p.l);
   const D = DL.now = { link, from: o.from === 'arena' ? 'arena' : 'code', lvl: link ? 0 : clamp((o.bot && o.bot.lvl) | 0 || 2, 1, 3), left: !link || link.role !== 'g', uid: String(f.uid || p.uid || ''), n: dlName(f.n || p.n), look, kit: lookKit(look), club: link && online() ? Net.clubOf(String(f.uid || p.uid || '')) : '',
     land: '', met: false, tries: 0, told: false, ready: false, skip: false, skip2: false, fightT: 0, dropT: 9, dropN: 0, drops: new Map(), over: null, done: false, fell: false, asking: false, zoom: 0, tip: !save.bowTip, tipT: 0,
-    atk: null, atkN: 0, hitN: 0, arrN: 0, hits: new Map(), parried: new Set(), show: null, news: [], newsN: 0, air: [], airN: 0, sawMe: null, sawHim: null, eyes: 0, eyesMe: 0, eyesHim: 0, eyeT: -9, sits: [], up: false, seat: new Map(), seatWas: new Map(), seatFree: [], seatV: -1, seatT: 0, seatOk: 0, sitMe: [], sitHim: [], sitNew: false, sitT: 0, seen: 0, pots: 0, potOk: false, fxOk: false, fxHis: { sword: 0, bow: 0 }, fxFrom: -99, veilT: -9, hid: false, seenX: 0, net: null, off: 0, late: 0, lag: 0, heard: T, beat: Date.now(), flyT: 0, mind: null, R: null, cats: null };
+    atk: null, atkN: 0, hitN: 0, arrN: 0, hits: new Map(), parried: new Set(), show: null, news: [], newsN: 0, air: [], airN: 0, sawMe: null, sawHim: null, eyes: 0, eyesMe: 0, eyesHim: 0, eyeT: -9, sits: [], up: false, seat: new Map(), seatWas: new Map(), seatFree: [], seatV: -1, seatT: 0, seatOk: 0, sitMe: [], sitHim: [], sitNew: false, sitT: 0, seen: 0, pots: 0, potOk: false, fxOk: false, fxHis: { sword: 0, bow: 0 }, fxFrom: { sword: -99, bow: -99 }, veilT: -9, hid: false, seenX: 0, net: null, off: 0, late: 0, lag: 0, heard: T, beat: Date.now(), flyT: 0, mind: null, R: null, cats: null };
   if (D.from === 'arena' && typeof Net !== 'undefined' && Net.show) D.show = Net.show(link);   // from now on the people in the arena may ask to watch
   const place = dlStands() ? 'stands' : pick(DL_LANDS); if (link) { dlWire(D); if (D.left) D.land = place; dlHello(D); } else { D.land = place; D.mind = dlMind(D.lvl); dlRide(D); }
 }
@@ -9983,13 +9959,13 @@ function dlAnswer(D, m) {
 }
 /* ---------- the special effects of the weapons (pw... in game/powers.js) ----------
    The one who strikes says which effect his hit carries. The one who is hit decides: only one that this weapon has, no more than FX_USES of each weapon, and while somebody suffers one and
-   DL_REST s after it no other begins, so nobody can be held down for good. Only what was accepted is used up; otherwise the weapon simply stays lit.
-   D.fxFrom: from when on his next one counts (0.8 s less than on his side, because the line may be slow) */
-const DL_REST = 2, dlFxNo = (id) => FX_IDS.indexOf(id) + 1, dlFxId = (n) => FX_IDS[(n | 0) - 1] || '', dlHas = (tool, id) => (id && tool.fx === id ? id : ''), dlFree = (k) => !k.pw && T - k.pwEndT > DL_REST;
-const dlCarry = (R, src, arrow) => { const id = pwCarry(src, arrow); return id === 'shade' || dlFree(R) ? id : ''; };
+   DL_REST s after it none of the same weapon begins, so nobody can be held down for good; the one of the other weapon may follow at once, and ends the first one (pwHurry). Only what was accepted is used up; otherwise the
+   weapon simply stays lit. D.fxFrom: from when on his next one counts, for the sword and the bow (0.8 s less than on his side, because the line may be slow) */
+const DL_REST = 2, dlFxNo = (id) => FX_IDS.indexOf(id) + 1, dlFxId = (n) => FX_IDS[(n | 0) - 1] || '', dlHas = (tool, id) => (id && tool.fx === id ? id : ''), dlFree = (k, by) => k.pwBy !== by || (!k.pw && T - k.pwEndT > DL_REST);
+const dlCarry = (R, src, arrow) => { const id = pwCarry(src, arrow); return id === 'shade' || dlFree(R, src === 'arrow' ? 'bow' : 'sword') ? id : ''; };
 function dlLands(D, q, id) {   // my hit has landed, id: the effect he has got from it
-  const R = D.R, h = G.hero; if (id === 'ice') breathFull(h); if (id && !R.dead) { R.inv = DL_TOUCH; R.vx = q.x * 30; R.vy = Math.max(R.vy, -60); D.flyT = 0; }      // he does not fly away, so that the next cut lands as well
-  if (q.fx === 'shade') { if (id) pwBurst(R, id); if (h.unseen > 0) pwShow(h); return; } if (!id || R.dead) return; pwSpend(q.src); pwStart(R, id, q.x, q.src === 'arrow' ? 'bow' : 'sword'); pwStep(R, 0, D.link ? dlTick : dlBurn);
+  const R = D.R, h = G.hero; if (id === 'ice') comboFresh(h); if (id && !R.dead) { R.inv = DL_TOUCH; R.vx = q.x * 30; R.vy = Math.max(R.vy, -60); D.flyT = 0; }      // he does not fly away, so that the next cut lands as well
+  if (q.fx === 'shade') { if (id) pwBurst(R, id); if (h.unseen > 0) pwShow(h); return; } if (!id || R.dead) return; pwSpend(q.src); if (R.pw) pwHurry(R, D.link ? dlTick : dlBurn); if (R.dead) return; pwStart(R, id, q.x, q.src === 'arrow' ? 'bow' : 'sword'); pwStep(R, 0, D.link ? dlTick : dlBurn);
 }
 /* whoever was struck by a special effect is not thrown back, so that the next cut reaches him as well */
 function dlStay(h, dir) { h.inv = DL_TOUCH; h.vx = dir * 30; h.vy = Math.max(h.vy, -60); }
@@ -10002,29 +9978,28 @@ const dlArmor = (k) => 1 - (k.kit.armor.str || 0);
 function dlTick(e, d, id) { e.flash = 0.08; if (!(e.unseen > 0)) pwNumber(e, d * dlArmor(e), id); return true; }   // only to be seen: how much health it cost, his own side says
 function dlBurn(R, d, id) { R.hp = Math.max(0, R.hp - d * dlArmor(R)); dlTick(R, d, id); if (R.hp <= 0) dlFoeFell(G.duel); return true; }   // the computer knight
 /* he has vanished: his next hit does more. How often and how long is limited here, whatever his side says */
-function dlVanished(D) { if (!D.fxOk || D.kit.sword.fx !== 'shade' || D.fxHis.sword >= FX_USES.sword || T < D.fxFrom) return; D.fxFrom = T + FX_WAIT - 0.8; D.fxHis.sword++; D.veilT = T; D.hid = true; }
+function dlVanished(D) { if (!D.fxOk || D.kit.sword.fx !== 'shade' || D.fxHis.sword >= FX_USES.sword || T < D.fxFrom.sword) return; D.fxFrom.sword = T + FX_WAIT - 0.8; D.fxHis.sword++; D.veilT = T; D.hid = true; }
 function dlUnseen(D, R, on) {   // nothing of him is to be seen while on: the one who fights him only knows where he was
   if (on === R.unseen > 0) return; R.unseen = on ? 1 : 0; pwVeil(R); sfx(on ? 'fxshade' : 'fxback');
 }
-/* he needs breath, too: his own side counts it, and this is the check, a little more generous. Whoever plays an older version (or a changed one) cannot strike without end either */
-function dlHisBreath(D) {
-  const [most, rest, each] = BREATH.duel, B = D.hisB || (D.hisB = { n: most + 1.5, t: T }), gap = T - B.t - rest * 0.6; B.t = T; if (gap > 0) B.n = Math.min(most + 1.5, B.n + gap * 1.25 / each); if (B.n < 1) return false; B.n--; return true;
-}
+/* his own side makes him rest after a combo. This is the check, a little more generous: seven cuts at once and three more every second. Whoever plays an older version (or a changed one)
+   cannot strike without end either */
+function dlHisPace(D) { const B = D.hisB || (D.hisB = { n: 7, t: T }); B.n = Math.min(7, B.n + (T - B.t) * 3); B.t = T; if (B.n < 1) return false; B.n--; return true; }
 /* the other one's sword or arrow touched my knight, as his screen saw it. Nothing is taken on trust: what a hit can do at most follows from his gear */
 function dlStruck(D, m) {
   const [i, st, d, dir, fl, id] = m, h = G.hero, arrow = st === -1, k = arrow ? 'bow' : 'sword'; let a = [0, 0, h.hp]; if (!arrow && !SWING[st]) return;
-  const want = dlFxId(m[6]), held = h.block && (dir < 0 ? -1 : 1) === -h.face; let fx = want === 'shade' ? (D.hid && T - D.veilT < FX.shade.time + 1 ? want : '') : !held && D.fxOk && D.fxHis[k] < FX_USES[k] && T >= D.fxFrom && dlFree(h) ? dlHas(D.kit[k], want) : '';
+  const want = dlFxId(m[6]), held = h.block && (dir < 0 ? -1 : 1) === -h.face; let fx = want === 'shade' ? (D.hid && T - D.veilT < FX.shade.time + 1 ? want : '') : !held && D.fxOk && D.fxHis[k] < FX_USES[k] && T >= D.fxFrom[k] && dlFree(h, k) ? dlHas(D.kit[k], want) : '';
   const crit = fl & 1 ? 1.5 : 1, most = 1 + crit * (arrow ? 22.5 * dlString(D.kit.bow) : dlBlade(D.kit.sword) * SWING[st].dmg);
-  if (arrow && D.parried.has(id)) a = [3, 0, h.hp]; else if (arrow || (Math.abs(h.x - D.R.x) < 200 && dlHisBreath(D))) a = dlSuffer(D, clamp(d / 10, 0, Math.min(60, most)) + (fx === 'shade' ? FX_DMG.sword : 0), dir < 0 ? -1 : 1, !arrow && !!SWING[st].heavy);
+  if (arrow && D.parried.has(id)) a = [3, 0, h.hp]; else if (arrow || (Math.abs(h.x - D.R.x) < 200 && dlHisPace(D))) a = dlSuffer(D, clamp(d / 10, 0, Math.min(60, most)) + (fx === 'shade' ? FX_DMG.sword : 0), dir < 0 ? -1 : 1, !arrow && !!SWING[st].heavy);
   if (arrow && a[0]) for (const p of G.projs) if (p.kind === 'earrow' && p.id === id && !p.dead) { p.told = p.dead = true; if (a[0] === 2) dlBounce(p); }
-  if (a[0] !== 1) fx = ''; else if (fx === 'shade') { D.hid = false; pwBurst(h, fx); } else if (fx && !h.dead) { D.fxHis[k]++; D.fxFrom = T + fxWait(fx) - 0.8; if (fx === 'ice') D.hisB = null; pwStart(h, fx, dir < 0 ? -1 : 1, k); pwStep(h, 0, pwSuffer); a[2] = h.hp; } else fx = ''; if (fx && !h.dead) dlStay(h, dir < 0 ? -1 : 1);
+  if (a[0] !== 1) fx = ''; else if (fx === 'shade') { D.hid = false; pwBurst(h, fx); } else if (fx && !h.dead) { D.fxHis[k]++; D.fxFrom[k] = T + fxWait(fx) - 0.8; if (fx === 'ice') D.hisB = null; if (h.pw) pwHurry(h, pwSuffer); if (!h.dead) { pwStart(h, fx, dir < 0 ? -1 : 1, k); pwStep(h, 0, pwSuffer); } a[2] = h.hp; } else fx = ''; if (fx && !h.dead) dlStay(h, dir < 0 ? -1 : 1);
   dlSend(D, 'ans', [i, a[0], Math.round(a[1] * 10), Math.round(a[2] * 10), D.pots, dlFxNo(fx)]); dlTold(D, true, a, dir < 0 ? -1 : 1, (fl & 3) | (arrow ? 4 : 0), dir < 0 ? 8 : -8, -28, T); if (h.dead) dlFell(D);
 }
 /* what a blow does to my knight: [0 nothing (rolling, or hit a moment ago) | 1 hurt | 2 on the shield, health lost, health left] */
 function dlSuffer(D, d, dir, heavy) {
   const h = G.hero, hp = h.hp, ice = dlIced(h); if (G.phase !== 'fight' || h.dead) return [0, 0, hp]; if (ice || (h.inv <= 0.1 && !h.roll)) h.inv = 0;
   const r = hurtHero(d, h.x - dir * 40, { heavy }); if (r === 'blocked') return [2, 0, hp]; if (!r) return [0, 0, hp];
-  h.inv = DL_TOUCH; if (ice && !h.dead) { h.vx = h.vy = 0; h.onGround = h.y >= GROUND - 0.5; } else if (!h.dead) { h.vx = Math.sign(h.vx) * (heavy ? DL_PUSH.heavy : DL_PUSH.x); h.vy = DL_PUSH.y; } return [1, hp - h.hp, h.hp];
+  h.inv = DL_TOUCH; h.hurtT = Math.min(h.hurtT, DL_HURT); if (ice && !h.dead) { h.vx = h.vy = 0; h.onGround = h.y >= GROUND - 0.5; } else if (!h.dead) { h.vx = Math.sign(h.vx) * (heavy ? DL_PUSH.heavy : DL_PUSH.x); h.vy = DL_PUSH.y; } return [1, hp - h.hp, h.hp];
 }
 function dlKnock(R, q) {   // the same for the computer knight
   if (R.dead || R.inv > 0) return [0, 0, R.hp]; const shield = R.block && q.x === -R.face; let d = q.d;
@@ -10117,9 +10092,9 @@ function dlSwing(R, dt, own) {
   }
   if (!a.fired && p >= S.wind) { a.fired = true; swingFx(R, a.st, R.kit.sword); if (own) { if (S.lunge) { R.vx = R.face * S.lunge; R.lungeT = a.st === STAB ? 0.18 : 0.13; } else if (a.st === SPIN) R.vy = Math.min(R.vy, -150); } }
   if (own && p >= S.wind && p <= S.wind + S.sweep + (a.st < STAB ? 0.08 : 0)) { if (a.st === SPIN) dlReach(R, S.dmg, -S.reach, S.reach, -S.top, 14); else dlReach(R, S.dmg, -6, S.reach, -S.top, 2); }
-  if (own && R.hitBuf > 0 && breathOk(R) && a.st < 2 && p >= 0.72) { R.atk = null; R.comboT = 0.4; dlStrike(R, 0); return; }
+  if (own && R.hitBuf > 0 && a.st < 2 && p >= 0.72) { R.atk = null; R.comboT = 0.4; dlStrike(R, 0); return; }
   if (own && R.hitBuf > 0 && a.st === SPIN && p >= 0.55 && !R.onGround) { R.hitBuf = 0; R.atk = dlAtk(PUNCH); return; }
-  if (p >= 1) { R.atk = null; if (a.st === 2) { R.atkCd = 0.22; R.combo = 0; R.comboT = 0; } else if (a.st < 2) R.comboT = 0.4; else if (a.st === STAB) R.atkCd = 0.1; }
+  if (p >= 1) { R.atk = null; if (a.st === 2) { R.atkCd = comboRest(); R.combo = 0; R.comboT = 0; } else if (a.st < 2) R.comboT = 0.4; else if (a.st === STAB) R.atkCd = 0.1; }
 }
 const dlAtk = (st) => ({ st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang: 0, hit: false });
 function dlReach(R, k, x0, x1, y0, y1) {   // the computer knight's blade against my knight, once per strike
@@ -10132,7 +10107,7 @@ function dlQuake(R) { const S = SWING[PUNCH], h = G.hero, r = hRect(h), x = R.x 
 /* ---------- the computer knight's body: the rules of updateHero for a second knight. inp is what a player would press ---------- */
 const DL_IDLE = { x: 0, y: 0, hit: false, hitHeld: false, swap: false, jump: false, roll: 0, ang: 0 };
 function dlBody(R, inp, dt) {
-  breathStep(R, dt); R.hitBuf = inp.hit ? 0.3 : Math.max(0, R.hitBuf - dt);
+  R.hitBuf = inp.hit ? 0.3 : Math.max(0, R.hitBuf - dt);
   if (inp.swap && !R.roll) { R.weapon = R.weapon === 'sword' ? 'bow' : 'sword'; R.atk = R.bow = null; R.hitBuf = 0; }
   if (inp.roll && !R.roll && !(R.rollCd > 0) && R.onGround && !R.block && !(R.hurtT > 0)) { R.roll = { t: 0, dir: inp.roll }; R.face = inp.roll; R.inv = Math.max(R.inv, 0.3); R.rollCd = ROLL_T + 0.6; R.atk = R.bow = null; R.hitBuf = R.lungeT = 0; sfx('dash'); dust(R.x, R.y, 6, true); }
   if (R.roll) { const r = R.roll; r.t += dt; R.vx = r.dir * ROLL_V; physics(R, dt, true); R.x = clamp(R.x, 12, WORLD_W - 12); if (r.t >= ROLL_T) { R.roll = null; R.vx = r.dir * 60; dust(R.x, R.y, 3); } return; }
@@ -10146,11 +10121,11 @@ function dlBody(R, inp, dt) {
   if (R.onGround) { R.spun = false; if (air && vy > 260) { dust(R.x, R.y, 8, true); R.landT = 0.12; } }
   R.runT = R.onGround && Math.abs(R.vx) > SPEED * 0.8 && !R.atk ? R.runT + dt : R.atk ? R.runT : 0;
   if (R.weapon === 'bow') { dlDraw(R, inp, dt); return; }
-  if (R.hitBuf > 0 && !R.atk && !hurt && !(R.atkCd > 0) && breathOk(R)) dlStrike(R, inp.x); if (R.atk) dlSwing(R, dt, true);
+  if (R.hitBuf > 0 && !R.atk && !hurt && !(R.atkCd > 0)) dlStrike(R, inp.x); if (R.atk) dlSwing(R, dt, true);
 }
 function dlStrike(R, x) {   // which strike it is, as in swordInput: running stab, spin or punch in the air, the next one of three on the ground
-  const push = Math.abs(x) > 0.35, foe = G.hero; let st; R.hitBuf = 0; breathTake(R);
-  if (!R.onGround) st = !R.spun && ((push && Math.abs(R.vx) > 70) || (foe.y < GROUND - 34 && Math.abs(foe.x - R.x) < 88)) ? SPIN : PUNCH; else if (push && R.runT > 0.22 && Math.sign(x) === R.face) st = STAB; else st = R.combo = R.comboT > 0 ? (R.combo + 1) % 3 : 0;
+  const push = Math.abs(x) > 0.35, foe = G.hero; let st; R.hitBuf = 0;
+  if (!R.onGround) st = !R.spun && ((push && Math.abs(R.vx) > 70) || (foe.y < GROUND - 34 && Math.abs(foe.x - R.x) < 88)) ? SPIN : PUNCH; else if (push && R.runT > 0.22 && Math.sign(x) === R.face) st = STAB; else st = R.combo = comboNext(R);
   R.comboT = 0; if (st >= STAB) { R.combo = 0; R.runT = 0; if (st === SPIN) R.spun = true; } R.atk = dlAtk(st);
 }
 function dlDraw(R, inp, dt) {   // his bow
@@ -10317,7 +10292,7 @@ function dlHud(c) {
   const D = G.duel, h = G.hero, R = D.R, z = easeInOut(D.zoom), L = safe.l + 27, E = VW - safe.r - 61, mine = save.nick || 'Knight', p = G.phase;
   if (z > 0.01) dlCloseUp(c, z); if (z > 0.98) { if (p === 'cats') dlSkipSign(c, D); dlEyes(c, D); return; }
   c.save(); c.globalAlpha = 1 - z;
-  if (p === 'fight') { drawBreath(c, h); c.globalAlpha = 1 - z; } if (p === 'fight' || p === 'cats' || p === 'intro') dlNames(c, h, R, mine, D.n, online() && Net.mine() || DL_MINE, 'rival', D.club);
+  if (p === 'fight' || p === 'cats' || p === 'intro') dlNames(c, h, R, mine, D.n, online() && Net.mine() || DL_MINE, 'rival', D.club);
   dlSide(c, L, 1, h, 'knight', mine, online() && Net.mine() || DL_MINE); dlSide(c, E, -1, R, 'rival', D.n, D.club || DL_HIS);
   drawIcon(c, iconArrow(), L + 29, 60, 1.2); const w = outNum(c, String(h.arrows), L + 40, 60, h.arrows <= 3 ? '#f0a08e' : '#f2e8d0', 'left', 17); drawIcon(c, h.weapon === 'sword' ? iconSword(heroSword()) : iconBow(), L + 58 + w, 60, 0.8);
   if (!touchMode && !G.noPotions) { c.globalAlpha = (1 - z) * (canDrink(h) ? 1 : 0.5); drawIcon(c, iconFlask(), L + 84 + w, 59, 1.1); outNum(c, String(save.potions || 0), L + 94 + w, 60, '#f2e8d0', 'left', 17); c.globalAlpha = 1 - z; }   // (on a phone the flask and the effect are buttons)
@@ -10767,9 +10742,11 @@ const Net = (() => {
     guard(); fill(); const K = rec.lock; if (K) { save.free = { d: K.d, n: K.n }; save.plate = K.p; if (K.f) save.gifts = save.gifts.concat('f1'); } store.set('save', save); rec.empty = false; keep();
   }
   const owner = (r) => r.u || shelf('own')[r.l] || '', ownIt = (uid) => { const o = shelf('own'); if (o[rec.l] !== uid) { o[rec.l] = uid; store.set('own', Object.fromEntries(Object.entries(o).slice(-12))); } };
-  /* he has just logged in: an account keeps its own name, whatever somebody has written here while he was not logged in (his login may have ended by itself, after a new password for example) */
-  function itsName() {
-    if (rec.u !== N.uid) return; if (rec.b && rec.b.nick) save.nick = seen.n = rec.b.nick; const L = parts(rec.u); for (const e of L) if (e.b && e.b.nick) e.s.nick = e.b.nick; if (L.length) lay(rec.u, L); keep();
+  /* he has just logged in: an account comes back with its own name and wears what it wore, whatever was changed here while he was not logged in (his login may have ended by itself, after a
+     new password for example). What he has earned meanwhile does count */
+  function itsOwn() {
+    if (rec.u !== N.uid) return; const B = rec.b; if (B) { if (B.nick) save.nick = seen.n = B.nick; save.look = Object.assign({}, B.look); seen.l = packLook(save.look); applyLooks(); }
+    const L = parts(rec.u); for (const e of L) if (e.b) { if (e.b.nick) e.s.nick = e.b.nick; if (e.b.look) e.s.look = Object.assign({}, e.b.look); } if (L.length) lay(rec.u, L); keep();
   }
   const isOut = (r) => +shelf('bye')[owner(r)] > r.li;      // was the account of this progress logged out here since he came in?
   /* this window goes on with what is in the storage. Whoever wrote it may still be there and have the same news: so they become a part, for both */
@@ -10934,7 +10911,7 @@ const Net = (() => {
     if (room) await quiet(lim(room.leave(), 2500)); row = null;
     if (u && !u.email && rec.g === u.uid) { const free = hold(); if (await up(5000)) { old = await quiet(lim(B.get(at), 4000)); await quiet(lim(B.remove(at), 4000)); } free(); }      // the guest stays behind: nobody should meet it on the leaderboard
     try { await B.login(mail, String(pass)); } catch (e) { if (old) { const free = hold(); await quiet(lim(B.set(at, Object.assign(old, { t: B.TS })), 5000)); free(); } throw e; }
-    if (old) rec.g = ''; took(); itsName(); await quiet(lim(N.sync(), 9000));
+    if (old) rec.g = ''; took(); itsOwn(); await quiet(lim(N.sync(), 9000));
   });
   /* Logging out: first the account has to have everything, then the progress leaves this device. If that does not work he stays logged in, and nothing is lost.
      still(): false when he has gone on to something else meanwhile */
@@ -11325,6 +11302,7 @@ const Net = (() => {
   N.meId = () => N.uid || rec.u || '';
   N.mine = () => N.clubOf(N.meId());
   N.isVip = () => !!CL.vip[N.meId()];
+  N.ownHere = () => N.state === 'on' && !!N.uid && (rec.u ? rec.u === N.uid : !N.email);      // is what is played here the progress of the one who is logged in now?
   const fresh1 = () => Date.now() - CL.at < 36e5;                    // (double coins and the sale: not for ever when somebody goes offline meanwhile)
   N.goldOn = () => CL.gold && fresh1(); N.saleOn = () => CL.sale && fresh1(); N.news = () => CL.news; N.rain = () => CL.rain; N.time = () => Date.now() + clockAhead;
   function take(v) {
@@ -11366,7 +11344,7 @@ const Net = (() => {
   }
 
   const VIP_COINS = 1500; N.vipCoins = VIP_COINS;      // for everybody who becomes VIP, once
-  function vipGold() { if (!N.isVip() || (save.gifts || []).includes('vip1500')) return; save.gifts = (save.gifts || []).concat('vip1500'); save.coins += VIP_COINS; persist(); tell(N.onPresent, [{ k: 'coins', n: VIP_COINS }], 'vip'); }
+  function vipGold() { if (!N.isVip() || (save.gifts || []).includes('vip1500')) return; save.gifts = (save.gifts || []).concat('vip1500'); save.coins += VIP_COINS; if (N.mine() === 'vip') save.look.banner = 'vip'; persist(); tell(N.onPresent, [{ k: 'coins', n: VIP_COINS }], 'vip'); }      // (the mark stays in the account, so he is told only once, not after every log-in)
 
   /* ---------- whoever beat the most players last week gets 20 chests. The week ends in the night to Monday ---------- */
   const WEEK_CHESTS = 20; N.weekChests = WEEK_CHESTS;
@@ -12763,7 +12741,7 @@ function pennant(c, xr, y, txt) {
 /* ---------- HUD: heart bars, coins, arrows, timer, wave / boss ---------- */
 function drawHUD(c) {
   if (G.hud) { G.hud(c); return; }
-  const h = G.hero, top = 8, L = safe.l + 12; drawBreath(c, h);
+  const h = G.hero, top = 8, L = safe.l + 12;
   medallion(c, L + 15, top + 16, 15, 'knight');
   const n = Math.round(h.maxHp / HEART_HP), hs = 15;
   for (let i = 0; i < n; i++) {
@@ -12928,7 +12906,7 @@ function drawTouchControls(c, hero) {
   drawPauseBtn(c); drawWalkStick(c);
   const hp = Input.hitPos(), held = Input.hitHeld(), hr = Input.HR * (held ? 0.94 : 1);
   ring(c, hp.x, hp.y, hr, held ? 'rgba(236,214,160,.3)' : 'rgba(18,12,8,.24)', 'rgba(222,204,160,.65)');
-  breathRing(c, hero, hp.x, hp.y, hr + 4.5); if (hero.weapon === 'sword') drawIcon(c, iconSword(heroSword()), hp.x, hp.y, 1.45 * kb);
+  if (hero.weapon === 'sword') drawIcon(c, iconSword(heroSword()), hp.x, hp.y, 1.45 * kb);
   else { drawIcon(c, iconBow(), hp.x - 2 * kb, hp.y, 1.3 * kb); if (!held) outNum(c, String(hero.arrows), hp.x + 17 * kb, hp.y + 17 * kb, '#f2e8d0', 'center', 16); }
   const B = hero.bow;
   if (B) {
@@ -12996,15 +12974,16 @@ const giftPic = (k) => (k === 'coins' ? '<img class="k-potion" src="' + coinPile
 const giftName = (k, n) => { if (k === 'coins') return lang('giftCoins', { n: arNum(n) }); if (k === 'chest') return lang('tabChest'); if (k === 'potion') return lang('potionName'); const [a, b] = k.split(':'); return fullName(a, lookItem(a, b)); };
 function presentsCame(L, why) {
   applyLooks(); refreshCoins(); if (state === 'shop') buildShop(); else if (state === 'armory') buildArmory();
-  popAdd({ title: why === 'vip' ? 'VIP' : lang(why === 'week' ? 'popWeek' : 'popGift'), text: why === 'vip' ? lang('vipCoins', { n: arNum(L[0].n) }) : why === 'week' ? lang('popWeekText', { n: L[0].n }) : lang('popBought', { item: L.map((g) => (g.n > 1 && g.k !== 'coins' ? g.n + ' x ' : '') + giftName(g.k, g.n)).join(', ') }) + (L.some((g) => g.k === 'chest') ? ' ' + lang('popShop') : ''), pics: L.slice(0, 6).map((g) => '<span>' + giftPic(g.k) + (g.n > 1 && g.k !== 'coins' ? '<i>x' + g.n + '</i>' : '') + '</span>') });
+  popAdd({ title: why === 'vip' ? 'VIP' : lang(why === 'week' ? 'popWeek' : 'popGift'), text: why === 'vip' ? lang('vipNow') + ' ' + lang('vipCoins', { n: arNum(L[0].n) }) : why === 'week' ? lang('popWeekText', { n: L[0].n }) : lang('popBought', { item: L.map((g) => (g.n > 1 && g.k !== 'coins' ? g.n + ' x ' : '') + giftName(g.k, g.n)).join(', ') }) + (L.some((g) => g.k === 'chest') ? ' ' + lang('popShop') : ''), pics: (why === 'vip' ? ['<span>' + thumbImg('armor', 'vip') + '</span>'] : []).concat(L.slice(0, 6).map((g) => '<span>' + giftPic(g.k) + (g.n > 1 && g.k !== 'coins' ? '<i>x' + g.n + '</i>' : '') + '</span>')) });
 }
 /* big the first time a device sees them, afterwards behind a small button in the menu */
 function newsShow(first) { const n = Net.news(); if (!n) return; const p = { title: lang('news'), text: n.m, seen: () => store.set('newsSeen', n.id) }; if (first) { if (store.get('newsSeen', '') !== n.id && !POP.q.some((q) => q.id === n.id) && POP.id !== n.id) { POP.id = n.id; popAdd(Object.assign(p, { id: n.id })); } } else popAdd(p); }
 
 /* something the owner has switched, or somebody has become a member */
 function clubChanged() {
-  const m = Net.mine(); if (Net.uid && Net.state === 'on') { let off = false; for (const k of Object.keys(save.look)) { const it = Array.isArray(SHOP[k]) && lookItem(k, save.look[k]); if (it && it.club && !hasClub(it.club)) { save.look[k] = SHOP[k][0].id; off = true; } } if (off) persist(); }
-  const key = m + Net.isVip(); if (key !== store.get('clubWas', 'false') && Net.uid) { store.set('clubWas', key); if (m) { save.look.banner = m; persist(); if (Net.isVip()) popAdd({ title: 'VIP', text: lang('vipNow'), pics: ['<span>' + thumbImg('armor', 'vip') + '</span>'] }); } }
+  /* whoever is no member (any more) takes the members' things off. Only when it is his own progress that is played here: after a login that ended by itself the knight of the account waits
+     exactly as he was left */
+  if (Net.ownHere()) { let off = false; for (const k of Object.keys(save.look)) { const it = Array.isArray(SHOP[k]) && lookItem(k, save.look[k]); if (it && it.club && !hasClub(it.club)) { save.look[k] = SHOP[k][0].id; off = true; } } if (off) persist(); }
   applyLooks(); refreshMenu(); if (state === 'shop') buildShop(); else if (state === 'armory') buildArmory(); else if (state === 'vip') buildVip(); else if (state === 'admin' && ADM.tab === 'event') buildAdmin(); newsShow(true); if (AR.me) for (const q of arPeople()) q.tag = null;
 }
 function bindWindows() {
@@ -13171,7 +13150,7 @@ const TEXT = {
     signUp: 'New account', logIn: 'Log in', logOut: 'Log out', accIn: 'Your account', accSaved: 'Your knight is saved here. Log in with the same e-mail on your other device.', accWait: 'One moment...', accHello: 'Done! Your knight is saved to your account.', accFresh: 'Done! Your new account starts fresh.', accCopy: 'This knight belongs to an account. Log in to go on with it. A new account starts fresh.',
     accSure: 'Log out? Your knight stays safe in your account and comes back when you log in. This device starts fresh.', accBye: 'Logged out. Your knight is safe in your account.', accNotYet: 'You are still logged in: your last progress could not be saved to your account. Check your connection and try again.', gift: 'A present for you: {n} coins!', giftItem: 'A present for you: {item}!', giftBack: '{n} coins were taken back.', forgot: 'Forgot password?', forgotFirst: 'Write your e-mail above first.', forgotSent: 'If this e-mail has an account, a link is on its way. It comes from {m}. Look in the spam folder too.',
     errEmail: 'This e-mail does not look right.', errTaken: 'This e-mail already has an account. Press Log in.', errWeak: 'The password needs 6 letters or more.', errWrong: 'Wrong e-mail or password.', errMany: 'Too many tries. Wait a little.', errNet: 'No connection right now. Try again later.',
-    noBreath: 'Catch your breath!', nextLand: 'Land {n}: {name}', chooseQuest: 'Choose your quest', begin: 'Begin', mapLabel: 'Map of the lands.', locked: 'locked', stars: '{n} stars',
+    nextLand: 'Land {n}: {name}', chooseQuest: 'Choose your quest', begin: 'Begin', mapLabel: 'Map of the lands.', locked: 'locked', stars: '{n} stars',
     tabPotion: 'Potions', tabSword: 'Swords', tabBow: 'Bows', tabArmor: 'Armor', tabCape: 'Capes', tabKitty: 'Kitty',
     slotSword: 'Sword', slotBow: 'Bow', slotArmor: 'Armor', strength: 'Strength +{n}%', power: 'Power +{n}%', slotCape: 'Cape', slotKitty: 'Kitty',
     potionName: 'Healing Potion', potionSub: 'Heals 2 hearts. Carrying {n}/{max}', bagFull: 'Bag full', buy: 'Buy', owned: 'Owned',
@@ -13202,7 +13181,7 @@ const TEXT = {
     signUp: 'Yeni hesap', logIn: 'Giriş yap', logOut: 'Çıkış yap', accIn: 'Hesabın', accSaved: 'Şövalyen burada kayıtlı. Diğer cihazında aynı e-postayla giriş yap.', accWait: 'Bir saniye...', accHello: 'Tamam! Şövalyen hesabına kaydedildi.', accFresh: 'Tamam! Yeni hesabın sıfırdan başlıyor.', accCopy: 'Bu şövalye bir hesaba ait. Onunla devam etmek için giriş yap. Yeni hesap sıfırdan başlar.',
     accSure: 'Çıkış yapılsın mı? Şövalyen hesabında güvende kalır, giriş yapınca geri gelir. Bu cihaz sıfırdan başlar.', accBye: 'Çıkış yapıldı. Şövalyen hesabında güvende.', accNotYet: 'Hâlâ giriş yapmış durumdasın: son ilerlemen hesabına kaydedilemedi. Bağlantını kontrol edip tekrar dene.', gift: 'Sana bir hediye: {n} altın!', giftItem: 'Sana bir hediye: {item}!', giftBack: '{n} altın geri alındı.', forgot: 'Şifreni mi unuttun?', forgotFirst: 'Önce yukarıya e-postanı yaz.', forgotSent: 'Bu e-postanın hesabı varsa bir bağlantı yola çıktı. {m} adresinden gelir. Spam klasörüne de bak.',
     errEmail: 'Bu e-posta doğru görünmüyor.', errTaken: 'Bu e-postanın zaten hesabı var. Giriş yap\'a bas.', errWeak: 'Şifre en az 6 harf olmalı.', errWrong: 'E-posta ya da şifre yanlış.', errMany: 'Çok fazla denedin. Biraz bekle.', errNet: 'Şu an bağlantı yok. Sonra tekrar dene.',
-    noBreath: 'Nefes al!', nextLand: '{n}. diyar: {name}', chooseQuest: 'Görevini seç', begin: 'Başla', mapLabel: 'Diyarların haritası.', locked: 'kilitli', stars: '{n} yıldız',
+    nextLand: '{n}. diyar: {name}', chooseQuest: 'Görevini seç', begin: 'Başla', mapLabel: 'Diyarların haritası.', locked: 'kilitli', stars: '{n} yıldız',
     tabPotion: 'İksirler', tabSword: 'Kılıçlar', tabBow: 'Yaylar', tabArmor: 'Zırhlar', tabCape: 'Pelerinler', tabKitty: 'Kitty',
     slotSword: 'Kılıç', slotBow: 'Yay', slotArmor: 'Zırh', strength: 'Dayanıklılık +%{n}', power: 'Güç +%{n}', slotCape: 'Pelerin', slotKitty: 'Kitty',
     potionName: 'Şifa İksiri', potionSub: '2 kalp iyileştirir. Çantada {n}/{max}', bagFull: 'Çanta dolu', buy: 'Al', owned: 'Sende var',
