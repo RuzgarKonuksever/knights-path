@@ -3,7 +3,7 @@
 /* ---------- the computer knight's body: the rules of updateHero for a second knight. inp is what a player would press ---------- */
 const DL_IDLE = { x: 0, y: 0, hit: false, hitHeld: false, swap: false, jump: false, roll: 0, ang: 0 };
 function dlBody(R, inp, dt) {
-  breathStep(R, dt); R.hitBuf = inp.hit ? 0.3 : Math.max(0, R.hitBuf - dt);
+  R.hitBuf = inp.hit ? 0.3 : Math.max(0, R.hitBuf - dt);
   if (inp.swap && !R.roll) { R.weapon = R.weapon === 'sword' ? 'bow' : 'sword'; R.atk = R.bow = null; R.hitBuf = 0; }
   if (inp.roll && !R.roll && !(R.rollCd > 0) && R.onGround && !R.block && !(R.hurtT > 0)) { R.roll = { t: 0, dir: inp.roll }; R.face = inp.roll; R.inv = Math.max(R.inv, 0.3); R.rollCd = ROLL_T + 0.6; R.atk = R.bow = null; R.hitBuf = R.lungeT = 0; sfx('dash'); dust(R.x, R.y, 6, true); }
   if (R.roll) { const r = R.roll; r.t += dt; R.vx = r.dir * ROLL_V; physics(R, dt, true); R.x = clamp(R.x, 12, WORLD_W - 12); if (r.t >= ROLL_T) { R.roll = null; R.vx = r.dir * 60; dust(R.x, R.y, 3); } return; }
@@ -17,11 +17,11 @@ function dlBody(R, inp, dt) {
   if (R.onGround) { R.spun = false; if (air && vy > 260) { dust(R.x, R.y, 8, true); R.landT = 0.12; } }
   R.runT = R.onGround && Math.abs(R.vx) > SPEED * 0.8 && !R.atk ? R.runT + dt : R.atk ? R.runT : 0;
   if (R.weapon === 'bow') { dlDraw(R, inp, dt); return; }
-  if (R.hitBuf > 0 && !R.atk && !hurt && !(R.atkCd > 0) && breathOk(R)) dlStrike(R, inp.x); if (R.atk) dlSwing(R, dt, true);
+  if (R.hitBuf > 0 && !R.atk && !hurt && !(R.atkCd > 0)) dlStrike(R, inp.x); if (R.atk) dlSwing(R, dt, true);
 }
 function dlStrike(R, x) {   // which strike it is, as in swordInput: running stab, spin or punch in the air, the next one of three on the ground
-  const push = Math.abs(x) > 0.35, foe = G.hero; let st; R.hitBuf = 0; breathTake(R);
-  if (!R.onGround) st = !R.spun && ((push && Math.abs(R.vx) > 70) || (foe.y < GROUND - 34 && Math.abs(foe.x - R.x) < 88)) ? SPIN : PUNCH; else if (push && R.runT > 0.22 && Math.sign(x) === R.face) st = STAB; else st = R.combo = R.comboT > 0 ? (R.combo + 1) % 3 : 0;
+  const push = Math.abs(x) > 0.35, foe = G.hero; let st; R.hitBuf = 0;
+  if (!R.onGround) st = !R.spun && ((push && Math.abs(R.vx) > 70) || (foe.y < GROUND - 34 && Math.abs(foe.x - R.x) < 88)) ? SPIN : PUNCH; else if (push && R.runT > 0.22 && Math.sign(x) === R.face) st = STAB; else st = R.combo = comboNext(R);
   R.comboT = 0; if (st >= STAB) { R.combo = 0; R.runT = 0; if (st === SPIN) R.spun = true; } R.atk = dlAtk(st);
 }
 function dlDraw(R, inp, dt) {   // his bow

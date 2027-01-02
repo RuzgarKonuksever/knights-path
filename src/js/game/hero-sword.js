@@ -1,21 +1,23 @@
 /* game/hero-sword.js: the sword: the three cuts, stab, spin and ground punch */
 
-/* sword: hold the button for the 3-hit combo, over and over; every tap is one whole plain cut, and each strike costs a breath (game/breath.js). A tap while running is a stab,
-   a tap in the air is the ground punch (or an air spin while the stick pushes to a side or something flies near), see updateMove */
+/* sword: tap to chain the 3-hit combo, hold to keep swinging. Two quick cuts and a strong one, then a short rest (COMBO_REST, in s). In a 1v1, where nobody is protected after a hit, it is
+   longer, so that the other one gets his turn. A tap while running is a stab, a tap in the air is the ground punch (or an air spin while the stick pushes to a side or something flies near), see updateMove */
+const COMBO_REST = { duel: 0.5, land: 0.22 }, comboNext = (k) => (k.comboT > 0 ? (k.combo + 1) % 3 : 0), comboRest = () => COMBO_REST[G.duel ? 'duel' : 'land'];
+/* he has frozen somebody: a whole combo is free for him, even if that was the last cut of one */
+function comboFresh(h) { h.combo = 0; h.fresh = !!h.atk && h.atk.st === 2; }
 function swordInput(h, inp) {
   if (h.hurtT > 0 || h.atk || h.atkCd > 0 || !(h.hitBuf > 0 || inp.hitHeld)) return;
-  const fresh = h.hitBuf > 0, push = Math.abs(inp.x) > 0.35; h.hitBuf = 0; if (!breathOk(h)) { if (fresh) breathGone(h); return; }
+  const fresh = h.hitBuf > 0, push = Math.abs(inp.x) > 0.35; h.hitBuf = 0;
   if (fresh && !h.onGround) startMove(h, !h.spun && inp.y < 0.55 && ((push && Math.abs(h.vx) > 70) || airFoe(h)) ? SPIN : PUNCH);
   else if (fresh && push && h.runT > 0.22 && Math.sign(inp.x) === h.face) startMove(h, STAB);
-  else startSwing(h, fresh);
+  else startSwing(h);
 }
 const airFoe = (h) => G.enemies.some((e) => { if (e.gone || e.hidden || e.phased || e.unseen > 0) return false; const r = eRect(e); return r.y1 < GROUND - 34 && r.x0 < h.x + 78 && r.x1 > h.x - 78 && r.y1 > h.y - 100 && r.y0 < h.y + 20; });
-function startSwing(h, tap) {
-  const st = !tap && h.comboT > 0 ? (h.combo + 1) % 3 : 0;
-  breathTake(h); h.combo = st; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false }; h.hitList = []; h.comboT = 0;
+function startSwing(h) {
+  const st = h.combo = comboNext(h); h.atk = { st, t: 0, dur: SWING[st].dur, fired: false }; h.hitList = []; h.comboT = 0;
 }
 function startMove(h, st) {
-  breathTake(h); h.combo = 0; h.comboT = 0; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang: 0 }; h.hitList = []; h.runT = 0;
+  h.combo = 0; h.comboT = 0; h.atk = { st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang: 0 }; h.hitList = []; h.runT = 0;
   if (st === SPIN) h.spun = true;
 }
 /* what an attack looks and sounds like, for any fighter h with the sword sw */
@@ -27,7 +29,7 @@ function swingFx(h, st, sw) {
   else if (st === SPIN) slashFx(h, 0, -26, S.from, S.to, sw.len + 24, S.w, toHex(sw.trail), 0.32, 0.12, 1);
   else { slashFx(h, 2, -31, S.from, S.to, sw.len + 16, S.w, toHex(sw.trail), S.sweep * S.dur, st === 2 ? 0.22 : 0.15, 1); if (S.lunge) dust(h.x - h.face * 6, h.y, 6, true); }
 }
-function updateSwing(h, dt, held) {
+function updateSwing(h, dt) {
   const a = h.atk, S = SWING[a.st]; if (a.st >= STAB) { updateMove(h, dt); return; }
   a.t += dt; const p = a.t / a.dur;
   if (!a.fired && p >= S.wind) {
@@ -35,8 +37,8 @@ function updateSwing(h, dt, held) {
     if (S.lunge) { h.vx = h.face * S.lunge; h.lungeT = 0.13; }
   }
   if (p >= S.wind && p <= S.wind + S.sweep + 0.08) swordHits(h, S, a.st);
-  if (held && !(h.hitBuf > 0) && breathOk(h) && a.st < 2 && p >= (a.st ? 0.72 : 0.95)) { h.atk = null; h.comboT = 0.4; startSwing(h); return; }      // (the first cut waits almost to its end: a slow tap is no holding)
-  if (p >= 1) { h.atk = null; if (a.st === 2) { h.atkCd = 0.22; h.combo = 0; h.comboT = 0; } else h.comboT = 0.4; }
+  if (h.hitBuf > 0 && a.st < 2 && p >= 0.72) { h.atk = null; h.comboT = 0.4; h.hitBuf = 0; startSwing(h); return; }
+  if (p >= 1) { h.atk = null; if (a.st === 2) { h.atkCd = h.fresh ? 0.05 : comboRest(); h.fresh = false; h.combo = 0; h.comboT = 0; } else h.comboT = 0.4; }
 }
 /* running stab: a long lunge, blade first. Air spin: a full turn with the blade out, it hits on both sides.
    Ground punch: up, a short stop in the air, straight down, and his fist sends a shock along the ground */

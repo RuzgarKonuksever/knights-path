@@ -57,9 +57,9 @@ function dlSwing(R, dt, own) {
   }
   if (!a.fired && p >= S.wind) { a.fired = true; swingFx(R, a.st, R.kit.sword); if (own) { if (S.lunge) { R.vx = R.face * S.lunge; R.lungeT = a.st === STAB ? 0.18 : 0.13; } else if (a.st === SPIN) R.vy = Math.min(R.vy, -150); } }
   if (own && p >= S.wind && p <= S.wind + S.sweep + (a.st < STAB ? 0.08 : 0)) { if (a.st === SPIN) dlReach(R, S.dmg, -S.reach, S.reach, -S.top, 14); else dlReach(R, S.dmg, -6, S.reach, -S.top, 2); }
-  if (own && R.hitBuf > 0 && breathOk(R) && a.st < 2 && p >= 0.72) { R.atk = null; R.comboT = 0.4; dlStrike(R, 0); return; }
+  if (own && R.hitBuf > 0 && a.st < 2 && p >= 0.72) { R.atk = null; R.comboT = 0.4; dlStrike(R, 0); return; }
   if (own && R.hitBuf > 0 && a.st === SPIN && p >= 0.55 && !R.onGround) { R.hitBuf = 0; R.atk = dlAtk(PUNCH); return; }
-  if (p >= 1) { R.atk = null; if (a.st === 2) { R.atkCd = 0.22; R.combo = 0; R.comboT = 0; } else if (a.st < 2) R.comboT = 0.4; else if (a.st === STAB) R.atkCd = 0.1; }
+  if (p >= 1) { R.atk = null; if (a.st === 2) { R.atkCd = comboRest(); R.combo = 0; R.comboT = 0; } else if (a.st < 2) R.comboT = 0.4; else if (a.st === STAB) R.atkCd = 0.1; }
 }
 const dlAtk = (st) => ({ st, t: 0, dur: SWING[st].dur, fired: false, ph: 0, hang: 0, hit: false });
 function dlReach(R, k, x0, x1, y0, y1) {   // the computer knight's blade against my knight, once per strike

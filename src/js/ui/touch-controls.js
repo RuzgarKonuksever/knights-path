@@ -28,7 +28,7 @@ function drawTouchControls(c, hero) {
   drawPauseBtn(c); drawWalkStick(c);
   const hp = Input.hitPos(), held = Input.hitHeld(), hr = Input.HR * (held ? 0.94 : 1);
   ring(c, hp.x, hp.y, hr, held ? 'rgba(236,214,160,.3)' : 'rgba(18,12,8,.24)', 'rgba(222,204,160,.65)');
-  breathRing(c, hero, hp.x, hp.y, hr + 4.5); if (hero.weapon === 'sword') drawIcon(c, iconSword(heroSword()), hp.x, hp.y, 1.45 * kb);
+  if (hero.weapon === 'sword') drawIcon(c, iconSword(heroSword()), hp.x, hp.y, 1.45 * kb);
   else { drawIcon(c, iconBow(), hp.x - 2 * kb, hp.y, 1.3 * kb); if (!held) outNum(c, String(hero.arrows), hp.x + 17 * kb, hp.y + 17 * kb, '#f2e8d0', 'center', 16); }
   const B = hero.bow;
   if (B) {

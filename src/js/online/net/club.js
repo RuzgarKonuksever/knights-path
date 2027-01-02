@@ -15,6 +15,7 @@
   N.meId = () => N.uid || rec.u || '';
   N.mine = () => N.clubOf(N.meId());
   N.isVip = () => !!CL.vip[N.meId()];
+  N.ownHere = () => N.state === 'on' && !!N.uid && (rec.u ? rec.u === N.uid : !N.email);      // is what is played here the progress of the one who is logged in now?
   const fresh1 = () => Date.now() - CL.at < 36e5;                    // (double coins and the sale: not for ever when somebody goes offline meanwhile)
   N.goldOn = () => CL.gold && fresh1(); N.saleOn = () => CL.sale && fresh1(); N.news = () => CL.news; N.rain = () => CL.rain; N.time = () => Date.now() + clockAhead;
   function take(v) {
@@ -56,7 +57,7 @@
   }
 
   const VIP_COINS = 1500; N.vipCoins = VIP_COINS;      // for everybody who becomes VIP, once
-  function vipGold() { if (!N.isVip() || (save.gifts || []).includes('vip1500')) return; save.gifts = (save.gifts || []).concat('vip1500'); save.coins += VIP_COINS; persist(); tell(N.onPresent, [{ k: 'coins', n: VIP_COINS }], 'vip'); }
+  function vipGold() { if (!N.isVip() || (save.gifts || []).includes('vip1500')) return; save.gifts = (save.gifts || []).concat('vip1500'); save.coins += VIP_COINS; if (N.mine() === 'vip') save.look.banner = 'vip'; persist(); tell(N.onPresent, [{ k: 'coins', n: VIP_COINS }], 'vip'); }      // (the mark stays in the account, so he is told only once, not after every log-in)
 
   /* ---------- whoever beat the most players last week gets 20 chests. The week ends in the night to Monday ---------- */
   const WEEK_CHESTS = 20; N.weekChests = WEEK_CHESTS;

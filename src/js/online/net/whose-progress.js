@@ -35,9 +35,11 @@
     guard(); fill(); const K = rec.lock; if (K) { save.free = { d: K.d, n: K.n }; save.plate = K.p; if (K.f) save.gifts = save.gifts.concat('f1'); } store.set('save', save); rec.empty = false; keep();
   }
   const owner = (r) => r.u || shelf('own')[r.l] || '', ownIt = (uid) => { const o = shelf('own'); if (o[rec.l] !== uid) { o[rec.l] = uid; store.set('own', Object.fromEntries(Object.entries(o).slice(-12))); } };
-  /* he has just logged in: an account keeps its own name, whatever somebody has written here while he was not logged in (his login may have ended by itself, after a new password for example) */
-  function itsName() {
-    if (rec.u !== N.uid) return; if (rec.b && rec.b.nick) save.nick = seen.n = rec.b.nick; const L = parts(rec.u); for (const e of L) if (e.b && e.b.nick) e.s.nick = e.b.nick; if (L.length) lay(rec.u, L); keep();
+  /* he has just logged in: an account comes back with its own name and wears what it wore, whatever was changed here while he was not logged in (his login may have ended by itself, after a
+     new password for example). What he has earned meanwhile does count */
+  function itsOwn() {
+    if (rec.u !== N.uid) return; const B = rec.b; if (B) { if (B.nick) save.nick = seen.n = B.nick; save.look = Object.assign({}, B.look); seen.l = packLook(save.look); applyLooks(); }
+    const L = parts(rec.u); for (const e of L) if (e.b) { if (e.b.nick) e.s.nick = e.b.nick; if (e.b.look) e.s.look = Object.assign({}, e.b.look); } if (L.length) lay(rec.u, L); keep();
   }
   const isOut = (r) => +shelf('bye')[owner(r)] > r.li;      // was the account of this progress logged out here since he came in?
   /* this window goes on with what is in the storage. Whoever wrote it may still be there and have the same news: so they become a part, for both */

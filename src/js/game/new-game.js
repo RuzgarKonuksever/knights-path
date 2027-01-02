@@ -75,7 +75,7 @@ function makeHero() {
   return { x: 130, y: GROUND, vx: 0, vy: 0, w: 20, h: 44, face: 1, onGround: true, hp: 100, maxHp: 100, inv: 0, flash: 0, hurtT: 0,
     weapon: 'sword', arrows: 12, atk: null, combo: 0, comboT: 0, hitBuf: 0, atkCd: 0, hitList: [], lungeT: 0, runT: 0, spun: false,
     bow: null, bowCd: 0, bowRel: 0, lastAng: 0, block: false, blockT: 0, coyote: 0, jumpLock: false, jumpBuf: 0, relock: 0, runPhase: 0, landT: 0,
-    dead: false, deadT: 0, petting: false, lit: { sword: false, bow: false }, hot: 0, unseen: 0, seenAt: -9, pw: null, pwEndT: -9, fxFrom: -99 };
+    dead: false, deadT: 0, petting: false, lit: { sword: false, bow: false }, hot: 0, unseen: 0, seenAt: -9, pw: null, pwEndT: -9, pwBy: '', fxFrom: { sword: -99, bow: -99 } };
 }
 function makeEnemy(type, x) {
   const d = ETYPES[type], L = G.L;

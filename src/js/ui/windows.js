@@ -31,15 +31,16 @@ const giftPic = (k) => (k === 'coins' ? '<img class="k-potion" src="' + coinPile
 const giftName = (k, n) => { if (k === 'coins') return lang('giftCoins', { n: arNum(n) }); if (k === 'chest') return lang('tabChest'); if (k === 'potion') return lang('potionName'); const [a, b] = k.split(':'); return fullName(a, lookItem(a, b)); };
 function presentsCame(L, why) {
   applyLooks(); refreshCoins(); if (state === 'shop') buildShop(); else if (state === 'armory') buildArmory();
-  popAdd({ title: why === 'vip' ? 'VIP' : lang(why === 'week' ? 'popWeek' : 'popGift'), text: why === 'vip' ? lang('vipCoins', { n: arNum(L[0].n) }) : why === 'week' ? lang('popWeekText', { n: L[0].n }) : lang('popBought', { item: L.map((g) => (g.n > 1 && g.k !== 'coins' ? g.n + ' x ' : '') + giftName(g.k, g.n)).join(', ') }) + (L.some((g) => g.k === 'chest') ? ' ' + lang('popShop') : ''), pics: L.slice(0, 6).map((g) => '<span>' + giftPic(g.k) + (g.n > 1 && g.k !== 'coins' ? '<i>x' + g.n + '</i>' : '') + '</span>') });
+  popAdd({ title: why === 'vip' ? 'VIP' : lang(why === 'week' ? 'popWeek' : 'popGift'), text: why === 'vip' ? lang('vipNow') + ' ' + lang('vipCoins', { n: arNum(L[0].n) }) : why === 'week' ? lang('popWeekText', { n: L[0].n }) : lang('popBought', { item: L.map((g) => (g.n > 1 && g.k !== 'coins' ? g.n + ' x ' : '') + giftName(g.k, g.n)).join(', ') }) + (L.some((g) => g.k === 'chest') ? ' ' + lang('popShop') : ''), pics: (why === 'vip' ? ['<span>' + thumbImg('armor', 'vip') + '</span>'] : []).concat(L.slice(0, 6).map((g) => '<span>' + giftPic(g.k) + (g.n > 1 && g.k !== 'coins' ? '<i>x' + g.n + '</i>' : '') + '</span>')) });
 }
 /* big the first time a device sees them, afterwards behind a small button in the menu */
 function newsShow(first) { const n = Net.news(); if (!n) return; const p = { title: lang('news'), text: n.m, seen: () => store.set('newsSeen', n.id) }; if (first) { if (store.get('newsSeen', '') !== n.id && !POP.q.some((q) => q.id === n.id) && POP.id !== n.id) { POP.id = n.id; popAdd(Object.assign(p, { id: n.id })); } } else popAdd(p); }
 
 /* something the owner has switched, or somebody has become a member */
 function clubChanged() {
-  const m = Net.mine(); if (Net.uid && Net.state === 'on') { let off = false; for (const k of Object.keys(save.look)) { const it = Array.isArray(SHOP[k]) && lookItem(k, save.look[k]); if (it && it.club && !hasClub(it.club)) { save.look[k] = SHOP[k][0].id; off = true; } } if (off) persist(); }
-  const key = m + Net.isVip(); if (key !== store.get('clubWas', 'false') && Net.uid) { store.set('clubWas', key); if (m) { save.look.banner = m; persist(); if (Net.isVip()) popAdd({ title: 'VIP', text: lang('vipNow'), pics: ['<span>' + thumbImg('armor', 'vip') + '</span>'] }); } }
+  /* whoever is no member (any more) takes the members' things off. Only when it is his own progress that is played here: after a login that ended by itself the knight of the account waits
+     exactly as he was left */
+  if (Net.ownHere()) { let off = false; for (const k of Object.keys(save.look)) { const it = Array.isArray(SHOP[k]) && lookItem(k, save.look[k]); if (it && it.club && !hasClub(it.club)) { save.look[k] = SHOP[k][0].id; off = true; } } if (off) persist(); }
   applyLooks(); refreshMenu(); if (state === 'shop') buildShop(); else if (state === 'armory') buildArmory(); else if (state === 'vip') buildVip(); else if (state === 'admin' && ADM.tab === 'event') buildAdmin(); newsShow(true); if (AR.me) for (const q of arPeople()) q.tag = null;
 }
 function bindWindows() {

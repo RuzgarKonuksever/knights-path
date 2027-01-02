@@ -3,7 +3,7 @@
 /* ---------- HUD: heart bars, coins, arrows, timer, wave / boss ---------- */
 function drawHUD(c) {
   if (G.hud) { G.hud(c); return; }
-  const h = G.hero, top = 8, L = safe.l + 12; drawBreath(c, h);
+  const h = G.hero, top = 8, L = safe.l + 12;
   medallion(c, L + 15, top + 16, 15, 'knight');
   const n = Math.round(h.maxHp / HEART_HP), hs = 15;
   for (let i = 0; i < n; i++) {

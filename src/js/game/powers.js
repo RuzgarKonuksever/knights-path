@@ -4,16 +4,16 @@
    The button lights the weapon in hand up (h.lit), the next hit of it that lands carries the effect and uses up one of G.fxN[weapon]; a miss or a blocked hit costs
    nothing. With the shadow sword he vanishes at once (h.unseen: seconds left), and the hit that comes out of the dark does the damage.
    Whoever suffers an effect has e.pw = { id, t: how long already, n: bites so far, dir }. Every effect does FX_DMG in all (d), in so many bites.
-   Pressing the button only makes the weapon strong: nobody is hurt by that alone. After one was used the next has to wait (h.fxFrom), with either weapon: */
+   Pressing the button only makes the weapon strong: nobody is hurt by that alone. After one was used the next has to wait (h.fxFrom); the sword and the bow each have a clock of their own: */
 const PW_BITES = { fire: [6, 0.5, 0.5], storm: [3, 0.25, 0.5], shade: [1, 0, 0], ice: [1, 0, 0], vip: [1, 0, 0], admin: [1, 0, 0] };   // how many, when the first one comes, how long until the next (s)
 const PW_COL = { fire: '#ffae4a', storm: '#d6bcff', shade: '#c08cff', ice: '#bdeaff', vip: '#ffe070', admin: '#a9b2bb' }, VEIL = { x: 0, y: 0 }, NOBODY = { dead: true };   // VEIL: where he vanished
 const pwHand = (h) => (h.weapon === 'sword' ? heroSword() : heroBow()).fx || '', pwGear = () => heroSword().fx || heroBow().fx || '';   // the effect of the weapon in hand; of anything he carries
-const pwWait = (h) => Math.max(0, (h.fxFrom || -99) - T);   // seconds until the button works again
+const pwWait = (h) => Math.max(0, (h.fxFrom && h.fxFrom[h.weapon] || -99) - T);   // seconds until the button works again, with the weapon in his hand
 function pwUse(h) {   // the button
   const id = pwHand(h), no = () => { sfx('ui'); }; if (!id || G.noFx || !(G.fxN[h.weapon] > 0) || pwWait(h) > 0) { no(); return; }
   if (id !== 'shade') { if (h.lit[h.weapon]) return; h.lit[h.weapon] = true; sfx('fxready'); burst(h.x + h.face * 14, h.y - 34, 9, PW_COL[id], 0.22); return; }
   if (h.unseen > 0 || (G.duel && T - h.seenAt < 2)) { no(); return; }   // (in a duel nobody stays in the dark for long)
-  G.fxN[h.weapon]--; h.fxFrom = T + fxWait(id); h.unseen = FX.shade.time; VEIL.x = h.x; VEIL.y = h.y; pwVeil(h); sfx('fxshade'); if (G.onVanish) G.onVanish();
+  G.fxN[h.weapon]--; h.fxFrom[h.weapon] = T + fxWait(id); h.unseen = FX.shade.time; VEIL.x = h.x; VEIL.y = h.y; pwVeil(h); sfx('fxshade'); if (G.onVanish) G.onVanish();
 }
 function pwTip(h) {   // told once, the first time he fights with such a weapon, when nobody else is talking
   if (Msg.cur || Msg.q.length || !/wave|boss|fight/.test(G.phase) || G.phaseT < 1.2) return; save.fxTip = true; persist(); if (G.duel) G.duel.tipT = T + 10;
@@ -24,16 +24,17 @@ function pwShow(h) { if (!(h.unseen > 0) && h.seenAt > T - 0.05) return; h.unsee
 /* which effect a hit of mine carries (arrow: what the arrow took along when it was shot), and what it costs when it has landed */
 function pwCarry(src, arrow) { const h = G.hero; if (h.unseen > 0) return 'shade'; if (src === 'arrow') return h.lit.bow ? arrow || '' : ''; return h.lit.sword && src === 'sword' ? heroSword().fx || '' : ''; }
 function pwSpend(src) {
-  const h = G.hero, k = src === 'arrow' ? 'bow' : 'sword'; G.fxN[k] = Math.max(0, G.fxN[k] - 1); h.fxFrom = T + fxWait((k === 'bow' ? heroBow() : heroSword()).fx); h.lit.sword = h.lit.bow = false;
+  const h = G.hero, k = src === 'arrow' ? 'bow' : 'sword'; G.fxN[k] = Math.max(0, G.fxN[k] - 1); h.fxFrom[k] = T + fxWait((k === 'bow' ? heroBow() : heroSword()).fx); h.lit[k] = false;
   if (!h.lit.bow) for (const p of G.projs) if (p.kind === 'harrow') p.fx = '';
 }
 function pwLand(e, src, dir, arrow) {   // a hit of mine has landed on a foe and he still stands
-  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (id === 'shade') pwShow(h); else pwSpend(src); if (id === 'ice') breathFull(h);
-  if (e.pw) { const F = e.pw, k = PW_BITES[F.id][0], rest = k - F.n; pwEnd(e); if (rest > 0) pwBite(e, (F.d * rest) / k, F.id); if (e.gone || e.state === 'dying') return; }   // the old effect does the rest of its damage at once
+  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (id === 'shade') pwShow(h); else pwSpend(src); if (id === 'ice') comboFresh(h);
+  if (e.pw) { pwHurry(e, pwBite); if (e.gone || e.state === 'dying') return; }
   if (id === 'shade') { pwBurst(e, id); pwBite(e, FX_DMG.sword, id); } else { pwStart(e, id, dir, src === 'arrow' ? 'bow' : 'sword'); pwStep(e, 0, pwBite); }
 }
+function pwHurry(e, bite) { const F = e.pw, k = PW_BITES[F.id][0], rest = k - F.n; pwEnd(e); if (rest > 0) bite(e, (F.d * rest) / k, F.id); }      // another effect begins: the old one does the rest of its damage at once
 function pwBurst(e, id) { fxHit(id, e.x, e.y - e.h * 0.55); }
-function pwStart(e, id, dir, by) { e.pw = { id, t: 0, n: 0, d: FX_DMG[by] || FX_DMG.sword, dir: dir || 1, at: T, on: false }; pwBurst(e, id); if (id !== 'storm') sfx(id === 'vip' ? 'fxbreak' : id === 'admin' ? 'fxback' : 'fx' + id); }
+function pwStart(e, id, dir, by) { e.pwBy = by || ''; e.pw = { id, t: 0, n: 0, d: FX_DMG[by] || FX_DMG.sword, dir: dir || 1, at: T, on: false }; pwBurst(e, id); if (id !== 'storm') sfx(id === 'vip' ? 'fxbreak' : id === 'admin' ? 'fxback' : 'fx' + id); }
 function pwEnd(e) { const F = e.pw; e.pw = null; e.pwEndT = T; if (F && F.id === 'ice') { sfx('fxbreak'); fxBreak(e.x, e.y, e.w, e.h); } }
 /* the clock of an effect; bite(e, damage, id) does each part of the damage, false: not now, he cannot be hurt at this moment */
 function pwStep(e, dt, bite) {
