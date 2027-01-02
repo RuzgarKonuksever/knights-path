@@ -9833,7 +9833,7 @@ function dlFlow(dt) {
   if (h.dead && !D.fell) { dlFell(D); return; }
   if (p === 'intro') {
     if (Trans.blocking) return;
-    if (!D.told) { D.told = true; D.heard = T; dlSend(D, 'rdy', 1); }
+    if (!D.told) { D.told = true; D.heard = T; dlSend(D, 'rdy', 1); if (D.link && online() && Net.fight) Net.fight(D.uid, 'on'); }      // (without this his win would not count on the leaderboard)
     if (!D.link || D.ready) { G.phase = 'cats'; G.phaseT = 0; } else if (quiet > DL_QUIET + 2) dlLeft(D);
   } else if (p === 'cats') {
     if (D.cats.t >= DL_CATS || (D.skip && (!D.link || D.skip2))) { D.cats.t = Math.max(D.cats.t, DL_BOLT); G.phase = 'fight'; G.phaseT = 0; G.cut = false; Input.reset(); sfx('horn'); sfx('setBoss', true); }
@@ -10314,7 +10314,7 @@ function dlOver(D, res, why) {   // res: win, lose, draw, none (does not count)
   if (D.over || !(G && G.duel === D)) return; D.over = { res, why, at: T }; D.asking = false; if (state === 'play') showScreen(null); G.hitstop = 0; G.phase = 'over'; G.phaseT = 0; G.cut = true; sfx('setBoss', false); for (const k of [G.hero, D.R]) if (k) { if (k.pw) pwEnd(k); if (k.unseen > 0) { k.unseen = 0; pwVeil(k); } } if (D.show) D.show.flush();
 }
 function dlFell(D) {   // my knight is down (hurtHero has seen to the fall itself)
-  if (D.fell) return; D.fell = true; dlSend(D, 'dead', 1); if (D.over) { G.phase = 'over'; return; } dlOver(D, 'lose', 'ko');
+  if (D.fell) return; D.fell = true; dlSend(D, 'dead', 1); if (D.link && online() && Net.fight && !D.over) Net.fight(D.uid, 'lost'); if (D.over) { G.phase = 'over'; return; } dlOver(D, 'lose', 'ko');
 }
 function dlDown(R) { Object.assign(R, { dead: true, deadT: 0, hp: 0, block: false, bow: null, atk: null, roll: null, hurtT: 0, unseen: 0 }); if (R.pw) pwEnd(R); sfx('die'); G.slow = 0.5; G.slowT = 1; }
 function dlFoeFell(D) {   // the rival is down. If I fell before he could know it, it is a draw: from then on nobody can be hurt any more
@@ -10322,7 +10322,8 @@ function dlFoeFell(D) {   // the rival is down. If I fell before he could know i
   if (!D.over) dlOver(D, 'win', 'ko'); else if (D.fell && D.over.why === 'ko') D.over.res = 'draw';
 }
 function dlResult(D) {
-  const { res, why } = D.over, real = !!D.link, win = res === 'win', draw = res === 'draw', n = D.n, pay = res === 'none' ? 0 : duelDone({ win, draw, real, foe: { uid: D.uid, n, l: packLook(D.look) }, lvl: D.lvl, gave: why === 'gave' || why === 'away' });
+  const { res, why } = D.over, real = !!D.link, win = res === 'win', draw = res === 'draw', n = D.n; if (real && online() && Net.fight && !(res === 'lose' && why === 'ko')) Net.fight(D.uid, res === 'lose' ? 'lost' : 'over');
+  const pay = res === 'none' ? 0 : duelDone({ win, draw, real, foe: { uid: D.uid, n, l: packLook(D.look) }, lvl: D.lvl, gave: why === 'gave' || why === 'away' });
   dlHang(D); DL.now = null; if (res !== 'none') sfx(win ? 'victory' : 'defeat');
   const title = why === 'cut' ? 'dlCut' : res === 'none' ? (why === 'away' ? 'dlCut' : 'dlGone') : win ? 'dlWin' : draw ? 'dlDraw' : 'dlLose', text = res === 'none' ? 'dlVoid' : draw ? 'dlTDraw' : { ko: win ? 'dlTWin' : 'dlTLose', quit: 'dlTQuit', left: 'dlTLeft', gave: 'dlTGave', away: 'dlTAway' }[why];
   const away = (fn) => () => { if (!Trans.blocking) { sfx('ui'); fn(); } };
@@ -10334,7 +10335,7 @@ function duelDone(r) {
   const C = save.career, wk = weekId(); let pay = r.gave ? 0 : r.draw ? (r.real ? 3 : 1) : !r.win ? (r.real ? 1 : 0) : r.real ? 5 : clamp(r.lvl | 0, 1, 3); noteCombo(); dayCount('duels'); if (r.win) dayCount('wins');
   if (r.real) { if (r.win) { if (C.week !== wk) { if (C.weekKills) C.pw = C.week * 100000 + C.weekKills; C.week = wk; C.weekKills = 0; } C.kills++; C.weekKills++; C.wins++; C.streak++; C.best = Math.max(C.best, C.streak); } else if (!r.draw) C.streak = 0; }
   pay = addCoins(pay); if (save.coins >= 300) award('rich'); persist();
-  if (r.real && typeof Net !== 'undefined') try { Net.stats({ n: save.nick || 'Knight', k: C.kills, m: save.earned, s: swordRank(heroSword()) * 1000000 + C.kills, wk: wk * 100000 + (C.week === wk ? C.weekKills : 0), l: packLook(save.look) }); } catch (e) { console.error(e); }
+  if (r.real && typeof Net !== 'undefined') try { Net.stats({ n: save.nick || 'Knight', k: C.kills, m: save.earned, s: swordRank(heroSword()) * 1000000 + C.kills, wk: wk * 100000 + (C.week === wk ? C.weekKills : 0), l: packLook(save.look) }, r.win && r.foe ? r.foe.uid : ''); } catch (e) { console.error(e); }
   return pay;
 }
 /* online/duel/seats.js: who sits on the seats of the colosseum */
@@ -10621,6 +10622,21 @@ const { cleanChat, cleanName } = (() => {
     }
   };
 })();
+/* online/net/name-key.js: names: which letters they may have, when two names are the same, and which ones nobody may take */
+
+/* A name belongs to one player only. Two names are the same when their keys are: small letters, no dots on or under them, no spaces and signs ("Mauro", "mauro" and "M_a uro").
+   The rules of the database work out the same key (nick/$uid/k in firebase/database.rules.json), so a changed page cannot get around it */
+const NAME_MARKS = { 'İ': 'i', 'I': 'i', 'ı': 'i', 'ş': 's', 'ç': 'c', 'ğ': 'g', 'ö': 'o', 'ü': 'u', 'ə': 'e' };
+const nameKey = (n) => String(n || '').replace(/[İI]/g, 'i').toLowerCase().replace(/[ışçğöüə]/g, (c) => NAME_MARKS[c]).replace(/[ _.\-']/g, '');
+/* only the letters that have a key: é becomes e, Cyrillic letters that look like Latin ones become them, all others fall out */
+const NAME_TWIN = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'к': 'k', 'м': 'm', 'т': 't', 'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O', 'Р': 'P', 'С': 'C', 'Т': 'T', 'Х': 'X', 'У': 'Y', 'І': 'I' };
+const NAME_OK = /^[A-Za-z0-9İıŞşÇçĞğÖöÜüƏə _.\-']$/;
+function nameTidy(n) {
+  const s = [...String(n || '').normalize('NFC')].map((c) => (NAME_OK.test(c) ? c : NAME_TWIN[c] || (c.normalize('NFD')[0] !== c && NAME_OK.test(c.normalize('NFD')[0]) ? c.normalize('NFD')[0] : ''))).join('').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
+  const t = s ? cleanName(s) : ''; return nameKey(t) ? t : '';
+}
+/* ADMIN and VIP are no names, also not written with signs in between or with a 1 for the i. Mauro is the owner's */
+const nameKept = (n) => { const k = nameKey(n); return /[a4]dm[i1l]n/.test(k) || /v[i1l]p/.test(k.replace(/viper/g, '')) || /^m[a4]ur[o0]$/.test(k); };
 /* online/net/basics.js: Net begins here: small helpers, and two devices in one page for the tests */
 
 const Net = (() => {
@@ -10843,7 +10859,7 @@ const Net = (() => {
       guest: () => au.signInAnonymously(), create: (m, p) => au.createUserWithEmailAndPassword(m, p), login: (m, p) => au.signInWithEmailAndPassword(m, p), logout: () => au.signOut(),
       forgot: (m, l) => { au.languageCode = l; return au.sendPasswordResetEmail(m); },
       link: (m, p) => au.currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(m, p)),
-      get: (p) => R(p).get().then((s) => s.val()), set: (p, v) => R(p).set(v), update: (p, v) => R(p).update(v), remove: (p) => R(p).remove(), key: (p) => R(p).push().key,
+      get: (p) => R(p).get().then((s) => s.val()), set: (p, v) => R(p).set(v), update: (p, v) => R(p).update(v), remove: (p) => R(p).remove(), both: (v) => db.ref().update(v), key: (p) => R(p).push().key,
       txn: (p, fn) => R(p).transaction(fn, undefined, false).then((r) => ({ ok: r.committed })),
       on: (p, ev, fn, last) => { const q = last ? R(p).limitToLast(last) : R(p), f = (s) => fn(s.val(), s.key); q.on(ev, f, () => {}); return () => q.off(ev, f); },
       top: (p, by, n) => R(p).orderByChild(by).limitToLast(n).get().then((s) => { const a = []; s.forEach((x) => { a.push([x.key, x.val()]); }); return a.reverse(); }),
@@ -10907,10 +10923,10 @@ const Net = (() => {
   /* forgot the password: Firebase sends a link to choose a new one, in the player's language. It never tells whether an e-mail has an account */
   N.forgot = (mail) => act(async () => { mail = mailOk(mail); await lim(start(), 12000); try { await B.forgot(mail, save.lang === 'tr' ? 'tr' : 'en'); } catch (e) { if (!/user-not-found/.test(e.code)) throw e; } });
   N.logIn = (mail, pass) => act(async () => {
-    mail = mailOk(mail); if (!pass) throw fail('wrong'); await lim(start(), 12000); windows(); const u = B.user(), at = u && 'board/' + u.uid; let old = null;
+    mail = mailOk(mail); if (!pass) throw fail('wrong'); await lim(start(), 12000); windows(); const u = B.user(), at = u && 'board/' + u.uid; let old = '';
     if (room) await quiet(lim(room.leave(), 2500)); row = null;
-    if (u && !u.email && rec.g === u.uid) { const free = hold(); if (await up(5000)) { old = await quiet(lim(B.get(at), 4000)); await quiet(lim(B.remove(at), 4000)); } free(); }      // the guest stays behind: nobody should meet it on the leaderboard
-    try { await B.login(mail, String(pass)); } catch (e) { if (old) { const free = hold(); await quiet(lim(B.set(at, Object.assign(old, { t: B.TS })), 5000)); free(); } throw e; }
+    if (u && !u.email) { const free = hold(); if (await up(5000)) { if (rec.g === u.uid) { old = at; await quiet(lim(B.set(at + '/h', true).catch(() => B.remove(at)), 4000)); } await quiet(nameOff()); } free(); }      // the guest stays behind: nobody should meet it on the leaderboard, and its name is free
+    try { await B.login(mail, String(pass)); } catch (e) { if (u && !u.email) { const free = hold(); if (old) await quiet(lim(B.remove(at + '/h'), 5000)); if (save.nick) await quiet(named()); free(); } throw e; }
     if (old) rec.g = ''; took(); itsOwn(); await quiet(lim(N.sync(), 9000));
   });
   /* Logging out: first the account has to have everything, then the progress leaves this device. If that does not work he stays logged in, and nothing is lost.
@@ -10924,19 +10940,58 @@ const Net = (() => {
     await quiet((B ? lim(B.logout(), 6000) : Promise.reject(new Error('later'))).then(() => { rec.out = false; keep(); })); done(); if (acting === p) acting = null; setState('off'); tell(N.onSaved); return { ok: true };      // (else it is ended at the next start: rec.out)
   };
   N.copy = () => !N.email && !!owner(rec);                              // this progress belongs to an account, but he is not logged in
+/* online/net/my-name.js: my name, which nobody else has (part of Net) */
+
+  /* ---------- my name ----------
+       name  { key: uid }              whose name this is
+       nick  { uid: { n, k, a } }      how somebody is called, the key of it, a: he has an account
+     Everything else online that carries a name (seen, board, arena, chat, invitations, rooms) is only taken by the database when it is the name in nick.
+     An account keeps its name for good. The name of a guest is free again when he was not here for two weeks */
+  const NAME_OLD = 14 * 864e5; let nick1 = null, naming = null; N.onName = null;
+  N.nick = () => (nick1 && nick1.uid === N.uid && nick1.n) || cleanName(save.nick);
+  async function nickNow() {
+    const uid = N.uid; if (nick1 && nick1.uid === uid) return nick1; const v = await lim(B.get('nick/' + uid), 8000); if (N.uid !== uid) throw new Error('user');
+    return (nick1 = { uid, n: (v && v.n) || '', k: (v && v.k) || '', a: !!(v && v.a) });
+  }
+  /* '': the name is mine now, 'taken': somebody else has it, 'no': nobody may have it */
+  async function claim(n) {
+    const uid = N.uid, k = nameKey(n), my = await nickNow(), a = !!N.email; if (!k || (nameKept(n) && uid !== owner1())) return 'no'; if (my.n === n && my.a === a) return '';
+    const o = {};
+    if (my.k !== k) {
+      const his = await lim(B.get('name/' + k), 8000);
+      if (his && his !== uid) { const [h, s] = await lim(Promise.all([B.get('nick/' + his), B.get('seen/' + his)]), 8000); if ((h && h.a) || (s && B.time() - s.t < NAME_OLD)) return 'taken'; if (h) o['nick/' + his] = null; }
+      else if (!his) { const L = await N.players(); if (L && L.some((p) => p.uid !== uid && nameKey(p.n) === k && B.time() - p.t < NAME_OLD)) return 'taken'; }      // (somebody from the time before, who was not here since)
+      o['name/' + k] = uid; if (my.k) o['name/' + my.k] = null;
+    }
+    const put = (acc) => lim(B.both(Object.assign({ ['nick/' + uid]: { n, k, a: acc }, ['seen/' + uid]: { n, t: B.TS } }, o)), 8000).then(() => { nick1 = { uid, n, k, a: acc }; folk1 = null; return ''; });
+    const no = (e) => { if (/denied/i.test(e.message)) return 'taken'; throw e; };      // (somebody was quicker)
+    return put(a).catch((e) => (a && /denied/i.test(e.message) ? put(false) : Promise.reject(e))).catch(no);      // (right after a guest has become an account the server still takes him for a guest)
+  }
+  /* before anything with a name goes out. Whoever finds his name taken gets one with a number and is asked for a new one (N.onName). While only the login got lost the name on this
+     device is the account's, so the guest that plays meanwhile has a number too, and nobody is asked */
+  const named = () => naming || (naming = name1().finally(() => { naming = null; }));
+  async function name1() {
+    const uid = N.uid, own = N.ownHere(), want = save.nick && (own || !N.email) ? nameTidy(save.nick) : ''; await nickNow(); let why = want ? await claim(want) : '';      // (an account whose progress is not here yet keeps its name) if (!why && want) { if (own && save.nick !== want) { save.nick = want; persist(); } return; }
+    for (let i = 0; i < 6 && !nick1.n; i++) await claim((save.lang === 'tr' ? 'Şövalye ' : 'Knight ') + rid(4, '123456789')); if (N.uid !== uid || !own || !save.nick || !nick1.n) return;
+    const old = save.nick; save.nick = nick1.n; persist(); tell(N.onName, old, why || 'no');
+  }
+  /* he has typed a name: '' good, 'taken', 'no', 'net': no connection, then it is settled later */
+  N.name = async (n) => { if (!nameKey(n) || (nameKept(n) && N.meId() !== owner1())) return 'no'; try { return await lim(on(() => (naming || Promise.resolve()).then(() => claim(n))), 9000); } catch (e) { return 'net'; } };
+  /* a guest who logs in to his account leaves nothing behind: his name is free, and nobody meets him in a list */
+  async function nameOff() { const my = await nickNow(), uid = N.uid; if (my.k) await lim(B.both({ ['name/' + my.k]: null, ['nick/' + uid]: null, ['seen/' + uid]: null }), 5000); nick1 = null; }
 /* online/net/arena-room.js: the arena's people, chat and invitations (part of Net) */
 
   /* ---------- the arena: who is here, where they walk, what they say, and invitations to a duel ---------- */
   const FRESH = 90000, SEATS = 12, CALL = 30000;                   // somebody who gave no sign for 90 s is gone; people in one room; how long an invitation waits
   const num = (v, a, b) => (typeof v === 'number' && v === v ? clamp(v, a, b) : 0), r1 = (v) => Math.round(num(v, 0, 4000) * 10) / 10, r2 = (v) => Math.round(num(v, -1, 1) * 100) / 100;
-  const looks = (l) => packLook(unpackLook(l)), self = () => ({ u: N.uid, n: cleanName(save.nick), l: packLook(save.look) });
+  const looks = (l) => packLook(unpackLook(l)), self = () => ({ u: N.uid, n: N.nick(), l: packLook(save.look) });
   const person = (uid, v) => (v && typeof v === 'object' && typeof v.t === 'number' ? { uid, n: cleanName(v.n), l: N.fair(v.l, uid), x: num(v.x, 0, 4000), y: num(v.y, 0, 4000), dx: num(v.dx, -1, 1), dy: num(v.dy, -1, 1), f: num(v.f, -99, 99), k: int(v.k, 999999), b: v.b === true, t: v.t, age: Math.max(0, (B.time() - v.t) / 1000) } : null);
   let room = null;
   N.arenaJoin = async (me, on) => {
     if (room) await quiet(room.leave()); if (!(await N.ready())) return null;
     const free = hold(), uid = N.uid;
     try {
-      if (await up(9000)) for (let i = 1; i <= 9; i++) {
+      if (await up(9000)) await named(); if (live) for (let i = 1; i <= 9; i++) {
         const at = 'arena/r' + i, my = at + '/p/' + uid, here = () => lim(B.get(at + '/p'), 6000).then((o) => Object.keys(o || {}).filter((u) => u !== uid && B.time() - o[u].t < FRESH).length);
         if (await here() >= SEATS) continue;
         const R = openRoom(at, my, me, on || {}, uid, free); await lim(R.enter(), 6000);
@@ -10947,7 +11002,7 @@ const Net = (() => {
     free(); return null;
   };
   function openRoom(at, my, me, on, uid, free) {
-    const people = {}, asked = {}, mine = [], offs = [], who = { n: cleanName(me.n), l: looks(me.l), k: int(me.k, 999999) }; let b = false, here = true, wroteAt = 0, moveT = 0, sayAt = -1e9, out = null;
+    const people = {}, asked = {}, mine = [], offs = [], who = { n: N.nick(), l: looks(me.l), k: int(me.k, 999999) }; let b = false, here = true, wroteAt = 0, moveT = 0, sayAt = -1e9, out = null;
     let cur = { x: r1(me.x), y: r1(me.y), dx: 0, dy: 0, f: num(me.f, -99, 99) || 1 }, sent = cur;
     const enter = () => { wroteAt = clock(); sent = cur; quiet(B.bye(my)); return B.set(my, Object.assign({ b, t: B.TS }, who, cur)); };
     const write = () => { clearTimeout(moveT); moveT = 0; if (!here || !live) return; wroteAt = clock(); sent = cur; B.update(my, Object.assign({ t: B.TS }, cur)).catch(() => { if (here && live) quiet(enter()); }); };   // (refused: our entry got lost, so write all of it)
@@ -11064,7 +11119,7 @@ const Net = (() => {
   const foeOf = (v) => (v && typeof v === 'object' && typeof v.u === 'string' ? { uid: v.u.slice(0, 128), n: cleanName(v.n), l: looks(v.l) } : null);
   /* o.only: the only one who may come in (an invitation), o.once: give up when the line to the first guest does not work, o.offer: it is for a trade, and this is offered */
   async function host(o) {
-    if (!(await N.ready())) return null; const free = hold(); if (!(await up(9000))) { free(); return null; }
+    if (!(await N.ready())) return null; const free = hold(); if (!(await up(9000))) { free(); return null; } await quiet(named());
     const me = self(), offs = [], put = (g) => B.set(at, Object.assign({ h: me, t: B.TS }, g ? { g } : null, o && o.offer ? { s: { h: { wo: o.offer } } } : null)); let at = '', code = '', over = false, given = false, guest = null, link = null, end;
     for (let k = 0; ; k++) {
       do code = rid(CODE, ABC); while (cleanChat(code) !== code); at = 'duel/' + code;
@@ -11088,7 +11143,7 @@ const Net = (() => {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const no = (err) => { if (free) free(); return { ok: false, link: null, err }; }; let free = null;
     if (code.length < 4 || code.length > 8) return no('nocode');
     try {
-      if (!(await N.ready())) return no('net'); free = hold(); if (!(await up(9000))) return no('net');
+      if (!(await N.ready())) return no('net'); free = hold(); if (!(await up(9000))) return no('net'); await named();
       const at = 'duel/' + code, stand = () => B.update(at, { g: null, s: null, m: null }); let seat = '';  // I stand up again and leave the room as clean as it was
       const look = async () => { const v = await lim(B.get(at), 7000), foe = v && foeOf(v.h); seat = (v && v.g && v.g.u) || ''; return !foe || B.time() - v.t > OLD ? 'nocode' : seat ? 'full' : foe; };
       let foe = await look(); if (seat === N.uid && sat === code) { await lim(stand(), 7000); foe = await look(); }      // (only what this page did: on my other device I may be fighting there)
@@ -11265,49 +11320,84 @@ const Net = (() => {
   }
 /* online/net/leaderboard.js: the leaderboard and the week's best player (part of Net) */
 
-  /* ---------- the leaderboard ---------- */
-  let row = null, rowT = 0, posted = '', posting = Promise.resolve(), tops = {};
-  N.stats = (r) => { row = r; if (!rowT) rowT = setTimeout(post, 10000); };
-  const post = () => (posting = posting.then(postRow));
+  /* ---------- the leaderboard ----------
+     A page writes its own row, so the rules of the database believe nothing of it that cannot be true:
+       players beaten (k, wk, pw)  grow by one at a time, and only together with a fight that the other one has told of himself:
+                                   foe { me: { him: { t, d, n: fights with me that day, y: he admits that he has lost, u: used } } }
+                                   He writes it when the fight begins and y when he falls. Without y (he just left) it counts after a minute. 20 a day at most with the same player
+       coins (m)                   grow by MONEY_DAY a day at most (md the day, mb how many there were when it began). Whoever earned more catches up the next days
+     Whoever cheats all the same can be taken off by the owner (adm/ban) */
+  const MONEY_DAY = 5000, FOE_DAY = 20, FOE_WAIT = 62000, FOE_OLD = 86e6;
+  let row = null, rowT = 0, posted = '', posting = Promise.resolve(), tops = {}, mine1 = null, won = null;
+  const wins = () => { if (!won || won.u !== N.uid) { const o = shelf('won'); won = { u: N.uid, L: o.u === N.uid && Array.isArray(o.L) ? o.L.filter((q) => q && typeof q.f === 'string' && typeof q.t === 'number').slice(-20) : [] }; } return won.L; }, winsKeep = () => store.set('won', won);
+  /* r: what the row should say, foe: whom I have just beaten */
+  N.stats = (r, foe) => { row = r; if (foe && N.uid && !(rec.u && !N.email)) { wins().push({ f: foe, t: B.time() }); winsKeep(); } if (!rowT || foe) { clearTimeout(rowT); rowT = setTimeout(post, foe ? 1200 : 10000); } };
+  const post = () => (posting = posting.then(postRow).catch(() => {}));
   N.rowId = () => (!N.email && rec.u) || N.uid;                    // whose row is mine: if only the login got lost it is still the account's
-  async function postRow() {
-    clearTimeout(rowT); rowT = 0; if (!N.email && rec.u) row = null; if (!row || !(await N.ready())) return; const r = row, uid = N.uid, C = save.career; row = null; if (!r) return;
-    let wk = int(r.wk, 999999999); if (!(wk % 100000)) wk = C.weekKills ? C.week * 100000 + C.weekKills : 0;       // nobody beaten this week yet: last week's best keeps the statue until somebody is
-    const v = { n: cleanName(r.n), k: int(r.k, 999999), m: int(r.m, 99999999), s: int(r.s, 9999999), wk, l: looks(r.l) }, pw = int(C.pw, 999999999); if (pw) v.pw = pw; const text = uid + JSON.stringify(v); if (text === posted) return;
-    const free = hold(); try { if (!(await up(9000))) throw new Error('offline'); await lim(B.set('board/' + uid, Object.assign({ t: B.TS }, v)), 8000).catch((e) => { if (!v.pw || !/denied/i.test(e.message)) throw e; delete v.pw; return lim(B.set('board/' + uid, Object.assign({ t: B.TS }, v)), 8000); }); posted = text; tops = {}; if (!N.email && rec.g !== uid) { rec.g = uid; keep(); } } catch (e) { row = row || r; } finally { free(); }
+  const dayNo = () => Math.floor(B.time() / 864e5), weekNo = () => weekId(B.time());
+  /* the next row: old is what the database has, r what I have, win: one more beaten */
+  function nextRow(old, r, win) {
+    const o = old || {}, k = int(o.k, 999999) + (win ? 1 : 0), W = weekNo() * 100000, wk = int(o.wk, 999999999), d = dayNo(), mb = o.md === d ? int(o.mb, 99999999) : int(o.m, 99999999), pw = win && wk && wk < W ? wk : int(o.pw, 999999999);
+    const v = { n: N.nick(), k, wk: !win ? wk : wk >= W ? wk + 1 : W + 1, m: Math.min(int(r.m, 99999999), mb + MONEY_DAY), md: d, mb, s: int(Math.floor(r.s / 1e6), 4) * 1e6 + k, l: looks(r.l) }; if (pw) v.pw = pw; if (win) v.f = win; return v;
   }
-  const boardRow = ([uid, v]) => (v && typeof v === 'object' ? { uid, n: cleanName(v.n), k: int(v.k, 999999), m: int(v.m, 99999999), s: int(v.s, 9999999), wk: int(v.wk, 999999999), l: N.fair(v.l, uid) } : null);
+  async function postRow() {
+    clearTimeout(rowT); rowT = 0; if (!N.email && rec.u) row = null; if (!row || !(await N.ready())) return; const r = row, uid = N.uid, at = 'board/' + uid; if (!r || N.banned(uid)) { row = null; return; }
+    const free = hold(); try {
+      if (!(await up(9000))) throw new Error('offline'); await named(); let old = await lim(B.get(at), 8000), wait = 0; if (N.uid !== uid) return;
+      for (const q of wins().slice()) {      // (usually one; more when the line was broken for a while)
+        const T = await lim(B.get('foe/' + uid + '/' + q.f), 8000), age = T ? B.time() - T.t : 0, off = () => { const i = wins().indexOf(q); if (i >= 0) wins().splice(i, 1); winsKeep(); };
+        if (!T || T.u || age > FOE_OLD) { off(); continue; } if (!T.y && age < FOE_WAIT) { wait = Math.min(wait || 8000, Math.max(2500, FOE_WAIT - age)); continue; }
+        const v = nextRow(old, r, q.f); try { await lim(B.both({ [at]: Object.assign({ t: B.TS }, v), ['foe/' + uid + '/' + q.f + '/u']: true }), 8000); old = v; posted = ''; tops = {}; off(); } catch (e) { if (!/denied/i.test(e.message)) throw e; q.no = (q.no || 0) + 1; if (q.no > 2) off(); else wait = 4000; }
+      }
+      const v = nextRow(old, r), text = uid + JSON.stringify(v); if (text !== posted && (v.k || v.m)) { await lim(B.set(at, Object.assign({ t: B.TS }, v)), 8000); posted = text; tops = {}; }
+      mine1 = boardRow([uid, v]); if (row === r && !wait) row = null; if (wait) rowT = setTimeout(post, wait); if (!N.email && rec.g !== uid) { rec.g = uid; keep(); }
+    } catch (e) { if (!/denied/i.test(e.message)) row = row || r; else if (row === r) row = null; } finally { free(); }
+  }
+  /* what the two of a 1v1 tell about each other: on when it begins; then lost: I have lost, or over: it does not count for him (I have won, or it came to nothing) */
+  N.fight = (u, what) => {
+    if (!u || u === N.uid) return Promise.resolve(false);
+    return on(async (me) => {
+      const at = 'foe/' + u + '/' + me; if (what !== 'on') { await B.set(at + (what === 'lost' ? '/y' : '/u'), true); return true; }
+      const o = await B.get(at), d = dayNo(), n = o && o.d === d ? int(o.n, 99) + 1 : 1; if (n > FOE_DAY) return false; await B.set(at, { t: B.TS, d, n }); return true;
+    }).catch(() => false);
+  };
+  const boardRow = ([uid, v]) => (v && typeof v === 'object' ? { uid, n: cleanName(v.n), k: int(v.k, 999999), m: int(v.m, 99999999), s: int(v.s, 9999999), wk: int(v.wk, 999999999), l: N.fair(v.l, uid), h: v.h === true } : null);
+  /* my own row as the others see it; zeros when there is none yet */
+  N.myRow = () => (mine1 && mine1.uid === N.rowId() ? mine1 : { uid: N.rowId(), n: N.nick(), k: 0, m: 0, s: 0, wk: 0, l: packLook(save.look) });
   async function board(by, n, age) {
     await quiet(lim(row ? post() : posting, 5000));                // my own news first
     const key = by + n, T = tops, hit = T[key]; if (hit && clock() - hit.t < age) return hit.L; if (!(await N.ready())) return null;
-    const free = hold(); try { if (!(await up(9000))) return null; const L = (await lim(B.top('board', by, n), 8000)).map(boardRow).filter((p) => p && p[by] > 0); T[key] = { t: clock(), L }; return L; } catch (e) { return null; } finally { free(); }
+    const free = hold(); try {
+      if (!(await up(9000))) return null; const me = N.rowId(), [L0, own] = await Promise.all([lim(B.top('board', by, n), 8000), mine1 && mine1.uid === me ? null : quiet(lim(B.get('board/' + me), 8000))]); if (own) mine1 = boardRow([me, own]);
+      const L = L0.map(boardRow).filter((p) => p && p[by] > 0 && !p.h && !N.banned(p.uid)); T[key] = { t: clock(), L }; return L;      // (h: a guest who has logged in to an account meanwhile)
+    } catch (e) { return null; } finally { free(); }
   }
   /* null: no connection */
   N.top = async (by, n) => { const L = await board(['k', 'm', 's'].includes(by) ? by : 'k', clamp(n | 0 || 20, 1, 100), 20000); return L && L.map((p) => ({ uid: p.uid, n: p.n, k: p.k, m: p.m, s: p.s, l: p.l })); };
-  N.best = async () => { const L = await board('wk', 1, 20000), p = L && L[0]; return p && p.wk % 100000 ? { uid: p.uid, n: p.n, wk: Math.floor(p.wk / 100000), kills: p.wk % 100000, l: p.l } : null; };
+  N.best = async () => { const L = await board('wk', 5, 20000), p = L && L[0]; return p && p.wk % 100000 ? { uid: p.uid, n: p.n, wk: Math.floor(p.wk / 100000), kills: p.wk % 100000, l: p.l } : null; };
 /* online/net/club.js: VIP and ADMIN, presents, news, double coins, friends and their messages, last week's best (part of Net) */
 
   /* ---------- the club ----------
      OWNER: the account of the owner of the game. Only it may write what stands in "adm": the rules of the database see to that, a changed page cannot.
-       adm      { vip: { uid: true }, gold: double coins, sale: 20 % off, news: { id, m, t }, rain: { id, t } }     everybody online reads it
+       adm      { vip: { uid: true }, ban: { uid: true } off the leaderboard, gold: double coins, sale: 20 % off, news: { id, m, t }, rain: { id, t } }     everybody online reads it
        seen     { uid: { n, t } }        who was here when: for "online", "last seen" and for finding a player by name
        gift     { uid: { id: { k, n, t } } }   presents that wait for a player; he takes them out himself
        friend   { uid: { other: { n, s: 'ask' he asks me | 'sent' I asked him | 'ok', t, m: his last message, r: what I have read } } }
        msg      { uid_uid: { id: { u, o, m, t } } }   what two friends write to each other (the smaller uid first) */
   const OWNER = 'n5tZs2OOg8Xfjuxa0fFOv7N3TZ92', HERE = 200000;      // HERE: whoever gave a sign in the last 200 s is online
   const owner1 = () => (MOCK ? (B && B.owner ? B.owner() : '') : OWNER);
-  const CL = Object.assign({ vip: {}, gold: false, sale: false, news: null, rain: null, at: 0 }, shelf('club'));
+  const CL = Object.assign({ vip: {}, ban: {}, gold: false, sale: false, news: null, rain: null, at: 0 }, shelf('club'));
   N.onClub = null; N.onPresent = null; N.onFriends = null;
   N.clubOf = (uid) => (!uid ? '' : uid === owner1() ? 'admin' : CL.vip[uid] ? 'vip' : '');
   N.meId = () => N.uid || rec.u || '';
   N.mine = () => N.clubOf(N.meId());
-  N.isVip = () => !!CL.vip[N.meId()];
+  N.isVip = () => !!CL.vip[N.meId()]; N.banned = (uid) => !!(CL.ban && CL.ban[uid]);
   N.ownHere = () => N.state === 'on' && !!N.uid && (rec.u ? rec.u === N.uid : !N.email);      // is what is played here the progress of the one who is logged in now?
   const fresh1 = () => Date.now() - CL.at < 36e5;                    // (double coins and the sale: not for ever when somebody goes offline meanwhile)
   N.goldOn = () => CL.gold && fresh1(); N.saleOn = () => CL.sale && fresh1(); N.news = () => CL.news; N.rain = () => CL.rain; N.time = () => Date.now() + clockAhead;
   function take(v) {
-    v = v && typeof v === 'object' ? v : {}; const w = v.news, r = v.rain, vip = {}; for (const u of Object.keys(v.vip || {})) if (v.vip[u] === true) vip[u] = true;
-    Object.assign(CL, { vip, gold: v.gold === true, sale: v.sale === true, news: w && typeof w.m === 'string' && w.m && typeof w.id === 'string' ? { id: w.id.slice(0, 12), m: w.m.slice(0, 240), t: +w.t || 0 } : null, rain: r && typeof r.id === 'string' && /^\w{4,12}$/.test(r.id) && typeof r.t === 'number' ? { id: r.id, t: r.t } : null, at: Date.now() });
+    v = v && typeof v === 'object' ? v : {}; const w = v.news, r = v.rain, yes = (o) => Object.fromEntries(Object.keys(o || {}).filter((u) => o[u] === true).map((u) => [u, true])), vip = yes(v.vip);
+    Object.assign(CL, { vip, ban: yes(v.ban), gold: v.gold === true, sale: v.sale === true, news: w && typeof w.m === 'string' && w.m && typeof w.id === 'string' ? { id: w.id.slice(0, 12), m: w.m.slice(0, 240), t: +w.t || 0 } : null, rain: r && typeof r.id === 'string' && /^\w{4,12}$/.test(r.id) && typeof r.t === 'number' ? { id: r.id, t: r.t } : null, at: Date.now() });
     store.set('club', CL); tell(N.onClub);
   }
   /* somebody's look as it may be: the members' things only on members */
@@ -11321,7 +11411,8 @@ const Net = (() => {
     try {
       if (!(await up(9000)) || N.uid !== uid) return false;
       const known1 = !N.email || (await N.sync()).ok; if (N.uid !== uid) return false;      // (what another device of this account has got already must be known first)
-      await Promise.all([lim(B.get('adm'), 8000).then(take), save.nick ? B.set('seen/' + uid, { n: cleanName(save.nick), t: B.TS }) : null, known1 ? presents(uid) : null, N.friendsLoad()].map(quiet));
+      if (save.nick) await quiet(named()); if (N.uid !== uid) return false;
+      await Promise.all([lim(B.get('adm'), 8000).then(take), save.nick && nick1 && nick1.n ? B.set('seen/' + uid, { n: N.nick(), t: B.TS }) : null, known1 ? presents(uid) : null, N.friendsLoad()].map(quiet));
       if (known1) { vipGold(); await quiet(weekPrize()); } return true;
     } finally { free(); }
   }
@@ -11366,7 +11457,7 @@ const Net = (() => {
   N.players = async (again) => {
     if (folk1 && !again && clock() - folkT < 60000) return folk1;
     try {      // whoever gave a sign of life, and whoever only stands on the leaderboard because he was not here since (nobody has to be online to be found)
-      const [S, R] = await on(() => Promise.all([B.top('seen', 't', 300), B.top('board', 'm', 300).catch(() => [])])), all = new Map(); for (const [uid, v] of [...R, ...S]) if (v && typeof v === 'object' && v.n) all.set(uid, v);
+      const [S, R] = await on(() => Promise.all([B.top('seen', 't', 300), B.top('board', 'm', 300).catch(() => [])])), all = new Map(); for (const [uid, v] of [...R, ...S]) if (v && typeof v === 'object' && v.n && !v.h) all.set(uid, v);
       folk1 = [...all].map(([uid, v]) => ({ uid, n: cleanName(v.n), t: +v.t || 0, on: S.some((q) => q[0] === uid) && N.time() - (+v.t || 0) < HERE, club: N.clubOf(uid) })).sort((a, b) => b.t - a.t); folkT = clock(); return folk1;
     } catch (e) { return null; }
   };
@@ -11382,9 +11473,9 @@ const Net = (() => {
   };
   const friendDo = (fn) => on(fn).then(() => true, () => false).then(async (ok) => { await quiet(on(() => N.friendsLoad())); return ok; });
   N.friendAdd = (u, n) => friendDo(async (me) => {
-    if (u === me) throw new Error('me'); const old = await B.get('friend/' + me + '/' + u); if (old && old.s === 'ok') return;
-    if (old && old.s === 'ask') { await B.update('friend/' + me + '/' + u, { s: 'ok' }); await B.set('friend/' + u + '/' + me, { n: cleanName(save.nick), s: 'ok', t: B.TS }); return; }
-    await B.set('friend/' + me + '/' + u, { n: cleanName(n), s: 'sent', t: B.TS }); await B.set('friend/' + u + '/' + me, { n: cleanName(save.nick), s: 'ask', t: B.TS });
+    if (u === me) throw new Error('me'); await named(); const old = await B.get('friend/' + me + '/' + u); if (old && old.s === 'ok') return;
+    if (old && old.s === 'ask') { await B.update('friend/' + me + '/' + u, { s: 'ok' }); await B.set('friend/' + u + '/' + me, { n: N.nick(), s: 'ok', t: B.TS }); return; }
+    await B.set('friend/' + me + '/' + u, { n: cleanName(n), s: 'sent', t: B.TS }); await B.set('friend/' + u + '/' + me, { n: N.nick(), s: 'ask', t: B.TS });
   });
   N.friendDrop = (u) => friendDo(async (me) => { await quiet(B.remove('friend/' + u + '/' + me)); await B.remove('friend/' + me + '/' + u); });
   /* the talk with one friend: fn gets every line { me, m, t }, older ones first. He need not be online: the lines wait for him */
@@ -11414,9 +11505,10 @@ const Net = (() => {
     flag: (name, v) => mustOwn(() => B.set('adm/' + (name === 'sale' ? 'sale' : 'gold'), !!v)).then(again),
     rain: () => mustOwn(async () => { const old = CL.rain; if (old) await quiet(B.remove('rain/' + old.id)); await B.set('adm/rain', { id: 'r' + rid(7), t: N.time() + 60000 }); }).then(again),
     vip: (u, v) => mustOwn(() => (v ? B.set('adm/vip/' + u, true) : B.remove('adm/vip/' + u))).then(again),
+    ban: (u, v) => mustOwn(() => (v ? B.both({ ['adm/ban/' + u]: true, ['board/' + u]: null }) : B.remove('adm/ban/' + u))).then((ok) => { tops = {}; return again(ok); }),      // off the leaderboard for good: his row is deleted and the rules take no new one
     look: (u) => mustOwn(async () => {      // everything about one player: his save (only accounts have one up there), his row, when he was here
       const [s, b, t] = await Promise.all([quiet(B.get('saves/' + u)), quiet(B.get('board/' + u)), quiet(B.get('seen/' + u))]); let p = null; try { p = s && read(JSON.parse(s.d).s); } catch (e) { /* broken */ }
-      return { uid: u, save: p, row: b ? boardRow([u, b]) : null, t: t ? +t.t || 0 : 0, club: N.clubOf(u), vip: !!CL.vip[u] };
+      return { uid: u, save: p, row: b ? boardRow([u, b]) : null, t: t ? +t.t || 0 : 0, club: N.clubOf(u), vip: !!CL.vip[u], ban: N.banned(u) };
     })
   };
   /* the golden rain: who is first at a coin has it (the database takes only one name for each) */
@@ -11459,33 +11551,47 @@ function netMock(Q) {
   const fill = (v) => { if (!v || typeof v !== 'object') return v; if (v['.sv']) return time(); const r = {}; for (const k in v) { const x = fill(v[k]); if (x === undefined) throw new Error('undefined in ' + k); if (x !== null) r[k] = x; } return Object.keys(r).length ? r : null; };
   function plant(o, p, v) { const k = p.split('/'), a = [o]; for (let i = 0; i < k.length - 1; i++) { if (!o[k[i]] || typeof o[k[i]] !== 'object') o[k[i]] = {}; a.push(o = o[k[i]]); } if (v === null) delete o[k[k.length - 1]]; else o[k[k.length - 1]] = v; for (let i = k.length - 1; i > 0; i--) if (!Object.keys(a[i]).length) delete a[i - 1][k[i - 1]]; }
 
-  /* the rules: [the entry, who may write it (user, ids, before, after, path), how the whole entry has to look] */
+  /* the rules: [the entry, who may write it (user, ids, before, after, path, the database before and after), how the whole entry has to look (after, user, the database before and after, ids, before)] */
   const str = (a, b) => (v) => typeof v === 'string' && v.length >= a && v.length <= b, nr = (a, b) => (v) => typeof v === 'number' && v >= a && v <= b, past = (v) => typeof v === 'number' && v <= time(), num = (v) => typeof v === 'number';
   const obj = (must, may) => (v, u) => !!v && typeof v === 'object' && Object.keys(must).every((k) => k in v) && Object.keys(v).every((k) => { const f = must[k] || (may && may[k]); return !!f && f(v[k], u); });
+  const all = (...F) => (...a) => F.every((f) => f(...a)), called = (db, u) => (dig(db, 'nick/' + u) || {}).n, myName = (v, u, db, neu) => v.n === called(neu, u), day = () => Math.floor(time() / 864e5), yes = (v) => v === true;
+  const seat = (v, u, a, db, h) => !v || ((v.u === u || (a && a.u === v.u) || (h && h === u)) && (v.n === called(db, v.u) || (!!a && a.n === v.n && a.u === v.u)));
+  const fightRow = (v, u, db, neu, m, a) => {      // a row of the leaderboard: see board/$uid in the rules
+    const o = a || {}, k = o.k || 0, wk = o.wk || 0, W = Math.floor((Math.floor(time() / 864e5) + 3) / 7) * 100000, F = v.f ? dig(db, 'foe/' + u + '/' + v.f) : null, mb = !a ? 0 : o.md === day() ? o.mb : o.m;
+    if (v.md !== day() || v.mb !== mb || v.m > mb + 5000 || v.s % 1e6 !== v.k) return false; if (v.k === k && v.wk === wk && v.pw === o.pw) return true;
+    return v.k === k + 1 && v.wk === (wk >= W ? wk + 1 : W + 1) && (v.pw === o.pw || v.pw === o.wk) && !!F && !F.u && (dig(neu, 'foe/' + u + '/' + v.f) || {}).u === true && F.t > time() - 864e5 && (F.y === true || F.t < time() - 6e4);
+  };
   const kids = (f) => (v) => !!v && typeof v === 'object' && Object.values(v).every((x) => f(x)), who = obj({ u: str(0, 1e9), n: str(1, 14), l: str(0, 60) }), own = (u, m) => u === m[2], side = (f) => obj({}, { h: f, g: f });
   const boss = () => (load(USERS)['owner@example.com'] || {}).uid || '-', okFriend = (db, a, b) => (dig(db, 'friend/' + a + '/' + b) || {}).s === 'ok';      // (in the tests the account owner@example.com is the owner of the game)
   const RULES = [
-    [/^(adm)(?=\/|$)/, (u) => u === boss(), obj({}, { vip: kids((x) => x === true), gold: (v) => typeof v === 'boolean', sale: (v) => typeof v === 'boolean', news: obj({ id: str(1, 12), m: str(1, 240), t: past }), rain: obj({ id: str(4, 12), t: num }) })],
-    [/^(seen\/([^/]+))/, own, obj({ n: str(1, 14), t: past })],
+    [/^(name\/([a-z0-9]+))$/, (u, m, a, b, p, db, neu) => (b ? b === u && (!a || a === u || (!(dig(db, 'nick/' + a) || {}).a && !dig(neu, 'nick/' + a) && !((dig(db, 'seen/' + a) || {}).t >= time() - 14 * 864e5))) : a === u || u === boss()), (v, u, db, neu, m) => v === u && (dig(neu, 'nick/' + u) || {}).k === m[2]],
+    [/^(nick\/([^/]+))$/, (u, m, a, b, p, db, neu) => (u === m[2] && (!!b || !a || dig(neu, 'name/' + a.k) !== u)) || (!b && !!a && dig(neu, 'name/' + a.k) === u),
+      (v, u, db, neu, m, a) => str(1, 14)(v.n) && /^[a-z0-9]+$/.test(v.k) && v.k === nameKey(v.n) && (u === boss() || !nameKept(v.n)) && (v.a === false || (v.a === true && !!me.email)) && dig(neu, 'name/' + v.k) === u && (!a || a.k === v.k || dig(neu, 'name/' + a.k) !== u)],
+    [/^(foe\/([^/]+)\/([^/]+))$/, (u, m, a, b) => u === m[3] && m[2] !== m[3] && !!b, all(obj({ t: num, d: num, n: num }), (v, u, db, neu, m, a) => Math.abs(v.t - time()) < 50 && v.d === day() && v.n === (a && a.d === v.d ? a.n + 1 : 1) && v.n <= 20)],
+    [/^(foe\/([^/]+)\/([^/]+))\/y$/, (u, m, a, b) => u === m[3] && !!a && !!b && b.y === true, () => true],
+    [/^(foe\/([^/]+)\/([^/]+))\/u$/, (u, m, a, b) => (u === m[2] || u === m[3]) && !!a && !a.u && !!b && b.u === true, () => true],
+    [/^(adm)(?=\/|$)/, (u) => u === boss(), obj({}, { vip: kids((x) => x === true), ban: kids(yes), gold: (v) => typeof v === 'boolean', sale: (v) => typeof v === 'boolean', news: obj({ id: str(1, 12), m: str(1, 240), t: past }), rain: obj({ id: str(4, 12), t: num }) })],
+    [/^(seen\/([^/]+))/, own, all(obj({ n: str(1, 14), t: past }), myName)],
     [/^(gift\/([^/]+)\/([^/]+))/, (u, m, a, b) => u === boss() || (u === m[2] && !b), obj({ k: str(1, 24), n: nr(1, 99), t: past })],
     [/^(rain\/\w+\/(\d+))/, (u, m, a, b) => u === boss() || (!a && b === u), (v) => typeof v === 'string'],
     [/^(rain\/\w+)$/, (u, m, a, b) => u === boss() && !b, () => true],
-    [/^(friend\/([^/]+)\/([^/]+))/, (u, m, a, b) => u === m[2] || (u === m[3] && (!b || (!a && b.s === 'ask') || (!!a && (a.s === b.s || (a.s === 'sent' && b.s === 'ok'))))), obj({ n: str(1, 14), s: (v) => ['ask', 'sent', 'ok'].includes(v), t: past }, { m: past, r: past })],
+    [/^(friend\/([^/]+)\/([^/]+))/, (u, m, a, b, p, db) => u === m[2] || (u === m[3] && (!b || (a && a.n === b.n) || b.n === called(db, u)) && (!b || (!a && b.s === 'ask') || (!!a && (a.s === b.s || (a.s === 'sent' && b.s === 'ok'))))), obj({ n: str(1, 14), s: (v) => ['ask', 'sent', 'ok'].includes(v), t: past }, { m: past, r: past })],
     [/^(msg\/([^/_]+)_([^/]+)\/([^/]+))/, (u, m, a, b, p, db) => (u === m[2] || u === m[3]) && (b ? !a && b.u === u && b.o === (u === m[2] ? m[3] : m[2]) && okFriend(db, b.o, u) : true), obj({ u: str(1, 40), o: str(1, 40), m: str(1, 80), t: past })],
     [/^(saves\/([^/]+))/, own, obj({ d: str(0, 20000), r: num, t: past })],
-    [/^(board\/([^/]+))/, own, obj({ n: str(1, 14), k: nr(0, 999999.99), m: nr(0, 99999999.99), s: nr(0, 9999999.99), wk: nr(0, 999999999.99), l: str(0, 60), t: past }, { pw: nr(0, 999999999.99) })],
-    [/^(arena\/r[1-9]\/p\/([^/]+))/, own, obj({ n: str(1, 14), x: nr(0, 4000), y: nr(0, 4000), l: str(0, 60), t: past }, { dx: nr(-1, 1), dy: nr(-1, 1), f: num, k: num, b: (v) => typeof v === 'boolean' })],
-    [/^(arena\/r[1-9]\/chat\/([^/]+))/, (u, m, a, b) => (!a && !!b && b.u === u) || (!!a && a.u === u && !b), obj({ u: (v, u) => v === u, n: str(1, 14), m: str(1, 80), t: past })],
-    [/^(inv\/([^/]+)\/([^/]+))/, (u, m) => u === m[2] || u === m[3], obj({ n: str(1, 14), c: str(0, 8), t: past }, { l: str(0, 60), a: str(0, 4) })],
+    [/^(board\/([^/]+))$/, (u, m, a, b, p, db) => (own(u, m) && !dig(db, 'adm/ban/' + u)) || (u === boss() && !b), all(obj({ n: str(1, 14), k: nr(0, 999999.99), m: nr(0, 99999999.99), md: num, mb: num, s: nr(0, 4999999.99), wk: nr(0, 999999999.99), l: str(0, 60), t: past }, { pw: nr(0, 999999999.99), f: str(1, 128), h: (v) => typeof v === 'boolean' }), myName, fightRow)],
+    [/^(board\/([^/]+))\/h$/, own, (v) => 'md' in v],
+    [/^(arena\/r[1-9]\/p\/([^/]+))/, own, all((v, u, db, neu, m, a) => (a && a.n === v.n) || myName(v, u, db, neu), obj({ n: str(1, 14), x: nr(0, 4000), y: nr(0, 4000), l: str(0, 60), t: past }, { dx: nr(-1, 1), dy: nr(-1, 1), f: num, k: num, b: (v) => typeof v === 'boolean' }))],
+    [/^(arena\/r[1-9]\/chat\/([^/]+))/, (u, m, a, b) => (!a && !!b && b.u === u) || (!!a && a.u === u && !b), all(obj({ u: (v, u) => v === u, n: str(1, 14), m: str(1, 80), t: past }), myName)],
+    [/^(inv\/([^/]+)\/([^/]+))/, (u, m, a, b, p, db) => (u === m[2] || u === m[3]) && (!b || (!!a && a.n === b.n) || b.n === called(db, m[3])), obj({ n: str(1, 14), c: str(0, 8), t: past }, { l: str(0, 60), a: str(0, 4) })],
     [/^(duel\/([A-Z0-9]{4,8}))(?=\/|$)/, (u, m, a, b, p) => { const h = b && b.h && b.h.u === u; return !a ? h : a.h.u === u || (!!a.g && a.g.u === u) || (a.t < time() - 900000 && h) || (/^duel\/\w+\/g(\/|$)/.test(p) && !a.g && !!b && !!b.g && b.g.u === u); },
-      obj({ h: who, t: past }, { g: who, s: side(kids(str(0, 8000))), m: side(obj({}, { s: str(0, 2000), e: kids(str(0, 2000)) })) })]
+      all((v, u, db, neu, m, a) => seat(v.h, u, a && a.h, db) && seat(v.g, u, a && a.g, db, v.h && v.h.u), obj({ h: who, t: past }, { g: who, s: side(kids(str(0, 8000))), m: side(obj({}, { s: str(0, 2000), e: kids(str(0, 2000)) })) }))]
   ];
-  const READ = (p, u) => u === boss() || /^(adm|seen|rain)(\/|$)/.test(p) || p.startsWith('gift/' + u) || p.startsWith('friend/' + u) || (p.startsWith('msg/') && p.split('/')[1].split('_').includes(u)) || /^(board|arena\/[^/]+\/(p|chat)|duel\/[^/]+)(\/|$)/.test(p) || p.startsWith('saves/' + u) || p.startsWith('inv/' + u) || (/^inv\/[^/]+\//.test(p) && p.split('/')[2] === u);
+  const READ = (p, u) => u === boss() || /^(adm|seen|rain)(\/|$)/.test(p) || /^(name|nick)\/[^/]+$/.test(p) || (/^foe\/[^/]+\/[^/]+$/.test(p) && p.split('/').includes(u)) || p.startsWith('gift/' + u) || p.startsWith('friend/' + u) || (p.startsWith('msg/') && p.split('/')[1].split('_').includes(u)) || /^(board|arena\/[^/]+\/(p|chat)|duel\/[^/]+)(\/|$)/.test(p) || p.startsWith('saves/' + u) || p.startsWith('inv/' + u) || (/^inv\/[^/]+\//.test(p) && p.split('/')[2] === u);
   function check(ops, u) {                                         // the database after these writes; an error if the rules say no
     const old = load(DB), neu = load(DB); for (const [p, v] of ops) plant(neu, p, fill(v)); if (test.log) test.log.push({ ops, u, old, neu, now: time() });
     for (const [p] of ops) {
       const r = RULES.find((q) => q[0].test(p)), m = r && p.match(r[0]), a = m && dig(old, m[1]), b = m && dig(neu, m[1]);
-      if (!u || !r || !r[1](u, m, a, b, p, old) || (b !== null && !r[2](b, u))) { const why = { p, u, why: !r ? 'no such place' : !r[1](u, m, a, b, p, old) ? 'not allowed' : 'wrong shape', a, b }; refused.push(why); console.warn('REFUSED', JSON.stringify(why)); throw err('PERMISSION_DENIED: Permission denied'); }
+      if (!u || !r || !r[1](u, m, a, b, p, old, neu) || (b !== null && !r[2](b, u, old, neu, m, a))) { const why = { p, u, why: !r ? 'no such place' : !r[1](u, m, a, b, p, old, neu) ? 'not allowed' : 'wrong shape', a, b }; refused.push(why); console.warn('REFUSED', JSON.stringify(why)); throw err('PERMISSION_DENIED: Permission denied'); }
     }
     return neu;
   }
@@ -11516,13 +11622,13 @@ function netMock(Q) {
     guest: () => soon(() => { if (Q.get('guest') === '0') throw err('auth/admin-restricted-operation'); login({ uid: fresh('guest'), email: '' }); }), create: (m, p) => soon(() => sign(m, p, fresh('user'))), link: (m, p) => soon(() => sign(m, p, me.uid)),
     forgot: (m, l) => soon(() => { window.MAILS = (window.MAILS || []).concat([[m, l]]); }),
     login: (m, p) => soon(() => { const k = m.toLowerCase(), u = load(USERS)[k]; if ((tries[k] || 0) > 4) throw err('auth/too-many-requests'); if (!u || u.p !== p) { tries[k] = (tries[k] || 0) + 1; throw err('auth/invalid-credential'); } login({ uid: u.uid, email: k }); }), logout: () => soon(() => login({})),
-    get: (p) => op(() => read(p)), set: (p, v) => op(() => write([[p, v]])), remove: (p) => op(() => write([[p, null]])), update: (p, v) => op(() => write(Object.keys(v).map((k) => [p + '/' + k, v[k]]))), key: () => '-' + time().toString(36) + String(++count).padStart(3, '0') + fresh(''),
+    get: (p) => op(() => read(p)), set: (p, v) => op(() => write([[p, v]])), remove: (p) => op(() => write([[p, null]])), both: (v) => op(() => write(Object.entries(v))), update: (p, v) => op(() => write(Object.keys(v).map((k) => [p + '/' + k, v[k]]))), key: () => '-' + time().toString(36) + String(++count).padStart(3, '0') + fresh(''),
     txn: (p, fn) => op(() => { read(p); let v = fn(null); if (v === undefined) return { ok: false }; v = fn(read(p)); if (v === undefined) return { ok: false }; write([[p, v]]); if (test.lose) { test.lose--; throw err('disconnect'); } return { ok: true }; }),      // like the real one it first asks with null, before it knows what is there
     on: (p, ev, fn, last) => { const s = { p, ev, fn, last, was: undefined }; op(() => { read(p); subs.add(s); look(s, load(DB)); }).catch(() => {}); return () => { s.fn = () => {}; subs.delete(s); }; },
     top: (p, by, n) => op(() => Object.entries(read(p) || {}).sort((a, b) => b[1][by] - a[1][by] || (a[0] < b[0] ? 1 : -1)).slice(0, n)),
     range: (p, by, lo, hi, n) => op(() => Object.entries(read(p) || {}).filter(([, v]) => v[by] >= lo && v[by] <= hi).sort((a, b) => b[1][by] - a[1][by]).slice(0, n)), owner: () => boss(),
     bye: (p, not) => op(() => { if (not) byes.delete(p); else { check([[p, null]], me.uid); byes.add(p); } }), line, onLine: (fn) => { lineFn = fn; fn(on); },
-    refused, db: () => load(DB), write, get up() { return on; }, get ears() { return subs.size; }, test, mute, drop: (ms) => { line(false); line.t = setTimeout(() => line(true), ms); }, rules: check
+    refused, db: () => load(DB), write, seed: (ops) => { const d = load(DB); for (const [p, v] of ops) plant(d, p, fill(v)); keep(DB, d); chan.postMessage(1); news(); }, get up()      /* (seed: what the rules would not allow, for a test that needs a past) */ { return on; }, get ears() { return subs.size; }, test, mute, drop: (ms) => { line(false); line.t = setTimeout(() => line(true), ms); }, rules: check
   };
 }
 /* online/arena/basics.js: the arena: its words, its numbers, and who is there (AR) */
@@ -11571,7 +11677,7 @@ const AR = { me: null, men: new Map(), bots: [], doves: [], flock: null, room: n
   duel: false, eye: false, trade: false, door: null, knock: null, gate: false, back: null, vs: 0, lit: -9, inside: null, best: null, king: null, bestT: 0, tops: {}, topId: 0, tab: 'w', words: '', bound: false, old: 0, eat: 0, shows: [], prints: [], pops: [], kf: null };      // shows: members coming in, prints: golden footprints, pops: coins picked up, kf: the cats' fight
 const arMan = (o) => Object.assign({ uid: '', n: '', l: '', k: 0, b: false, eye: false, deal: false, x: 500, y: 240, dx: 0, dy: 0, f: 1, view: 3, vt: 0, ph: 0, sp: 0, go: false, a: 1, out: false, age: 0, seed: Math.random() * 9, say: null, tag: null }, o);
 const arEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const arName = () => save.nick || cleanName('');
+const arName = () => (online() && Net.uid ? Net.nick() : save.nick || cleanName(''));      // the name the others see
 const arNum = (n) => Math.max(0, Math.floor(+n || 0)).toLocaleString(save.lang === 'tr' ? 'tr-TR' : 'en-US');
 
 /* the two sign posts (ArenaArt.doors: the spot in front of each) and the statue: the sign itself for a tap, the word and the picture on the round button, and what happens there. off: nothing there right now,
@@ -12035,7 +12141,7 @@ function arBest() {
   Net.best().then((b) => { if (b) AR.king = b; arStatue(); }, () => {});
 }
 function arStatue() {
-  const C = save.career, wk = weekId(), me = C.week === wk && C.weekKills > 0 ? { n: arName(), wk, kills: C.weekKills, l: packLook(save.look) } : null, worth = (p) => (p ? p.wk * 1e5 + p.kills : 0);
+  const wk = weekId(), R = online() ? Net.myRow() : null, me = R && R.wk % 100000 ? { n: arName(), wk: Math.floor(R.wk / 100000), kills: R.wk % 100000, l: packLook(save.look) } : null, worth = (p) => (p ? p.wk * 1e5 + p.kills : 0);
   let b = AR.king; if (worth(me) > worth(b)) b = me; if (b && !(b.kills > 0 && b.wk >= wk - 1)) b = null;   // (last week's best stays until somebody wins in the new week)
   const l = b ? packLook(unpackLook(b.l)) : ''; if (l !== (AR.best ? AR.best.l : '')) ArenaArt.setBest(b ? unpackLook(l) : null);
   AR.best = b ? { n: cleanName(b.n), k: Math.floor(b.kills), l, last: b.wk < wk, a: AR.best ? AR.best.a : null } : null;
@@ -12099,9 +12205,9 @@ function arTaskRows(box, L) {
 
 /* ---------- the leaderboard ---------- */
 function arWeekList(box) {      // who has beaten the most players this week, and what the first one gets
-  const my = ++AR.topId, W = weekId(), C = save.career, end = (W + 1) * 7 * 864e5 - 3 * 864e5 - Date.now(), d = Math.floor(end / 864e5), h = Math.floor((end % 864e5) / 36e5), prize = arEl('div', 'ar-prize'), im = arEl('img'); im.src = chestArt(false); im.alt = ''; prize.append(im, arEl('span', '', lang('arPrize', { n: Net.weekChests })), arEl('small', '', lang('arPrizeEnd', { d, h }))); box.replaceChildren(prize, arEl('p', 'ar-note', lang('arSoon')));
+  const my = ++AR.topId, W = weekId(), end = (W + 1) * 7 * 864e5 - 3 * 864e5 - Date.now(), d = Math.floor(end / 864e5), h = Math.floor((end % 864e5) / 36e5), prize = arEl('div', 'ar-prize'), im = arEl('img'); im.src = chestArt(false); im.alt = ''; prize.append(im, arEl('span', '', lang('arPrize', { n: Net.weekChests })), arEl('small', '', lang('arPrizeEnd', { d, h }))); box.replaceChildren(prize, arEl('p', 'ar-note', lang('arSoon')));
   Net.ready().then((ok) => (ok ? Net.weekTop(20) : null)).then((L) => {
-    if (my !== AR.topId || AR.page !== 'top') return; if (!L) { box.replaceChildren(prize, arEl('p', 'ar-note', lang('arTopOff'))); return; } const me = { uid: Net.rowId(), n: arName(), w: C.week === W ? C.weekKills : 0 }; L = L.filter((p) => p.uid !== me.uid).concat(me.w ? me : []).sort((a, b) => b.w - a.w).slice(0, 20);
+    if (my !== AR.topId || AR.page !== 'top') return; if (!L) { box.replaceChildren(prize, arEl('p', 'ar-note', lang('arTopOff'))); return; } const R = Net.myRow(), me = { uid: R.uid, n: arName(), w: Math.floor(R.wk / 100000) === W ? R.wk % 100000 : 0 };      // (what the database has: only real fights count there) L = L.filter((p) => p.uid !== me.uid).concat(me.w ? me : []).sort((a, b) => b.w - a.w).slice(0, 20);
     const line = (p, i) => { const mine = p.uid === me.uid, r = arEl('div', 'ar-row' + (mine ? ' me' : '')), club = Net.clubOf(p.uid), v = arEl('span', 'val', arNum(p.w)); r.append(arEl('span', 'rank' + (i >= 0 && i < 3 ? ' r' + (i + 1) : ''), i < 0 ? '-' : i + 1), arEl('span', 'nm' + (club ? ' cl-' + club : ''), p.n), v); return r; };
     box.replaceChildren(prize, ...L.map(line)); if (!L.length) box.append(arEl('p', 'ar-note', lang('arNobody'))); if (!me.w) box.append(line(me, -1));
   }, () => {});
@@ -12111,7 +12217,7 @@ function arTopList(box) {
   const kind = AR.tab, my = ++AR.topId, hit = AR.tops[kind], note = (k) => box.replaceChildren(arEl('p', 'ar-note big', lang(k)));
   const rows = (L) => {
     if (my !== AR.topId || AR.page !== 'top') return; if (!L) { note('arTopOff'); return; } AR.tops[kind] = { t: Date.now(), L };
-    const me = Object.assign({ uid: Net.rowId() }, arRow()), own = me[kind], on = own > 0 && (L.length < 20 || own > L[19][kind] || L.some((p) => p.uid === me.uid));
+    const R = Net.myRow(), me = { uid: R.uid, n: arName(), k: R.k, m: R.m, s: R.s || swordRank(heroSword()) * 1000000, l: packLook(save.look) }, own = R[kind], on = own > 0 && (L.length < 20 || own > L[19][kind] || L.some((p) => p.uid === me.uid));
     L = L.filter((p) => p.uid !== me.uid).concat(on ? me : []).sort((a, b) => b[kind] - a[kind]).slice(0, 20);   // the list may still be older than your last win
     const line = (p, i) => {
       const mine = p.uid === me.uid, r = arEl('div', 'ar-row' + (mine ? ' me' : '')), club = Net.clubOf(p.uid), nm = arEl('span', 'nm' + (club ? ' cl-' + club : ''), mine ? arName() : cleanName(p.n)), v = arEl('span', 'val'); if (mine) nm.append(' ', arEl('small', '', '(' + lang('arYou') + ')'));
@@ -13002,7 +13108,7 @@ const TEXT_CLUB = {
     kfName: 'Kitty Fight', kfCall: 'wants a Kitty Fight!', kfDone: 'You have had your {n} Kitty Fights for today.', kfFull: '{n} has had all {k} Kitty Fights for today.', kfWin: 'Your cat has won!', kfLose: '{n}\'s cat has won.', kfLeft: '{n} more today', frNow: 'You are friends now!', arRainSoon: 'Golden rain in {t}', arRainNow: 'Golden rain! Collect the coins!', arWeekTab: 'This week', arPrize: 'Whoever beats the most players this week gets {n} chests!', arPrizeEnd: '{d} days {h} h left',
     agoNow: 'just now', agoMin: '{n} min ago', agoHour: '{n} h ago', agoDay: '{n} days ago', popGift: 'You bought it!', popBought: '{item} added.', giftCoins: '{n} coins', admSend: 'Coins, VIP', admCoins: 'Send coins', admHowMany: 'How many?', popWeek: 'You won the week!', popWeekText: 'You beat the most players last week: {n} chests for you! Open them in the shop.', popShop: 'Open it in the shop.',
     admShop: 'Shop', admNews: 'News', admEvent: 'Events', admPlayers: 'Accounts', admGive: 'Give', admWho: '{item}: to whom?', admGiveSure: 'Give {item} to {n}?', admGiven: '{item} is on its way to {n}.', admFail: 'That did not work. Are you online and logged in?', admWrite: 'Write your message...', admPublish: 'Publish', admNow: 'Now online:', admNoNews: 'No news right now.', admTake: 'Take down', admPub: 'Published.', admOff: 'Taken down.', admGold: 'Double coins', admGold2: 'Everybody gets twice the coins', admSale: '20% off', admSale2: 'Everything in the shop is cheaper', admRain: 'Golden rain', admRain2: '200 coins fall in the arena, one minute after you press', admOn: 'ON', admOffB: 'OFF', admStart: 'Start', admIn: 'in {n} s', admRains: 'It is raining!', admFind: 'Find a player', admGuest: 'Plays without an account: only this much is known.',
-    admVipOn: 'Give VIP', admVipOff: 'Take VIP away', admVipSure: 'Make {n} VIP?', admVipSure2: 'Take VIP away from {n}?', adCoins: 'Coins', adEarned: 'Ever earned', adLands: 'Lands', adChests: 'Free chests', adPotions: 'Potions', adKills: 'Players beaten', adWeek: 'This week', adWins: 'Duels won', adEndless: 'Endless', adWave: 'wave {n}', adSeen: 'Last here'
+    admVipOn: 'Give VIP', admVipOff: 'Take VIP away', admBanOn: 'Off the leaderboard', admBanOff: 'Back on the leaderboard', admBanSure: 'Take {n} off the leaderboard? The points are deleted, and new ones do not count.', admBanSure2: 'May {n} be on the leaderboard again?', admVipSure: 'Make {n} VIP?', admVipSure2: 'Take VIP away from {n}?', adCoins: 'Coins', adEarned: 'Ever earned', adLands: 'Lands', adChests: 'Free chests', adPotions: 'Potions', adKills: 'Players beaten', adWeek: 'This week', adWins: 'Duels won', adEndless: 'Endless', adWave: 'wave {n}', adSeen: 'Last here'
   },
   tr: {
     friends: 'Arkadaşlar', news: 'Duyuru', sureYes: 'Evet', sureNo: 'Hayır', sureBuy: '{item}: {n} altına almak istediğine emin misin?', sureChest: '{n} altına sandık açmak istediğine emin misin?', tabBanner: 'Banner', slotBanner: 'Banner', fxWaitLine: 'sonra {n} sn bekler', saleNow: '%20 indirim!', shelfRest: 'Epik ve Nadir', slotPotion: 'İksir',
@@ -13011,7 +13117,7 @@ const TEXT_CLUB = {
     kfName: 'Kedi Dövüşü', kfCall: 'kedi dövüşü istiyor!', kfDone: 'Bugünkü {n} kedi dövüşünü bitirdin.', kfFull: '{n} bugünkü {k} kedi dövüşünü bitirdi.', kfWin: 'Senin kedin kazandı!', kfLose: 'Kazanan kedi: {n}', kfLeft: 'Bugün {n} hakkın kaldı', frNow: 'Artık arkadaşsınız!', arRainSoon: 'Altın yağmuru: {t}', arRainNow: 'Altın yağmuru! Altınları topla!', arWeekTab: 'Bu hafta', arPrize: 'Haftayı 1. bitiren (en çok öldüren) {n} sandık kazanır!', arPrizeEnd: '{d} gün {h} saat kaldı',
     agoNow: 'az önce', agoMin: '{n} dk önce', agoHour: '{n} sa önce', agoDay: '{n} gün önce', popGift: 'Satın aldınız!', popBought: '{item} eklendi.', giftCoins: '{n} altın', admSend: 'Altın, VIP', admCoins: 'Altın gönder', admHowMany: 'Miktarı yaz', popWeek: 'Haftanın 1.si sensin!', popWeekText: 'Geçen hafta en çok oyuncuyu sen yendin: {n} sandık senin! Dükkanda aç.', popShop: 'Dükkanda aç.',
     admShop: 'Mağaza', admNews: 'Duyuru', admEvent: 'Etkinlik', admPlayers: 'Hesaplar', admGive: 'Hediye et', admWho: '{item}: kime?', admGiveSure: '{item}, {n} adlı oyuncuya gitsin mi?', admGiven: '{item} yola çıktı: {n}.', admFail: 'Olmadı. Bağlantın var mı, hesabına girdin mi?', admWrite: 'Mesajını yaz...', admPublish: 'Yayınla', admNow: 'Şu an yayında:', admNoNews: 'Şu an duyuru yok.', admTake: 'Kaldır', admPub: 'Yayınlandı.', admOff: 'Kaldırıldı.', admGold: '2x altın', admGold2: 'Herkes iki kat altın kazanır', admSale: '%20 indirim', admSale2: 'Dükkandaki her şey ucuzlar', admRain: 'Altın yağmuru', admRain2: 'Bastıktan 1 dakika sonra arenaya 200 altın yağar', admOn: 'AÇIK', admOffB: 'KAPALI', admStart: 'Başlat', admIn: '{n} sn sonra', admRains: 'Yağıyor!', admFind: 'Oyuncu ara', admGuest: 'Hesapsız oynuyor: sadece bu kadarı biliniyor.',
-    admVipOn: 'VIP ver', admVipOff: 'VIP\'i al', admVipSure: '{n} VIP olsun mu?', admVipSure2: '{n} artık VIP olmasın mı?', adCoins: 'Altın', adEarned: 'Toplam kazanılan', adLands: 'Diyar', adChests: 'Bedava sandık', adPotions: 'İksir', adKills: 'Yendiği oyuncu', adWeek: 'Bu hafta', adWins: 'Düello zaferi', adEndless: 'Sonsuz', adWave: '{n}. dalga', adSeen: 'Son giriş'
+    admVipOn: 'VIP ver', admVipOff: 'VIP\'i al', admBanOn: 'Liderlikten sil', admBanOff: 'Liderliğe geri al', admBanSure: '{n} liderlikten silinsin mi? Puanı gider, yenileri de sayılmaz.', admBanSure2: '{n} yine liderliğe girebilsin mi?', admVipSure: '{n} VIP olsun mu?', admVipSure2: '{n} artık VIP olmasın mı?', adCoins: 'Altın', adEarned: 'Toplam kazanılan', adLands: 'Diyar', adChests: 'Bedava sandık', adPotions: 'İksir', adKills: 'Yendiği oyuncu', adWeek: 'Bu hafta', adWins: 'Düello zaferi', adEndless: 'Sonsuz', adWave: '{n}. dalga', adSeen: 'Son giriş'
   }
 };
 function leaveVip() { if (openVip.shop) openShop(); else backToMenu(); }      // back to where he came from
@@ -13107,7 +13213,7 @@ async function adminInfo() {
   const s = r.save, b = r.row, W = weekId(), wk = s ? (s.career.week === W ? s.career.weekKills : 0) : b && Math.floor(b.wk / 100000) === W ? b.wk % 100000 : 0, L = [], put = (k, v) => { if (v != null && v !== '') L.push('<dt>' + lang(k) + '</dt><dd>' + esc(v) + '</dd>'); };
   if (s) { put('adCoins', arNum(s.coins)); put('adEarned', arNum(s.earned)); put('adLands', s.unlocked + ' / ' + LEVELS.length); put('adChests', s.chests); put('adPotions', s.potions); put('adKills', s.career.kills); put('adWeek', wk); put('adWins', s.career.wins); put('adEndless', lang('adWave', { n: s.endless.wave })); } else if (b) { put('adEarned', arNum(b.m)); put('adKills', b.k); put('adWeek', wk); } put('adSeen', r.t ? ago(r.t) : '');
   const look = s ? s.look : b ? unpackLook(b.l) : null, bagOf = s ? KINDS.flatMap((k) => SHOP[k].filter((it) => it.price && s.owned.includes(k + ':' + it.id)).map((it) => [k, it, 1 + (s.extra[k + ':' + it.id] || 0)])) : look ? LOOK_KEYS.map((k) => [k, lookItem(k, look[k]), 1]).filter((q) => q[1].price) : [];
-  box.innerHTML = '<h3' + (r.club ? ' class="cl-' + r.club + '"' : '') + '>' + esc(w.n) + '</h3><dl>' + L.join('') + '</dl>' + (s ? '' : '<p class="ar-note">' + lang('admGuest') + '</p>') + (r.club === 'admin' ? '' : '<button type="button" class="btn small ' + (r.vip ? 'wood' : 'brass') + '" data-act="vip:' + (r.vip ? 0 : 1) + '">' + lang(r.vip ? 'admVipOff' : 'admVipOn') + '</button>') +
+  box.innerHTML = '<h3' + (r.club ? ' class="cl-' + r.club + '"' : '') + '>' + esc(w.n) + '</h3><dl>' + L.join('') + '</dl>' + (s ? '' : '<p class="ar-note">' + lang('admGuest') + '</p>') + (r.club === 'admin' ? '' : '<button type="button" class="btn small ' + (r.vip ? 'wood' : 'brass') + '" data-act="vip:' + (r.vip ? 0 : 1) + '">' + lang(r.vip ? 'admVipOff' : 'admVipOn') + '</button> <button type="button" class="btn small wood" data-act="ban:' + (r.ban ? 0 : 1) + '">' + lang(r.ban ? 'admBanOff' : 'admBanOn') + '</button>') +
     '<div class="adm-bag">' + bagOf.map(([k, it, n]) => '<span class="slot' + (look && look[k] === it.id ? ' sel' : '') + '"' + tint(k, it) + ' title="' + esc(fullName(k, it)) + '"><span class="ip">' + thumbImg(k, it.id) + '</span>' + (n > 1 ? '<i class="n">x' + n + '</i>' : '') + '</span>').join('') + '</div>';
 }
 /* coins: the amount first, then to whom */
@@ -13124,6 +13230,7 @@ function adminAct(act) {
   if (act === 'publish') { const m = $('adm-text').value.replace(/\s+/g, ' ').trim(); if (m) Net.admin.news(m).then((ok) => say(ok, 'admPub')); return; } if (act === 'unpublish') { Net.admin.news('').then((ok) => say(ok, 'admOff')); return; }
   if (act === 'gold' || act === 'sale') { Net.admin.flag(act, !(act === 'gold' ? Net.goldOn() : Net.saleOn())).then((ok) => { if (!ok) say(false); else setTimeout(() => { if (state === 'admin' && ADM.tab === 'event') buildAdmin(''); }, 300); }); return; }
   if (act === 'rain') { Net.admin.rain().then((ok) => { if (!ok) say(false); else setTimeout(() => { if (state === 'admin' && ADM.tab === 'event') buildAdmin(''); }, 300); }); return; }
+  if (act.startsWith('ban:')) { const on = act.endsWith('1'), w = ADM.who; askSure(lang(on ? 'admBanSure' : 'admBanSure2', { n: w.n }), '', () => Net.admin.ban(w.uid, on).then((ok) => { if (!ok) say(false); else setTimeout(() => { if (state === 'admin') { adminList(); adminInfo(); } }, 300); })); return; }
   if (act.startsWith('vip:')) { const on = act.endsWith('1'), w = ADM.who; askSure(lang(on ? 'admVipSure' : 'admVipSure2', { n: w.n }), on ? thumbImg('armor', 'vip') : '', () => Net.admin.vip(w.uid, on).then((ok) => { if (!ok) say(false); else setTimeout(() => { if (state === 'admin') { adminList(); adminInfo(); } }, 300); })); }
 }
 function bindAdmin() {
@@ -13145,7 +13252,7 @@ const TEXT = {
     start: 'Start', tagline: 'Ten lands. Ten foes. One brave knight.', rotate: 'Turn your phone sideways to play',
     menu: 'Main menu', play: 'Play', armory: 'Inventory', shop: 'Shop', trophies: 'Trophies', story: 'Story', settings: 'Settings', back: 'Back', coins: 'Coins',
     endless: 'Endless', daily: 'Daily', versus: '1v1', arena: 'Arena', account: 'Account', arenaLocked: 'The arena opens when you beat land 3.',
-    accNote: 'Same knight on your phone and PC? Make an account', nickAsk: 'Your nickname', nickHint: 'Up to 14 letters. You can change it later.', ok: 'OK', change: 'Change',
+    accNote: 'Same knight on your phone and PC? Make an account', nickAsk: 'Your nickname', nickHint: 'Up to 14 letters. You can change it later.', nickTaken: '"{n}" belongs to another player. Write a different name.', nickNo: '"{n}" cannot be used as a name. Write a different one.', ok: 'OK', change: 'Change',
     accGuest: 'With an account your coins, gear and lands are the same on your phone and PC.', email: 'E-mail', pass: 'Password', passHint: '6 letters or more',
     signUp: 'New account', logIn: 'Log in', logOut: 'Log out', accIn: 'Your account', accSaved: 'Your knight is saved here. Log in with the same e-mail on your other device.', accWait: 'One moment...', accHello: 'Done! Your knight is saved to your account.', accFresh: 'Done! Your new account starts fresh.', accCopy: 'This knight belongs to an account. Log in to go on with it. A new account starts fresh.',
     accSure: 'Log out? Your knight stays safe in your account and comes back when you log in. This device starts fresh.', accBye: 'Logged out. Your knight is safe in your account.', accNotYet: 'You are still logged in: your last progress could not be saved to your account. Check your connection and try again.', gift: 'A present for you: {n} coins!', giftItem: 'A present for you: {item}!', giftBack: '{n} coins were taken back.', forgot: 'Forgot password?', forgotFirst: 'Write your e-mail above first.', forgotSent: 'If this e-mail has an account, a link is on its way. It comes from {m}. Look in the spam folder too.',
@@ -13176,7 +13283,7 @@ const TEXT = {
     start: 'Başla', tagline: 'On diyar. On düşman. Tek bir cesur şövalye.', rotate: 'Oynamak için telefonunu yan çevir',
     menu: 'Ana menü', play: 'Oyna', armory: 'Envanter', shop: 'Dükkan', trophies: 'Kupalar', story: 'Hikaye', settings: 'Ayarlar', back: 'Geri', coins: 'Altın',
     endless: 'Sonsuz', daily: 'Günlük', versus: '1v1', arena: 'Arena', account: 'Hesap', arenaLocked: 'Arena, 3. diyarı geçince açılır.',
-    accNote: 'Telefonda ve bilgisayarda aynı şövalye mi? Hesap aç', nickAsk: 'Takma adın', nickHint: 'En fazla 14 harf. Sonra değiştirebilirsin.', ok: 'Tamam', change: 'Değiştir',
+    accNote: 'Telefonda ve bilgisayarda aynı şövalye mi? Hesap aç', nickAsk: 'Takma adın', nickHint: 'En fazla 14 harf. Sonra değiştirebilirsin.', nickTaken: '"{n}" adı başka bir oyuncunun. Başka bir isim yaz.', nickNo: '"{n}" adı alınamaz. Başka bir isim yaz.', ok: 'Tamam', change: 'Değiştir',
     accGuest: 'Hesap açarsan altınların, eşyaların ve diyarların telefonda ve bilgisayarda aynı olur.', email: 'E-posta', pass: 'Şifre', passHint: 'En az 6 harf',
     signUp: 'Yeni hesap', logIn: 'Giriş yap', logOut: 'Çıkış yap', accIn: 'Hesabın', accSaved: 'Şövalyen burada kayıtlı. Diğer cihazında aynı e-postayla giriş yap.', accWait: 'Bir saniye...', accHello: 'Tamam! Şövalyen hesabına kaydedildi.', accFresh: 'Tamam! Yeni hesabın sıfırdan başlıyor.', accCopy: 'Bu şövalye bir hesaba ait. Onunla devam etmek için giriş yap. Yeni hesap sıfırdan başlar.',
     accSure: 'Çıkış yapılsın mı? Şövalyen hesabında güvende kalır, giriş yapınca geri gelir. Bu cihaz sıfırdan başlar.', accBye: 'Çıkış yapıldı. Şövalyen hesabında güvende.', accNotYet: 'Hâlâ giriş yapmış durumdasın: son ilerlemen hesabına kaydedilemedi. Bağlantını kontrol edip tekrar dene.', gift: 'Sana bir hediye: {n} altın!', giftItem: 'Sana bir hediye: {item}!', giftBack: '{n} altın geri alındı.', forgot: 'Şifreni mi unuttun?', forgotFirst: 'Önce yukarıya e-postanı yaz.', forgotSent: 'Bu e-postanın hesabı varsa bir bağlantı yola çıktı. {m} adresinden gelir. Spam klasörüne de bak.',
@@ -13263,7 +13370,7 @@ function refreshCoins() { for (const id of ['menu-coins', 'coin-total', 'shop-co
 /* ui/menu.js: the main menu and the question for a nickname */
 
 /* ---------- the main menu and its pages (no clouds between menu pages, so every tap answers at once) ---------- */
-function toMenu() { leaveFriends(); state = 'menu'; Input.reset(); refreshCoins(); refreshMenu(); showScreen('scr-menu'); bannerName(); if (online()) { Net.clubStart(); newsShow(true); popNext(); } }
+function toMenu() { leaveFriends(); state = 'menu'; Input.reset(); refreshCoins(); refreshMenu(); showScreen('scr-menu'); bannerName(); if (online()) { Net.clubStart(); newsShow(true); popNext(); nickLost(); } }
 /* the menu's small extras: your name, the arena's lock, the note about accounts, and a mark on Daily until today's challenge is won */
 const arenaOpen = () => save.unlocked > 3, online = () => typeof Net !== 'undefined';
 function refreshMenu() {
@@ -13273,12 +13380,19 @@ function refreshMenu() {
 let noteT = 0;
 function menuNote(text) { const el = $('m-tip'); el.textContent = text; el.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { el.hidden = true; }, 2600); }
 /* the first Play only asks for a nickname */
-const NickQ = { then: null };
-function closeNick() { $('nick-in').blur(); $('scr-nick').hidden = true; NickQ.then = null; }   // not now: the next Play asks again
-function askNick(then) { NickQ.then = then || null; const f = $('nick-in'); f.value = save.nick; $('scr-nick').hidden = false; setTimeout(() => { try { f.focus(); } catch (e) { /* no keyboard */ } }, 60); }
-const tidyNick = (s) => { s = String(s || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim(); return typeof cleanName === 'function' && s ? cleanName(s) : s; };
-function nickDone() {
-  const n = tidyNick($('nick-in').value); if (!n) { sfx('ui'); $('nick-in').focus(); return; }
+const NickQ = { then: null, busy: 0, lost: null };
+const nickSay = (text, bad) => { const e = $('nick-say'); e.textContent = text || lang('nickHint'); e.classList.toggle('bad', !!bad); };
+/* his name belongs to somebody else (Net.onName): he has one with a number until he takes a new one. Asked in the menu, and only once */
+function nickLost(name, why) { if (name) NickQ.lost = [name, why]; if (!NickQ.lost || state !== 'menu' || !$('scr-nick').hidden) { refreshMenu(); return; } const [n, w] = NickQ.lost; NickQ.lost = null; refreshMenu(); askNick(); $('nick-in').value = ''; nickSay(lang(w === 'no' ? 'nickNo' : 'nickTaken', { n }), true); }
+function closeNick() { $('nick-in').blur(); $('scr-nick').hidden = true; NickQ.then = null; NickQ.busy++; $('nick-ok').disabled = false; }   // not now: the next Play asks again
+function askNick(then) { NickQ.then = then || null; const f = $('nick-in'); f.value = save.nick; nickSay(''); $('nick-ok').disabled = false; $('scr-nick').hidden = false; setTimeout(() => { try { f.focus(); } catch (e) { /* no keyboard */ } }, 60); }
+const tidyNick = (s) => { s = String(s || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim(); return typeof nameTidy === 'function' && s ? nameTidy(s) : s; };
+async function nickDone() {
+  if ($('nick-ok').disabled) return; const n = tidyNick($('nick-in').value); if (!n) { sfx('ui'); $('nick-in').focus(); return; }
+  if (online() && n !== save.nick) {      // a name belongs to one player only. Without a connection it is settled at the next one
+    const my = ++NickQ.busy; $('nick-ok').disabled = true; nickSay(lang('accWait')); const r = await Net.name(n); if (my !== NickQ.busy || $('scr-nick').hidden) return; $('nick-ok').disabled = false;
+    if (r === 'taken' || r === 'no') { sfx('ui'); nickSay(lang(r === 'no' ? 'nickNo' : 'nickTaken', { n }), true); $('nick-in').focus(); return; }
+  }
   save.nick = n; persist(); sfx('love', 1); $('nick-in').blur(); $('scr-nick').hidden = true; refreshMenu(); if (state === 'account') buildAccount();
   const f = NickQ.then; NickQ.then = null; if (f) f();
 }
@@ -13302,7 +13416,7 @@ async function accGo(isNew) {
   accBusy = true; buildAccount(lang('accWait')); let r;
   try { r = isNew ? await Net.signUp(mail, pass) : await Net.logIn(mail, pass); } catch (e) { r = { ok: false, err: 'net' }; }
   accBusy = false; if (r.ok) { $('acc-pass').value = ''; $('acc-email').value = ''; for (const id of ['acc-email', 'acc-pass']) $(id).blur(); sfx('love', 2); }
-  if (r.ok) Net.clubNow();
+  if (r.ok) { NickQ.lost = null; Net.clubNow(); }      // (the account has its own name)
   if (state === 'account') buildAccount(lang(r.ok ? (isNew && Net.fresh ? 'accFresh' : 'accHello') : ACC_ERR[r.err] || 'errNet')); refreshMenu();
 }
 async function accForgot() {   // a link to choose a new password goes to the e-mail he wrote above
@@ -13834,7 +13948,7 @@ function boot() {
   if (online()) Net.onGift = (n, item) => { if (n < 0) { menuNote(lang('giftBack', { n: -n })); return; } sfx('love', 2); const [kind, id] = (item || '').split(':'); menuNote(item ? lang('giftItem', { item: fullName(kind, lookItem(kind, id)) }) : lang('gift', { n })); };
   if (online()) Net.onSaved = () => { applyLooks(); refreshCoins(); refreshMenu(); if (state === 'shop') buildShop(); else if (state === 'armory') buildArmory(); else if (state === 'trophies') buildTrophies(); else if (state === 'account') buildAccount(); trHeal(); };   // (trHeal: a trade may still be open in what has just come in)
   if (online()) Net.onOut = () => { if (state === 'arena') arOut(); if (state !== 'title') { goMenu(); menuNote(lang('accBye')); } };   // logged out in another window
-  if (online()) { Net.onClub = clubChanged; Net.onPresent = presentsCame; Net.onFriends = () => { if (state === 'menu') refreshMenu(); else if (state === 'friends' && !FRI.found) buildFriends(); }; }
+  if (online()) { Net.onClub = clubChanged; Net.onPresent = presentsCame; Net.onName = nickLost; Net.onFriends = () => { if (state === 'menu') refreshMenu(); else if (state === 'friends' && !FRI.found) buildFriends(); }; }
   bindWindows(); bindFriends(); bindAdmin(); bannerFont(); $('m-fr-ic').src = AR_ICONS.men().toDataURL(); $('m-vip').addEventListener('click', openVip); $('vip-back').addEventListener('click', leaveVip); $('vip-buy').addEventListener('click', vipBuy); $('m-admin').addEventListener('click', openAdmin); $('m-news').addEventListener('click', () => newsShow(false)); $('m-friends').addEventListener('click', () => withNick(openFriends));
   if (document.fonts) document.fonts.addEventListener('loadingdone', () => { MBAN.t = 0; });
   $('mode-go').addEventListener('click', modeGo); bindKeys();
