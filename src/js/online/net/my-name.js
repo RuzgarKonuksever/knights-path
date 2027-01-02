@@ -29,7 +29,8 @@
      device is the account's, so the guest that plays meanwhile has a number too, and nobody is asked */
   const named = () => naming || (naming = name1().finally(() => { naming = null; }));
   async function name1() {
-    const uid = N.uid, own = N.ownHere(), want = save.nick && (own || !N.email) ? nameTidy(save.nick) : ''; await nickNow(); let why = want ? await claim(want) : '';      // (an account whose progress is not here yet keeps its name) if (!why && want) { if (own && save.nick !== want) { save.nick = want; persist(); } return; }
+    const uid = N.uid, own = N.ownHere(), want = save.nick && (own || !N.email) ? nameTidy(save.nick) : ''; await nickNow(); let why = want ? await claim(want) : '';
+    if (!why && want) { if (own && save.nick !== want) { save.nick = want; persist(); } return; }      // (want is empty for an account whose progress is not here yet: it keeps its name)
     for (let i = 0; i < 6 && !nick1.n; i++) await claim((save.lang === 'tr' ? 'Şövalye ' : 'Knight ') + rid(4, '123456789')); if (N.uid !== uid || !own || !save.nick || !nick1.n) return;
     const old = save.nick; save.nick = nick1.n; persist(); tell(N.onName, old, why || 'no');
   }
