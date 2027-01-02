@@ -6085,6 +6085,7 @@ function fireArrow(h, ang, pow) {
 /* game/hero-hurt.js: the knight gets hurt, blocks with the shield, falls */
 function hurtHero(dmg, srcX, o) {
   o = o || {}; const h = G.hero; if (h.decoy) return false;   // they strike where he is not
+  if (h.mate) return !(h.inv > 0);      // (Endless for two: what hits the friend's knight is decided on his own screen)
   if (h.dead || h.inv > 0 || G.phase === 'victory' || G.phase === 'bossDying' || h.petting) return false;
   const front = Math.sign(srcX - h.x) === h.face || Math.abs(srcX - h.x) < 2;
   if (h.block && front && !o.unblockable) {
@@ -6105,6 +6106,7 @@ function hurtHero(dmg, srcX, o) {
 }
 function heroDie() {
   const h = G.hero; h.dead = true; h.unseen = 0; h.lit.sword = h.lit.bow = false; if (h.pw) pwEnd(h); h.deadT = 0; h.block = false; h.bow = null; h.atk = null; h.roll = null;
+  if (G.two) { sfx('die'); twoFell(); return; }      // his friend goes on, and can lift him up
   G.phase = 'dying'; G.phaseT = 0; G.slow = 0.5; G.slowT = 1.0; Msg.clear(); sfx('die');
 }
 /* the knight's fall, once he is back on the ground: down on both knees (0.5 s), then forward flat on the ground
@@ -6135,11 +6137,11 @@ function damageEnemy(e, dmg, dir, src, hx, hy, o) {
   if ((e.type === 'darkknight' && src === 'arrow' && !o.power && (e.state === 'walk' || e.state === 'guard' || e.state === 'recover') && front && Math.random() < 0.6) ||
       (e.def && e.def.block && !o.heavy && !o.crit && (e.state === 'walk' || e.state === 'rest') && front && Math.random() < e.def.block)) {
     e.state = e.type === 'darkknight' ? 'guard' : 'block'; e.t = 0.45; clang(hx, hy, '#efe2bd'); floatText(e.x, e.y - e.h - 8, 'Blocked!', '#e6dcc4');
-    if (src === 'sword') G.hero.vx = -dir * 140;
+    if (src === 'sword') G.hero.vx = -dir * 140; if (G.two && !G.two.lead) twoHit(G.two, e, 0, dir, src, { blocked: true });
     return 'blocked';
   }
-  const crit = !!o.crit; if (crit) dmg *= 1.8;
-  e.hp -= dmg; e.flash = 0.11; e.hpShow = 2.2;
+  const crit = !!o.crit, far = G.two && !G.two.lead; if (crit) dmg *= 1.8;      // (far: the friend's game leads, it says when a foe falls)
+  if (far) twoHit(G.two, e, dmg, dir, src, Object.assign({ kb: o.kb || (src === 'sword' ? 170 : 120) }, o)); e.hp = far ? Math.max(0.5, e.hp - dmg) : e.hp - dmg; e.flash = 0.11; e.hpShow = 2.2;
   if (src === 'sword' || src === 'arrow') addCombo(e);
   floatText(e.x + rand(-5, 5), e.y - e.h - 6, Math.round(dmg) + (crit ? '!' : ''), crit ? '#f2c35a' : '#efe6d2', crit ? 19 : o.heavy ? 14 : 12);
   impact(hx, hy, dir, src, crit, !!o.heavy, !!o.power);
@@ -6150,7 +6152,7 @@ function damageEnemy(e, dmg, dir, src, hx, hy, o) {
     e.vx = dir * kb * PUSH.back; if (!e.fly) { e.vy = o.heavy ? PUSH.hopHeavy : PUSH.hop; e.onGround = false; }
     e.state = 'stagger'; e.t = src === 'sword' ? (o.heavy ? 0.45 : 0.3) : 0.2;
   } else e.vx += dir * 25;
-  G.hitstop = Math.max(G.hitstop, src === 'sword' ? (o.heavy ? 0.1 : 0.055) + (crit ? 0.035 : 0) : crit ? 0.04 : 0.02);
+  if (!G.two) G.hitstop = Math.max(G.hitstop, src === 'sword' ? (o.heavy ? 0.1 : 0.055) + (crit ? 0.035 : 0) : crit ? 0.04 : 0.02);
   kick(dir, (o.heavy ? 4.5 : 2) + (crit ? 2 : 0) + (e.boss ? 1 : 0));
   if (e.hp <= 0) { killEnemy(e, dir); if (G.hero.unseen > 0) pwShow(G.hero); } else pwLand(e, src, dir, o.fx);
   return true;
@@ -6185,7 +6187,7 @@ function deathSound(t) {
   else if (!sfx('banditDie')) sfx('enemyDie');
 }
 function killEnemy(e, dir) {
-  if (e.pw) pwEnd(e);
+  if (e.pw) pwEnd(e); if (G.two && G.two.lead) { twoSend(G.two, 'die', [e.no || 0, dir || 1]); G.two.map.delete(e.no); }
   if (e.boss) { startBossDeath(e); tally('bosses'); dayCount('bosses'); const id = BOSS_TROPHY[e.id || e.type]; if (id) award(id); return; }
   if (e.type === 'ghost') e.alpha = 1;   // crumbles fully visible
   e.gone = true; dissolve(e, dir || 1, false); deathSound(e.type);
@@ -6264,7 +6266,7 @@ function pwSpend(src) {
   if (!h.lit.bow) for (const p of G.projs) if (p.kind === 'harrow') p.fx = '';
 }
 function pwLand(e, src, dir, arrow) {   // a hit of mine has landed on a foe and he still stands
-  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (id === 'shade') pwShow(h); else pwSpend(src); if (id === 'ice') comboFresh(h);
+  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (G.two) twoSend(G.two, 'pw', [e.no || 0, dlFxNo(id), dir || 1, src === 'arrow' ? 1 : 0]); if (id === 'shade') pwShow(h); else pwSpend(src); if (id === 'ice') comboFresh(h);
   if (e.pw) { pwHurry(e, pwBite); if (e.gone || e.state === 'dying') return; }
   if (id === 'shade') { pwBurst(e, id); pwBite(e, FX_DMG.sword, id); } else { pwStart(e, id, dir, src === 'arrow' ? 'bow' : 'sword'); pwStep(e, 0, pwBite); }
 }
@@ -6281,7 +6283,7 @@ function pwStep(e, dt, bite) {
 function pwNumber(e, d, id) { floatText(e.x + rand(-7, 7), e.y - e.h - 8, Math.max(1, Math.round(d)), PW_COL[id], 14); if (id === 'fire') sfx('fxburn'); else if (id === 'storm') { sfx('fxstorm'); lightW(e.x, e.y - e.h / 2, 26, PW_COL.storm, 0.7); } }
 function pwBite(e, d, id) {   // a foe
   if (e.gone || e.state === 'dying') return true; if (e.invuln || e.hidden || e.phased) return false; const dir = e.pw ? e.pw.dir : G.hero.face;
-  e.hp -= d; e.flash = 0.08; e.hpShow = 2.2; pwNumber(e, d, id); if (e.hp <= 0) killEnemy(e, dir); return true;
+  e.hp -= d; if (G.two && !G.two.lead) e.hp = Math.max(0.5, e.hp); e.flash = 0.08; e.hpShow = 2.2; pwNumber(e, d, id); if (e.hp <= 0) killEnemy(e, dir); return true;
 }
 function pwSuffer(h, d, id) {   // your own knight, in a duel: the armor helps, the shield does not
   h.hp = Math.max(0, h.hp - d * (1 - (lookItem('armor', save.look.armor).str || 0))); h.flash = 0.1; G.heartHit = 0.3; pwNumber(h, d * (1 - (lookItem('armor', save.look.armor).str || 0)), id); if (h.hp <= 0) heroDie(); return true;
@@ -6297,11 +6299,11 @@ const pwHidden = () => { const h = G.hero; return h.unseen > 0 && Math.hypot(h.x
 function pwDecoy(h, x, y) { const d = Object.create(h); d.decoy = true; d.x = x; d.y = y; d.vx = d.vy = 0; d.roll = d.atk = d.bow = null; return d; }
 function pwFoes(dt) {
   const h = G.hero; for (const e of G.enemies) if (e.pw && !e.update) pwStep(e, dt, pwBite);   // (a knight in a duel looks after himself)
-  const veil = pwHidden() ? pwDecoy(h, VEIL.x, VEIL.y) : null;
+  const veil = pwHidden() ? pwDecoy(h, VEIL.x, VEIL.y) : null, W = G.two;
   for (const e of G.enemies) {
     const id = e.pw && !e.update ? e.pw.id : ''; if (id === 'ice' || (id === 'storm' && e.boss)) { pwStill(e, id, dt); continue; }
-    if (id === 'storm') { e.diveT = Math.max(e.diveT, 0.3); e.shootT = Math.max(e.shootT, 0.3); G.hero = pwDecoy(h, e.x - (Math.sign(h.x - e.x) || 1) * 900, GROUND); } else if (veil) G.hero = veil;
-    try { updateEnemy(e, dt); } finally { G.hero = h; }
+    if (id === 'storm') { e.diveT = Math.max(e.diveT, 0.3); e.shootT = Math.max(e.shootT, 0.3); G.hero = pwDecoy(h, e.x - (Math.sign(h.x - e.x) || 1) * 900, GROUND); } else { const t = W ? twoTarget(W, e, h) : h; G.hero = t === h && veil ? veil : t; }
+    const n = G.projs.length; try { updateEnemy(e, dt); } finally { G.hero = h; } if (W && !e.gone) twoAfter(W, e, n);
   }
 }
 const PW_FALL = { ogre: 1, darkknight: 1, golem: 1, icetroll: 1, minotaur: 1, shadowking: 1 };   // the bosses that come down when they are stopped in the air
@@ -6974,7 +6976,7 @@ function drawEntities(c) {
   for (const e of G.enemies) if (e.boss) drawEnemy(c, e);
   if (G.cat && G.cat.state !== 'gone') drawCat(c, G.cat);
   for (const e of G.enemies) if (!e.boss) drawEnemy(c, e);
-  if (!G.noHero) drawHeroEnt(c);
+  if (G.two && twoFriend(G.two)) drawEnemy(c, G.two.R); if (!G.noHero) drawHeroEnt(c);
   for (const p of G.projs) if (p.kind === 'harrow' || p.kind === 'earrow' || p.kind === 'shock') { drawProjectile(c, null, p); if (p.fx) pwArrow(c, p); } else if (p.kind === 'bk' && !p.glow) drawBossProj(c, p);
 }
 /* sprites go into E, get a dark outline + the land's colour grade, then sit on the scene */
@@ -9528,7 +9530,7 @@ function untilTomorrow() { const m = Math.max(1, Math.ceil((dayEnds() - Date.now
 function buildMode() {
   const fact = (k, v) => '<span>' + lang(k) + ' <b>' + v + '</b></span>', coin = '<i class="coin"></i> ', vip = $('mode-vip'); refreshCoins();
   vip.replaceChildren(); if (modeId === 'daily' && online() && Net.isVip()) { dayCount('chat', 0); arTaskRows(vip, arToday().filter((t) => t.vip)); } vip.hidden = !vip.firstChild; $('scr-mode').classList.toggle('with-vip', !vip.hidden);      // the task for VIP (online/arena/tasks.js)
-  $('mode-title').textContent = lang(modeId); $('mode-more').innerHTML = modeId === 'endless' ? END_X.map(([w, x]) => '<span>' + lang('endAfter', { w }) + ' <b>' + coin + x + 'x</b></span>').join('') : '';
+  $('mode-two').hidden = modeId !== 'endless' || !online(); $('mode-two').textContent = lang('twoBtn'); $('mode-title').textContent = lang(modeId); $('mode-more').innerHTML = modeId === 'endless' ? END_X.map(([w, x]) => '<span>' + lang('endAfter', { w }) + ' <b>' + coin + x + 'x</b></span>').join('') : '';
   if (modeId === 'endless') {
     $('mode-rule').textContent = lang('endRule'); $('mode-sub').textContent = lang('endSub');
     $('mode-facts').innerHTML = save.endless.wave ? fact('endBest', save.endless.wave) + fact('endCoins', coin + save.endless.coins) : '';
@@ -9595,7 +9597,7 @@ function endFoes(n) {   // mostly the newer ones, never too many archers
   return out;
 }
 function bankCoins() {   // what he has collected since the last time goes into the purse, so a closed page loses next to nothing
-  const E = save.endless, n = G.coins - (G.banked || 0); G.banked = G.coins; if (n > 0) addCoins(n); E.wave = Math.max(E.wave, G.wave); E.coins = Math.max(E.coins, G.coins);
+  const E = save.endless, n = G.coins - (G.banked || 0); G.banked = G.coins; if (n > 0) addCoins(n); if (G.two) return; E.wave = Math.max(E.wave, G.wave); E.coins = Math.max(E.coins, G.coins);      // (the best wave is what he can do alone)
 }
 function endPay() {   // the run is over: the coins go home with him
   takeCoins(); bankCoins(); noteCombo(); if (save.coins >= 300) award('rich'); persist();
@@ -9607,11 +9609,11 @@ function startEndless() {
     wave: 0, landI: 0, best0: save.endless.wave, coinV: 1, waveText: () => lang('waveN', { w: G.wave }) });
 }
 function endlessWave(n) {
-  G.wave = n; G.waveIdx = 0; if (n > save.endless.wave) { save.endless.wave = n; persist(); } Object.assign(G.L, endLevel(n)); G.coinV = (1 + Math.floor(n / 20)) * endX(n);
+  const two = G.two; G.wave = n; G.waveIdx = 0; if (!two && n > save.endless.wave) { save.endless.wave = n; persist(); } Object.assign(G.L, endLevel(n)); if (two) { G.L.maxAlive = Math.min(8, G.L.maxAlive + 2); twoSend(two, 'wave', [n, G.landI]); } G.coinV = (1 + Math.floor(n / 20)) * endX(n);
   if (n % 5 === 0) {
-    const i = n / 5 - 1, id = i < END_BOSS.length ? END_BOSS[i] : pick(END_BOSS); G.phase = 'boss'; modeBoss(id, 0.75 + n * 0.05);
+    const i = n / 5 - 1, id = i < END_BOSS.length ? END_BOSS[i] : pick(END_BOSS); G.phase = 'boss'; modeBoss(id, (0.75 + n * 0.05) * (two ? twoBossHp : 1));
     setTimeout(() => { try { buildTheme(END_LANDS[(G && G.landI != null ? G.landI + 1 : 0) % END_LANDS.length]); } catch (e) { /* painted later */ } }, 4000);   // paint the next land while the boss keeps him busy
-  } else modeWave(endFoes(n));
+  } else modeWave(two ? twoFoes(n) : endFoes(n));
 }
 function waveDone() {   // the harder the wave, the more it pays
   const n = G.wave, pay = (1 + Math.floor((n - 1) / 5)) * endX(n), h = G.hero; G.coins += pay; dayCount('waves'); bankCoins(); persist(); sfx('coin'); floatText(h.x, h.y - 60, lang(pay === 1 ? 'waveBonus1' : 'waveBonus', { n: pay }), '#f6dc94', 15);
@@ -9625,7 +9627,7 @@ function endlessFlow(dt) {
   else if (p === 'waveClear') { if (t > 2.4) endlessWave(G.wave + 1); }
   else if (p === 'victory') {   // the boss fell: collect, then on to the next land
     if (!G.flags.paid) { G.flags.paid = true; waveDone(); supplies(); }
-    if (t > 3.4 && !G.flags.go && !Trans.active) { G.flags.go = true; cloudTransition(() => { if (G && G.mode === 'endless') { G.landI++; changeLand(END_LANDS[G.landI % END_LANDS.length], endLevel(G.wave + 1)); bankCoins(); persist(); } }, { quick: true }); }
+    if (t > 3.4 && !G.flags.go && !Trans.active) { G.flags.go = true; if (G.two) twoSend(G.two, 'land', G.landI + 1); cloudTransition(() => { if (G && G.mode === 'endless') { G.landI++; changeLand(END_LANDS[G.landI % END_LANDS.length], endLevel(G.wave + 1)); if (G.two) twoLanded(G.two); bankCoins(); persist(); } }, { quick: true }); }
   }
 }
 function endlessOver() {
@@ -9862,8 +9864,8 @@ function dlPause() {   // a duel goes on: only a small question whether he gives
   if (away) { if (!D.link && !D.asking) dlAsk(true); return; }
   sfx('ui'); dlAsk(!D.asking);
 }
-function dlAsk(on) { const D = G && G.duel; if (!D || D.over) return; D.asking = on; showScreen(on ? 'scr-yield' : null); if (!D.link) { G.hitstop = on ? 1e9 : 0; Input.reset(); } }
-function dlGiveUp() { const D = G && G.duel; if (!D || D.over) return; dlSend(D, 'quit', 1); dlOver(D, 'lose', 'gave'); D.over.at = T - 9; }
+function dlAsk(on) { if (G && G.two) { twoAsk(on); return; } const D = G && G.duel; if (!D || D.over) return; D.asking = on; showScreen(on ? 'scr-yield' : null); if (!D.link) { G.hitstop = on ? 1e9 : 0; Input.reset(); } }
+function dlGiveUp() { if (G && G.two) { twoLeave(); return; } const D = G && G.duel; if (!D || D.over) return; dlSend(D, 'quit', 1); dlOver(D, 'lose', 'gave'); D.over.at = T - 9; }
 /* online/duel/line.js: what goes over the line between the two, their clocks, and healing potions */
 
 /* ---------- over the line ---------- */
@@ -10506,6 +10508,239 @@ function dwLeave() { const W = G && G.watch; if (!W || W.left || Trans.blocking)
 if (window.KP_TEST) window.DUEL = { DL, get D() { return G && G.duel; }, get W() { return G && G.watch; }, watch: startWatch, hear: dwHear, now: dlNow, start: startDuel, done: duelDone, open: openVersus, WITS: DL_WITS, POW: DL_POW, SOFT: DL_SOFT,
   step(n, dt = 1 / 60) { for (let i = 0; i < (n || 1); i++) { T += dt; if (state === 'play' && G) { updateGame(dt); Msg.update(dt); } if (Trans.active) renderFx(dt); } },
   auto(lvl) { const m = lvl ? dlMind(lvl) : null; if (m) m.foes = 'earrow'; DL.own = DL.own || Input.read; Input.read = !m ? DL.own : () => { const h = G.hero, D = G.duel; if (!D || G.phase !== 'fight') return Object.assign({}, NOINP); h.kit = myKit(); const o = dlThink(m, h, D.R, 1 / 60); return { x: o.x, y: o.y, hit: o.hit, hitHeld: o.hitHeld, swap: o.swap, jump: o.jump, roll: o.roll, potion: !!window.DUEL.thirst && h.hp < window.DUEL.thirst, power: !!window.DUEL.power && Math.random() < window.DUEL.power, aim: h.weapon === 'bow' ? { dx: Math.cos(o.ang) * 40 * o.face, dy: Math.sin(o.ang) * 40 } : null, mAim: null, kAim: null, kHeld: false }; }; } };
+/* online/two/course.js: Endless for two: how it begins, goes on and ends, falling and being lifted up */
+
+/* =====================================================================
+   ENDLESS FOR TWO — the waves of game/modes/endless.js with a friend.
+     course.js   beginning, waves, lands, falling and lifting, the end
+     foes.js     how both see the same foes
+     invite.js   asking a friend, from the page of Endless
+   The line is the one of a 1v1 (online/net/line.js). Each of the two plays the whole fight: his own knight, all foes, all arrows.
+   One of them LEADS (W.lead, the one who has asked): on his side foes appear, decide and die, and he tells the other one. On the other
+   side they move by the same code and are pulled to where he says. Whoever is hit decides that himself, on his own screen. When the
+   leader is gone the other one leads from that moment, and nobody has to stop.
+   G.two is W: { link, lead, host: I have asked, R: the friend's knight, map: number of a foe -> foe, ... }
+   ===================================================================== */
+const TEXT_TWO = {
+  en: {
+    twoBtn: 'For two', twoWho: 'Who shall come along?', twoNone: 'You have no friends here yet. Find a player under Friends first.', twoOff: 'None of your friends is here right now.', twoCall: 'Invite', twoWait: 'Waiting for {n}...', twoNo: '{n} does not want to right now.', twoBusy: '{n} is busy right now.', twoLate: '{n} did not answer.', twoNet: 'No connection. Try again later.',
+    twoAsked: '{n} invites you to Endless for two. Will you come?', twoYes: 'Join', twoJoinFail: 'That did not work. Ask {n} to invite you again.', twoGone: '{n} has left. Go on alone!', twoQuit: 'Leave the fight?', twoOver: 'Together to wave {w}!', twoText: 'Wave {w}, together with {n}.', twoDown: 'You are down. {n} can lift you up.', twoLift: 'Stay with {n} to lift them up', twoUp: '{n} is up again!', twoStart: 'Waiting for {n}...'
+  },
+  tr: {
+    twoBtn: '2 kişilik', twoWho: 'Kiminle oynayacaksın?', twoNone: 'Henüz arkadaşın yok. Önce Arkadaşlar bölümünden bir oyuncu ekle.', twoOff: 'Şu an hiçbir arkadaşın çevrimiçi değil.', twoCall: 'Davet et', twoWait: '{n} bekleniyor...', twoNo: '{n} şu an istemiyor.', twoBusy: '{n} şu an meşgul.', twoLate: '{n} cevap vermedi.', twoNet: 'Bağlantı yok. Sonra tekrar dene.',
+    twoAsked: '{n} seni 2 kişilik Sonsuz\'a çağırıyor. Katılıyor musun?', twoYes: 'Katıl', twoJoinFail: 'Olmadı. {n} seni bir daha davet etsin.', twoGone: '{n} gitti. Tek başına devam!', twoQuit: 'Dövüşten çıkılsın mı?', twoOver: 'Birlikte dalga {w}!', twoText: '{n} ile birlikte {w}. dalga.', twoDown: 'Düştün. {n} seni kaldırabilir.', twoLift: 'Kaldırmak için {n} yanında dur', twoUp: '{n} ayağa kalktı!', twoStart: '{n} bekleniyor...'
+  }
+};
+const TWO = { now: null }, TWO_LIFT = 1.8, TWO_UP = 40;      // seconds beside him until he is up, and the health he gets up with (two hearts)
+const twoFoeCount = (n) => Math.min(22, Math.round((3 + n * 0.9) * 1.4)), twoBossHp = 1.6;      // for two there is more to do
+function twoFoes(n) { let L = []; while (L.length < twoFoeCount(n)) L = L.concat(endFoes(n)); return L.slice(0, twoFoeCount(n)); }
+const twoSend = (W, type, data) => { if (W && !W.gone && !W.done) try { W.link.send(type, data); } catch (e) { /* 'close' will come */ } };
+const twoFriend = (W) => (W.gone ? null : W.R);
+
+/* ---------- it begins ---------- */
+function startTwo(o) {   // o: { link, lead: I have asked him, foe: { uid, n, l } }
+  dlBind(); if (TWO.now) twoHang(TWO.now); const f = o.foe || {}, uid = String(f.uid || ''), look = unpackLook(online() ? Net.fair(f.l, uid) : f.l);
+  const W = TWO.now = { link: o.link, lead: !!o.lead, host: !!o.lead, uid, n: dlName(f.n), look, kit: lookKit(look), club: online() ? Net.clubOf(uid) : '', R: null, map: new Map(), no: 0, arrN: 0, shots: new Set(),
+    net: null, off: 0, late: 0, lag: 0, heard: T, flyT: 0, veilT: -9, hid: false, seen: 0, seenX: 0, atk: null, atkN: 0, pots: 0, there: -1, ready: -1, t0: 0, lift: 0, bothT: 0, downT: 0, gone: false, done: false, asking: false, phase: '', sentP: '' };
+  twoWire(W); dlClear(() => { if (TWO.now === W) cloudTransition(() => { if (TWO.now === W) twoBegin(W); }, { quick: true }); });
+}
+function twoBegin(W) {
+  newGame(modeLand(END_LANDS[0], endLevel(1)), { mode: 'endless', two: W, flow: twoFlow, finish: twoOver, quit: twoLeave, onPause: twoPause, hud: twoHud, focus: twoFocus, onDrink: () => { W.pots++; }, onVanish: () => twoSend(W, 'van', 1), wave: 0, landI: 0, best0: 1e9, coinV: 1, waveText: () => lang('waveN', { w: G.wave }) });
+  const R = W.R = dlRival(W); R.mate = true; R.x = W.host ? 180 : 130; G.hero.x = W.host ? 130 : 180; W.t0 = T; W.ready = 0; twoSend(W, 'rdy', 0);
+}
+/* both stand on the land (the number of it): only then the next wave comes. Whoever is very slow is not waited for for ever */
+const twoReady = (W) => W.gone || W.there >= G.landI || T - W.t0 > 12;
+function twoFlow(dt) {
+  const W = G.two; if (W.lead) { if (G.phase === 'intro' && !Trans.blocking && !twoReady(W)) { G.cut = false; return; } endlessFlow(dt); } else twoFollow(dt);
+}
+function twoFollow(dt) {      // the other side: what the leader says counts, here only time goes on
+  if (G.phase === 'intro' && Trans.blocking) return; G.phaseT += dt; if (G.phase === 'intro' && G.phaseT > 0.3) G.cut = false;
+  if (G.phase === 'victory' && !G.flags.paid) { G.flags.paid = true; waveDone(); supplies(); }
+}
+function twoWave(W, n, land) {      // the leader begins a wave
+  if (W.lead) return; if (land !== G.landI) { W.next = [n, land]; return; } W.next = null; G.wave = n; G.waveIdx = 0; Object.assign(G.L, endLevel(n)); G.coinV = (1 + Math.floor(n / 20)) * endX(n); G.cut = false; G.queue = [];
+  if (n % 5) { G.phase = 'wave'; G.phaseT = 0; sfx('horn'); } else setTimeout(() => { try { buildTheme(END_LANDS[((G && G.landI) || 0) % END_LANDS.length]); buildTheme(END_LANDS[(((G && G.landI) || 0) + 1) % END_LANDS.length]); } catch (e) { /* painted later */ } }, 4000);
+}
+function twoClear(W, n) { if (W.lead || n !== G.wave || G.phase === 'waveClear') return; for (const e of G.enemies) if (!e.boss && !e.gone) killEnemy(e, 1); G.phase = 'waveClear'; G.phaseT = 0; sfx('waveClear'); say('waveClear'); waveDone(); supplies(); }
+function twoLand(W, i) {      // on to the next land, both behind their own clouds
+  if (W.lead) return; if (!G.flags.paid) { G.flags.paid = true; waveDone(); } const go = () => { if (!(G && G.two === W)) return; if (Trans.active) { setTimeout(go, 100); return; } cloudTransition(() => { if (!(G && G.two === W)) return; G.landI = i; changeLand(END_LANDS[i % END_LANDS.length], endLevel(G.wave + 1)); twoLanded(W); bankCoins(); persist(); }, { quick: true }); }; go();
+}
+function twoLanded(W) { W.map.clear(); W.shots.clear(); W.t0 = T; W.ready = G.landI; twoSend(W, 'rdy', G.landI); if (G.hero.dead) twoRise(); if (W.next) twoWave(W, ...W.next); }
+
+/* ---------- falling and being lifted up ---------- */
+function twoFell() { const W = G.two; W.downT = T; W.lift = 0; if (twoFriend(W)) Msg.push(lang('twoDown', { n: W.n }), 'knight', SPEAKER_NAME.knight); }      // (the fall itself: heroDie)
+function twoRise() {
+  const h = G.hero; if (!h.dead) return; Object.assign(h, { dead: false, deadT: 0, downT: 0, dropW: null, hp: TWO_UP, inv: 1.6, hurtT: 0, flash: 0, atk: null, bow: null, roll: null, vx: 0, block: false }); G.said.struggle = false; potionFx(h);
+}
+function twoCare(W, dt) {      // who lifts whom, and is it over?
+  const h = G.hero, R = twoFriend(W);
+  if (R && R.dead && !h.dead && (R.downT || 0) > 0.9 && Math.abs(R.x - h.x) < 36 && Math.abs(R.y - h.y) < 40 && h.onGround && !h.atk && !h.bow && !h.roll) { W.lift += dt; if (W.lift >= TWO_LIFT) { W.lift = 0; twoSend(W, 'lift', 1); sfx('love', 2); } }
+  else W.lift = Math.max(0, W.lift - dt * 2);
+  const all = h.dead && (!R || R.dead); W.bothT = all ? W.bothT + dt : 0; if (all && (W.lead ? W.bothT > 1.6 : W.bothT > 5)) { twoSend(W, 'over', 1); twoOver(); }
+}
+
+/* ---------- somebody leaves, the end ---------- */
+function twoGone(W) {      // his line is closed: whoever is left goes on alone, and leads
+  if (W.gone || W.done) return; W.gone = true; if (!(G && G.two === W)) { if (TWO.now === W) { TWO.now = null; twoHang(W); } return; }
+  const R = W.R; if (R) puff(R.x, R.y - 20, 8, '#d8d2c4', true); if (!W.lead) G.queue = G.phase === 'wave' ? endFoes(G.wave).slice(0, G.queue.length) : []; W.lead = true; W.lift = 0; for (const e of G.enemies) { e.for = W.host ? 0 : 1; e.net = null; e.mineT = 0; }
+  Msg.push(lang('twoGone', { n: W.n }), 'knight', SPEAKER_NAME.knight);
+}
+function twoHang(W) { if (W.done) return; W.done = true; const L = W.link; setTimeout(() => { try { L.close(); } catch (e) { /* closed */ } }, 900); }      // the last words still get through
+function twoPause() { const W = G.two; if (Trans.blocking || (document.hidden && !window.KP_TEST) || !$('rotate').hidden) return; sfx('ui'); twoAsk(!W.asking); }      // (two cannot stop the time)
+function twoAsk(on) { const W = G && G.two; if (!W) return; W.asking = on; $('dl-askt').textContent = lang(on ? 'twoQuit' : 'dlYield'); showScreen(on ? 'scr-yield' : null); Input.reset(); }
+function twoLeave() { const W = G && G.two; if (!W || W.done) return; twoOver(); }
+function twoOver() {
+  const W = G.two; if (state !== 'play' || W.over) return; W.over = true; $('dl-askt').textContent = lang('dlYield'); endPay(); const n = G.wave; twoHang(W); TWO.now = null; sfx('defeat');
+  const back = () => { sfx('ui'); cloudTransition(() => { goMenu(); openMode('endless'); }, { quick: true }); };
+  showResultPage({ title: lang('twoOver', { w: n }), lines: coinLine(paid(G.coins)), text: lang('twoText', { w: n, n: W.n }), main: [lang('back'), back], back: [lang('menu'), () => { sfx('ui'); cloudTransition(goMenu, { quick: true }); }] });
+}
+
+/* ---------- what is seen: his name over him, or at the edge where he is; how far the lifting is ---------- */
+function twoFocus(h, fx) { const W = G.two, R = twoFriend(W); twoStep(W); return h.dead && R && !R.dead ? R.x : fx; }
+function twoHud(c) {
+  const W = G.two; G.hud = null; try { drawHUD(c); } finally { G.hud = twoHud; } const R = twoFriend(W); if (G.phase === 'intro' && !W.gone && !twoReady(W)) outlined(c, lang('twoStart', { n: W.n }), VW / 2, 120, '#f6eed8', 'center', 16); if (!R || Trans.blocking) return;
+  const x0 = (R.x - G.camX) * ZOOM, y0 = (R.y - 58 - VIEW_Y0) * ZOOM, x = clamp(x0, safe.l + 40, VW - safe.r - 40), y = clamp(y0, 84, 250), out = Math.abs(x - x0) > 1, w = 34;
+  if (R.dead) { const near = W.lift > 0, k = W.lift / TWO_LIFT; outlined(c, near ? W.n : lang('twoLift', { n: W.n }), clamp(x, safe.l + 130, VW - safe.r - 130), y - 6, '#f2c35a', 'center', 13); if (near) { c.fillStyle = 'rgba(18,12,8,.85)'; c.fillRect(x - w, y, w * 2, 7); c.fillStyle = '#9ad45a'; c.fillRect(x - w + 1, y + 1, (w * 2 - 2) * k, 5); } }
+  else { outlined(c, W.n, x, y, W.club || '#bfe0a0', 'center', 12); for (let i = 0; i < 5; i++) drawHeart(c, x - 27 + i * 11, y + 4, 'hero', 9, clamp((R.hp - i * HEART_HP) / HEART_HP, 0, 1)); }
+  if (out) { const s = x0 > x ? 1 : -1; c.fillStyle = '#f2c35a'; c.beginPath(); c.moveTo(x + s * 36, y + 3); c.lineTo(x + s * 29, y - 3); c.lineTo(x + s * 29, y + 9); c.closePath(); c.fill(); }
+}
+/* online/two/foes.js: Endless for two: what goes over the line, and how both see the same foes */
+
+/* ---------- over the line ----------
+   newest state, 25 times a second (8 through the database):  [my knight, as in a 1v1 (dlPack)]  and from the leader also  [[foe], [foe], ...]  (twoRow)
+   events, in order and never lost:
+     rdy [land] I stand on it      wave [n, land]   clear [n]   land [i]   over    the leader: how it goes on
+     sp [number, type, boss, fields] a foe appears     die [number, direction]     pj [projectiles] what the foes throw
+     hit [number, damage, direction, arrow, flags, push] my blow at a foe      pw [number, effect, direction, arrow] with a special effect
+     arr my arrow, only to be seen      van I vanish      lift get up!                                                                                */
+const TWO_MORE = {      // the clocks and signs of each foe by which it decides, beside place, speed, state and health
+  wolf: [], icewolf: [], leech: [], bandit: [], guard: [], skeleton: [], goblin: [], shadowknight: [], archer: ['shootT'], cultist: ['shootT'], crow: ['diveT'], icebat: ['diveT'], ghost: ['fadeT', 'ghostOn', 'side', 'alpha'], imp: ['shootT'],
+  ogre: ['slamT', 'phase2', 'invuln', 'squat'], darkknight: ['dashT', 'leapT', 'waveT', 'phase2', 'invuln', 'hidden', 'crouch'], golem: ['slamT', 'steamT', 'shedT', 'phase2', 'invuln', 'rageQ', 'heat', 'wake'],
+  icetroll: ['throwT', 'stompT', 'ballT', 'phase2', 'invuln', 'rageQ', 'curl', 'second'], minotaur: ['chargeT', 'poundT', 'phase2', 'invuln', 'rageQ', 'fire', 'dizzy', 'lower']
+}, TWO_SIGNS = new Set(['phase2', 'invuln', 'squat', 'hidden', 'ghostOn', 'rageQ', 'second', 'fire', 'dizzy']), TWO_BK = new Set(['rivet', 'boulder', 'icicle', 'fwave', 'shard']), TWO_KINDS = new Set(['earrow', 'orb', 'fireball', 'shock', 'dwave', 'bk']);
+const twoPlain = (o) => { const r = {}; for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'number' && isFinite(v)) r[k] = Math.round(v * 100) / 100; else if (typeof v === 'boolean' || (typeof v === 'string' && v.length < 24)) r[k] = v; } return r; };      // only what is no object
+const twoSafe = (o, most) => { const r = {}; if (o && typeof o === 'object') for (const k of Object.keys(o).slice(0, 60)) if (/^[a-zA-Z]\w{0,11}$/.test(k) && !(k in Object.prototype)) { const v = o[k]; if (typeof v === 'number' && isFinite(v)) r[k] = clamp(v, -most, most); else if (typeof v === 'boolean' || (typeof v === 'string' && v.length < 24)) r[k] = v; } return r; };
+function twoWire(W) {
+  const on = (type, fn) => W.link.on(type, (m) => { if (TWO.now !== W || W.done) return; W.heard = T; try { fn(m); } catch (e) { console.error(e); } }), game = (type, n, fn) => on(type, (m) => { if (!Array.isArray(m)) m = [m]; if (G && G.two === W && W.R && dlNums(m, n)) fn(m); });
+  on('rdy', (i) => { W.there = Math.max(W.there, clamp(Math.floor(+i) || 0, 0, 1e6)); });
+  game('wave', 2, (m) => twoWave(W, clamp(m[0], 1, 9999), m[1])); game('clear', 1, (m) => twoClear(W, m[0])); game('land', 1, (m) => twoLand(W, clamp(m[0] | 0, 0, 1e6))); on('over', () => { if (G && G.two === W) twoOver(); });
+  on('sp', (m) => { if (G && G.two === W && !W.lead) twoSpawned(W, m); }); game('die', 2, (m) => { const e = W.map.get(m[0]); if (W.lead || !e || e.gone || e.state === 'dying') return; W.map.delete(m[0]); killEnemy(e, m[1] < 0 ? -1 : 1); });
+  on('pj', (L) => { if (!(G && G.two === W) || W.lead || !Array.isArray(L)) return; for (const o of L.slice(0, 12)) { const p = twoSafe(o, 5000); if (!TWO_KINDS.has(p.kind) || (p.kind === 'bk' && !TWO_BK.has(p.bk)) || typeof p.x !== 'number' || typeof p.y !== 'number') continue; p.dmg = clamp(p.dmg || 0, 0, 90); p.life = clamp(p.life || 1, 0, 6); p.vx = p.vx || 0; p.vy = p.vy || 0; if (p.r) p.r = clamp(p.r, 1, 14); twoMine(W, p); G.projs.push(p); } });
+  game('hit', 6, (m) => twoStruck(W, m)); game('pw', 4, (m) => { const e = W.map.get(m[0]), id = dlFxId(m[1]); if (e && id && !e.gone && e.state !== 'dying') twoPower(e, id, m[2] < 0 ? -1 : 1, m[3] ? 'bow' : 'sword'); });
+  game('arr', 8, (m) => twoShot(W, m)); game('van', 1, () => { W.veilT = T; }); game('lift', 1, () => twoRise());
+  on('state', (m) => twoHear(W, m)); W.link.on('close', () => { if (TWO.now === W && !W.done) twoGone(W); });
+}
+
+/* ---------- the end of every step (called by twoFocus): what is new goes out, and the friend's knight moves ---------- */
+let twoLast = 0;
+function twoStep(W) {
+  const dt = Math.min(0.05, Math.max(0, T - twoLast)); twoLast = T; const h = G.hero, R = twoFriend(W); if (state !== 'play' || W.done) return;
+  if (R) { R.update(R, dt); twoTouch(W, R); }
+  if (G.phase !== W.phase) { W.phase = G.phase; if (W.phase === 'waveClear' && W.lead) twoSend(W, 'clear', G.wave); if ((W.phase === 'waveClear' || W.phase === 'victory') && h.dead) twoRise(); }      // (when a wave is done everybody gets up)
+  twoCare(W, dt); if (W.done || W.gone) { if (!W.done && W.gone) for (const e of G.enemies) if (!e.no) e.no = ++W.no; return; }
+  if (h.atk && h.atk !== W.atk) { W.atk = h.atk; W.atkN++; }
+  for (const p of G.projs) if (p.kind === 'harrow' && !p.no && !p.spent) { p.no = ++W.arrN; twoSend(W, 'arr', [p.no, Math.round(p.x * 10), Math.round(p.y * 10), Math.round(p.vx), Math.round(p.vy), Math.round(p.grav), p.power ? 1 : 0, dlFxNo(p.fx)]); }
+  if (W.lead) for (const e of G.enemies) if (!e.no && !e.gone) { e.no = ++W.no; W.map.set(e.no, e); twoSend(W, 'sp', [e.no, e.type, e.boss ? 1 : 0, twoPlain(e)]); }
+  try { W.link.state(W.lead ? [dlPack(W, h), G.enemies.filter((e) => e.no && !e.gone && e.state !== 'dying').slice(0, 14).map(twoRow), G.queue.length] : [dlPack(W, h)]); } catch (e) { /* 'close' will come */ }
+}
+function twoRow(e) { const r = [e.no, e.for | 0, Math.round(e.x * 10), Math.round(e.y * 10), Math.round(e.vx), Math.round(e.vy), e.face < 0 ? -1 : 1, e.state, Math.round((e.t || 0) * 100), Math.round(e.hp * 10)]; for (const k of TWO_MORE[e.type] || []) r.push(typeof e[k] === 'boolean' ? +e[k] : Math.round((e[k] || 0) * 100) / 100); return r; }
+function twoHear(W, m) {
+  if (!Array.isArray(m) || !dlNums(m[0], 14)) return; const R = W.R; if (!R || !(G && G.two === W)) return; const t0 = W.net ? W.net.t : -1, f = m[0][5] | 0;
+  if (!(f & 16) && R.dead && m[0][0] / 1000 > t0) { Object.assign(R, { dead: false, deadT: 0, downT: 0, dropW: null, inv: 1, hp: 1, x: clamp(m[0][1] / 10, 12, WORLD_W - 12) }); potionFx(R); floatText(R.x, R.y - 70, lang('twoUp', { n: W.n }), '#b8e08a'); }
+  dlHear(W, m[0]); if (W.net && W.net.t !== t0) { R.hp = clamp(m[0][6] / 10, 0, 100); if ((f & 16) && !R.dead) { Object.assign(R, { dead: true, deadT: 0, downT: 0, hp: 0, block: false, bow: null, atk: null, roll: null, unseen: 0 }); sfx('die'); } }
+  if (W.lead || !Array.isArray(m[1])) return; G.queue.length = clamp(m[2] | 0, 0, 40); for (const r of m[1].slice(0, 20)) if (Array.isArray(r) && r.length >= 10) { const e = W.map.get(r[0]); if (e && !e.gone && e.state !== 'dying') twoPull(W, e, r); }
+}
+
+/* ---------- the foes ---------- */
+const twoIsMine = (W, x) => W.gone || ((x | 0) === 0) === W.host;      // does this foe (or this orb) go for me?
+function twoMine(W, p) { if (p.home && !twoIsMine(W, p.for)) p.home = 0; }
+/* whom a foe goes for: the nearer one of those who stand and can be seen. Only the leader decides it, and not in the middle of an attack */
+function twoTarget(W, e, me) {
+  const R = twoFriend(W); if (!R) return me; const h = G.hero;
+  if (W.lead) {
+    e.forT = (e.forT || 0) - 1 / 60; const a = W.host ? 0 : 1, b = 1 - a, idle = e.state === 'walk' || e.state === 'enter' || e.state === 'rest' || e.state === 'recover';
+    if (e.for == null) e.for = Math.abs(R.x - e.x) < Math.abs(h.x - e.x) ? b : a; if (h.dead !== R.dead) e.for = h.dead ? b : a;
+    else if (idle && e.forT <= 0) { e.forT = 0.6; const dm = Math.abs(h.x - e.x) + (h.unseen > 0 ? 400 : 0), dr = Math.abs(R.x - e.x) + (R.unseen > 0 ? 400 : 0), now = e.for === a ? dm : dr, other = e.for === a ? dr : dm; if (other + 50 < now) e.for = e.for === a ? b : a; }
+  }
+  return twoIsMine(W, e.for) ? me : R;
+}
+/* after a foe has moved: what it has thrown belongs to both; and an attack at the friend also hits whoever stands in front of it */
+const TWO_REACH = { smash: [100, 110], slash: [74, 70], slash2: [74, 70], dash: [50, 66], punch: [98, 76], club: [100, 100], ball: [22, 44], swing: [104, 96], charge: [26, 70], strike: [40, 50], pounce: [18, 24], rush: [14, 28], dive: [12, 16] }, TWO_HEAVY = new Set(['smash', 'punch', 'club', 'ball', 'swing', 'charge']);
+function twoAfter(W, e, n) {
+  if (G.projs.length > n) { const L = G.projs.splice(n); if (W.lead) { for (const p of L) { p.for = e.for | 0; } for (let i = 0; i < L.length && !W.gone; i += 6) twoSend(W, 'pj', L.slice(i, i + 6).map(twoPlain)); for (const p of L) { twoMine(W, p); G.projs.push(p); } } }
+  if (e.state !== e.was) { e.was = e.state; e.hitMe = false; } const q = TWO_REACH[e.state], h = G.hero; if (!q || e.hitMe || twoIsMine(W, e.for) || h.dead || !twoFriend(W)) return;
+  const k = Math.max(q[0], (e.reach || 0) + 6), b = e.state === 'ball' || e.state === 'charge' || e.state === 'dive' ? { x0: e.x - q[0], x1: e.x + q[0], y0: e.y - q[1], y1: e.y + 4 } : frontBox(e, k, q[1]); if (rectsHit(b, hRect(h))) { e.hitMe = true; hurtHero(e.dmg * (e.state === 'dive' ? 0.8 : 1), e.x, { heavy: TWO_HEAVY.has(e.state) }); }
+}
+function twoSpawned(W, m) {
+  if (!Array.isArray(m) || typeof m[0] !== 'number' || W.map.has(m[0])) return; const type = String(m[1]), f = twoSafe(m[3], 99999), hp = clamp(f.hp || 1, 1, 99999); let e; const fill = () => { for (const k of Object.keys(f)) if (k === 'for' || (TWO_MORE[type] || []).includes(k) || (k in e && e[k] !== null && typeof e[k] === typeof f[k] && !['type', 'id', 'boss', 'def', 'w', 'h', 'name', 'fly', 'armored'].includes(k))) e[k] = f[k]; };
+  if (m[2]) { if (!END_BOSS.includes(type)) return; G.L.boss = type; G.L.bossName = BOSS_NAME(type); G.L.bossLine = null; e = makeBoss(type); fill(); G.boss = e; G.phase = 'bossIntro'; G.phaseT = 0; sfx('setBoss', true); if (type === 'ogre' || type === 'darkknight') sayBossLine(); }
+  else { if (!ETYPES[type] || !(type in TWO_MORE)) return; e = makeEnemy(type, clamp(f.x || 0, 0, WORLD_W)); fill(); puff(e.x, e.y - e.h / 2, 7, G.th.dust); sfx('poof'); const sd = ETYPES[type].spawn; if (sd && Math.random() < 0.5) sfx(sd); }
+  e.no = m[0]; e.hp = hp; e.maxHp = Math.max(hp, f.maxHp || hp); W.map.set(e.no, e); G.enemies.push(e);
+}
+/* the leader's news about one foe. It moves here by the same code, so it is mostly in the same state already, a little sooner or later: only when the leader's foe has really gone into another
+   state, or this one stays different for a while, it is put right */
+function twoPull(W, e, r) {
+  const S = e.net || (e.net = { st: '', offT: 0 }), x = clamp(r[2] / 10, -90, WORLD_W + 90), y = clamp(r[3] / 10, -200, GROUND), st = String(r[7]).slice(0, 12), t = clamp(r[8] / 100, -99, 99), hp = clamp(r[9] / 10, 0, 99999), mine = T < (e.mineT || 0), lag = W.lag || 0;
+  e.for = r[1] ? 1 : 0; if (hp < e.hp - 0.6 && !mine) { const d = e.hp - hp; e.flash = 0.11; e.hpShow = 2.2; if (d >= 1) { floatText(e.x + rand(-5, 5), e.y - e.h - 6, Math.round(d), '#cfe0b8', 12); burst(e.x, e.y - e.h * 0.55, 8, '#efe6d2', 0.16); sfx('hit', e.armored, false); } } e.hp = mine ? Math.min(e.hp, Math.max(hp, 0.5)) : Math.max(hp, 0.5);
+  const M = TWO_MORE[e.type] || []; M.forEach((k, i) => { const v = r[10 + i]; if (typeof v !== 'number') return; if (k === 'phase2' && v && !e.phase2) { say('bossHalf'); G.shake = Math.max(G.shake, 6); sfx('roar', e.type); } e[k] = TWO_SIGNS.has(k) ? !!v : v; });
+  if (mine || (e.pw && e.pw.id === 'ice')) return; const dx = x + clamp(r[4], -700, 700) * lag - e.x, dy = y - e.y; if (Math.abs(dx) > 90 || Math.abs(dy) > 110) { e.x = x; e.y = y; } else { e.x += dx * 0.18; if (e.fly || Math.abs(dy) > 12) e.y += dy * 0.18; }
+  const put = () => { e.state = st; e.t = t; e.vx = r[4]; e.vy = r[5]; e.face = r[6] < 0 ? -1 : 1; S.offT = 0; if (!e.fly) e.onGround = y >= GROUND - 0.5; };
+  if (st !== S.st) { S.st = st; if (e.state !== st) put(); } else if (e.state !== st) { if (!S.offT) S.offT = T; else if (T - S.offT > 0.28) put(); } else { S.offT = 0; e.vx += (r[4] - e.vx) * 0.5; if (Math.abs(e.t - t) > 0.12) e.t = t; }
+}
+
+/* ---------- blows ---------- */
+/* my own blow at a foe (damageEnemy has worked it out): the leader has the last word about its health, here it only looks and sounds like it */
+function twoHit(W, e, dmg, dir, src, o) { e.mineT = T + 0.16 + Math.min(0.3, (W.link.rtt || 60) / 1000); twoSend(W, 'hit', [e.no || 0, Math.round(dmg * 10), dir < 0 ? -1 : 1, src === 'arrow' ? 1 : 0, (o.crit ? 1 : 0) | (o.heavy ? 2 : 0) | (o.power ? 4 : 0) | (o.blocked ? 8 : 0), Math.round(o.kb || 0)]); }
+function twoStruck(W, m) {      // the friend has hit a foe. (W.lead: it counts. The other side only hears of the leader's blows through the health)
+  const e = W.map.get(m[0]), dir = m[2] < 0 ? -1 : 1, fl = m[4] | 0, arrow = !!m[3], heavy = !!(fl & 2), d = clamp(m[1] / 10, 0, 260); if (!W.lead || !e || e.gone || e.hidden || e.invuln || e.state === 'dying' || G.phase === 'dying') return;
+  if (fl & 8) { e.state = e.type === 'darkknight' ? 'guard' : 'block'; e.t = 0.45; clang(e.x + e.face * 8, e.y - e.h * 0.6, '#efe2bd'); return; }
+  e.hp -= d; e.flash = 0.11; e.hpShow = 2.2; floatText(e.x + rand(-5, 5), e.y - e.h - 6, Math.round(d) + (fl & 1 ? '!' : ''), '#cfe0b8', 12); impact(e.x - dir * 6, e.y - e.h * 0.55, dir, arrow ? 'arrow' : 'sword', !!(fl & 1), heavy, !!(fl & 4), W.R); sfx(arrow ? 'thunk' : 'hit', e.armored, heavy);
+  if (!e.boss) { const kb = clamp(m[5], 0, 600) * (e.def && e.def.light ? 1.2 : 1); e.vx = dir * kb * PUSH.back; if (!e.fly) { e.vy = heavy ? PUSH.hopHeavy : PUSH.hop; e.onGround = false; } e.state = 'stagger'; e.t = arrow ? 0.2 : heavy ? 0.45 : 0.3; } else e.vx += dir * 25;
+  if (e.hp <= 0) killEnemy(e, dir);
+}
+function twoPower(e, id, dir, by) { if (e.pw) { pwHurry(e, pwBite); if (e.gone || e.state === 'dying') return; } if (id === 'shade') { pwBurst(e, id); pwBite(e, FX_DMG.sword, id); } else { pwStart(e, id, dir, by); pwStep(e, 0, pwBite); } }
+function twoShot(W, m) {      // his arrow, only to be seen: his side says whom it hits
+  const R = W.R, x = clamp(m[1] / 10, 0, WORLD_W), y = clamp(m[2] / 10, -200, GROUND); R.bow = null; R.bowRel = 0.2; R.lastAng = Math.atan2(m[4], Math.abs(m[3])); sfx('bow'); if (m[6]) { sfx('powerShot'); burst(x, y, 10, '#cdeeff', 0.2); }
+  G.projs.push({ kind: 'harrow', x, y, vx: clamp(m[3], -900, 900), vy: clamp(m[4], -900, 900), grav: clamp(m[5], 100, 500), power: !!m[6], life: 2.4, dmg: 0, spent: true, ghost: true, fx: dlHas(W.kit.bow, dlFxId(m[7])) });
+}
+/* what flies into the friend stays there, and his arrows end in the foe they hit */
+function twoTouch(W, R) {
+  const r = hRect(R); for (const p of G.projs) {
+    if (p.dead || p.stuck) continue;
+    if (p.ghost) { for (const e of G.enemies) { if (e.gone || e.hidden || e.phased) continue; const q = eRect(e); if (p.x > q.x0 && p.x < q.x1 && p.y > q.y0 && p.y < q.y1) { p.dead = true; break; } } continue; }
+    if (!R.dead && !R.roll && (p.kind === 'earrow' || p.kind === 'fireball' || p.kind === 'orb') && p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1) { p.dead = true; if (p.kind === 'fireball') boom(p.x, p.y, true); else if (p.kind === 'orb') orbPop(p.x, p.y); }
+  }
+  if (G.projs.some((p) => p.dead)) G.projs = G.projs.filter((p) => !p.dead);
+}
+if (window.KP_TEST) window.TW = { TWO, get W() { return G && G.two; }, start: startTwo, rise: twoRise, called: twoCalled };      // only for tests
+/* online/two/invite.js: Endless for two: asking a friend from the page of Endless, and being asked */
+
+const TWI = { call: null, n: '', at: '', t: 0, said: '' };
+function twoOpen() { if (!online()) return; withNick(() => { TWI.at = 'pick'; TWI.said = ''; $('two-ov').hidden = false; twoList(); Net.beat().then(() => { if (TWI.at === 'pick') twoList(); }); clearInterval(TWI.t); TWI.t = setInterval(() => { if ($('two-ov').hidden) clearInterval(TWI.t); else if (TWI.at === 'pick') Net.friendsNow().then(() => { if (TWI.at === 'pick') twoList(); }); }, 15000); }); }
+function twoShut() { TWI.at = ''; clearInterval(TWI.t); const c = TWI.call; TWI.call = null; if (c) c.cancel(); $('two-ov').hidden = true; }
+function twoList() {
+  const wait = TWI.at === 'wait', L = Net.friends().filter((f) => f.s === 'ok').sort((a, b) => b.on - a.on || b.t - a.t), box = $('two-list'); $('two-text').textContent = wait ? lang('twoWait', { n: TWI.n }) : TWI.said || lang('twoWho'); $('two-fr').hidden = wait; box.hidden = wait; if (wait) return;
+  box.replaceChildren(...L.map((f) => { const r = playerRow(f); if (f.on) { const b = arEl('button', 'ibtn buy', lang('twoCall')); b.type = 'button'; b.addEventListener('click', () => twoCallHim(f)); r.append(b); } return r; })); if (!L.length) box.append(arEl('p', 'ar-note', lang('twoNone'))); else if (!L.some((f) => f.on)) box.prepend(arEl('p', 'ar-note', lang('twoOff')));
+}
+function twoCallHim(f) {
+  sfx('ui'); TWI.at = 'wait'; TWI.n = f.n; twoList(); const c = TWI.call = Net.callFriend(f.uid);
+  c.then((r) => { if (TWI.call !== c) { if (r.link) try { r.link.close(); } catch (e) { /* closed */ } return; } TWI.call = null; if (r.ok) { TWI.at = ''; clearInterval(TWI.t); $('two-ov').hidden = true; sfx('horn'); startTwo({ link: r.link, lead: true, foe: r.link.peer }); return; }
+    TWI.at = 'pick'; TWI.said = lang({ no: 'twoNo', busy: 'twoBusy', late: 'twoLate' }[r.why] || 'twoNet', { n: f.n }); sfx('ui'); twoList(); });
+}
+/* a friend asks me, wherever I am. Whoever is fighting is not disturbed */
+const twoFree = () => popOk() && !POP.on && !Trans.active && !TWI.call && !TWO.now && !TR && $('sure-ov').hidden && $('chest-ov').hidden && $('scr-nick').hidden && !(state === 'arena' && (AR.call || AR.ask || AR.page || (AR.card && ['ask', 'call', 'wait'].includes(AR.card.kind))));
+function twoCalled(i) {
+  if (!twoFree()) { i.say('busy'); return; } const n = i.n; twoShut(); sfx('horn'); buzz(60); let open = true; i.gone = () => { if (open) { open = false; sureDone(null); } };
+  askSure(lang('twoAsked', { n }), '', async () => {
+    open = false; const r = await i.accept(); if (!r.ok) { popAdd({ title: lang('endless'), text: lang('twoJoinFail', { n }) }); return; }
+    if (!popOk() || Trans.active) { r.link.close(); return; } if (state === 'arena') { arShut(); arChat(false); arLeave(); } startTwo({ link: r.link, lead: false, foe: r.link.peer });
+  }, '', () => { open = false; i.say('no'); });
+}
+function bindTwo() {
+  $('mode-two').addEventListener('click', () => { if (Trans.blocking) return; sfx('ui'); twoOpen(); }); $('two-no').addEventListener('click', () => { sfx('ui'); if (TWI.at === 'wait') { const c = TWI.call; TWI.call = null; if (c) c.cancel(); TWI.at = 'pick'; TWI.said = ''; twoList(); } else twoShut(); });
+  $('two-fr').addEventListener('click', () => { twoShut(); openFriends(); }); window.addEventListener('pagehide', () => { const W = TWO.now; if (W && !W.done && W.link) try { W.link.close(); } catch (e) { /* too late */ } });
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('two-ov').hidden) { e.stopImmediatePropagation(); twoShut(); } }, true); if (online()) Net.onCall = twoCalled;
+}
 /* online/net/words.js: everything that talks to Firebase: what is in this folder, and the words for errors */
 
 /* =====================================================================
@@ -10936,7 +11171,7 @@ const Net = (() => {
     if (room) await quiet(lim(room.leave(), 2500)); await quiet(lim(post(), 2500)); for (let i = 0; i < 4 && news(); i++) { const r = await quiet(lim(N.sync(), 25000)); if (!r || !r.ok) break; }
     if (!N.email) return { ok: true }; if (news()) return { ok: false, err: 'net' }; if (still && !still()) return { ok: false, err: 'on' };
     const o = shelf('bye'); o[rec.u] = Math.max(Date.now(), rec.li + 1); store.set('bye', Object.fromEntries(Object.entries(o).slice(-8)));
-    let done; const p = acting = new Promise((ok) => { done = ok; }); empty(true); FR.clear(); folk1 = null; N.uid = N.email = null; inHere = false; clearTimeout(syncT); syncT = 0; row = null; posted = ''; tops = {};
+    let done; const p = acting = new Promise((ok) => { done = ok; }); empty(true); deafNow(); FR.clear(); folk1 = null; N.uid = N.email = null; inHere = false; clearTimeout(syncT); syncT = 0; row = null; posted = ''; tops = {};
     await quiet((B ? lim(B.logout(), 6000) : Promise.reject(new Error('later'))).then(() => { rec.out = false; keep(); })); done(); if (acting === p) acting = null; setState('off'); tell(N.onSaved); return { ok: true };      // (else it is ended at the next start: rec.out)
   };
   N.copy = () => !N.email && !!owner(rec);                              // this progress belongs to an account, but he is not logged in
@@ -11470,7 +11705,7 @@ const Net = (() => {
   N.friendsLoad = async () => {
     const uid = N.uid, o = (await lim(B.get('friend/' + uid), 8000)) || {}; if (N.uid !== uid) return;
     const L = Object.keys(o).filter((u) => o[u] && ['ask', 'sent', 'ok'].includes(o[u].s)).slice(0, 60), T = await Promise.all(L.map((u) => (o[u].s === 'ok' ? quiet(lim(B.get('seen/' + u).then((v) => v || B.get('board/' + u).then((b) => b && { n: b.n, t: Math.min(+b.t || 0, N.time() - HERE) })), 8000)) : null))); if (N.uid !== uid) return;
-    FR.clear(); L.forEach((u, i) => { const f = o[u], s = T[i]; FR.set(u, { uid: u, n: cleanName((s && s.n) || f.n), s: f.s, m: +f.m || 0, r: +f.r || 0, t: s ? +s.t || 0 : 0, on: !!s && N.time() - (+s.t || 0) < HERE, club: N.clubOf(u) }); }); tell(N.onFriends);
+    FR.clear(); L.forEach((u, i) => { const f = o[u], s = T[i]; FR.set(u, { uid: u, n: cleanName((s && s.n) || f.n), s: f.s, m: +f.m || 0, r: +f.r || 0, t: s ? +s.t || 0 : 0, on: !!s && N.time() - (+s.t || 0) < HERE, club: N.clubOf(u) }); }); tell(N.onFriends); if (beatT) listenNow();
   };
   const friendDo = (fn) => on(fn).then(() => true, () => false).then(async (ok) => { await quiet(on(() => N.friendsLoad())); return ok; });
   N.friendAdd = (u, n) => friendDo(async (me) => {
@@ -11515,6 +11750,32 @@ const Net = (() => {
   /* the golden rain: who is first at a coin has it (the database takes only one name for each) */
   N.rainTake = (id, i) => (live && N.uid ? lim(B.set('rain/' + id + '/' + i, N.uid), 6000).then(() => true, () => false) : Promise.resolve(false));
   N.rainOn = (id, fn) => (live ? B.on('rain/' + id, 'child_added', (v, k) => fn(+k, v)) : () => {});
+/* online/net/call.js: calling a friend to play Endless together (part of Net) */
+
+  /* ---------- calling a friend ----------
+     The call is an invitation like those of the arena (inv/{to}/{from}) with a: 'en'. c is the code of a room that only he may enter. Answers: 'no', 'busy'.
+     Whoever has friends keeps his line while he looks at the game, so that a call arrives at once */
+  N.onCall = null; let earU = '', earOff = null; const called = new Map(), dear = (u) => FR.has(u) && FR.get(u).s === 'ok';
+  function deafNow() { earU = ''; if (earOff) { const f = earOff; earOff = null; f(); } for (const i of called.values()) tell(i.gone, i); called.clear(); }
+  function listenNow() {
+    const uid = N.uid; if (!uid || !B || !N.friends().some((f) => f.s === 'ok')) { deafNow(); return; } if (earU === uid) return; deafNow(); earU = uid; const free = hold(), offs = ['child_added', 'child_changed'].map((ev) => B.on('inv/' + uid, ev, rings));
+    offs.push(B.on('inv/' + uid, 'child_removed', (v, u) => { const i = called.get(u); if (i) { called.delete(u); if (!i.done) tell(i.gone, i); } })); earOff = () => { offs.forEach((f) => f()); free(); };
+  }
+  function rings(v, u) {
+    if (!v || v.a !== 'en' || typeof v.c !== 'string' || !/^[A-Z0-9]{4,8}$/.test(v.c) || typeof v.t !== 'number' || !dear(u) || (called.has(u) && called.get(u).code === v.c)) return; const path = 'inv/' + N.uid + '/' + u; if (B.time() - v.t > 60000) { quiet(B.remove(path)); return; }
+    const i = { uid: u, n: FR.get(u).n, code: v.c, done: false, gone: null, say(a) { if (i.done) return; i.done = true; called.delete(u); quiet(B.update(path, { a })); },
+      async accept() { if (i.done) return { ok: false, link: null }; i.done = true; const r = await N.duelJoin(v.c); called.delete(u); quiet(B.remove(path)); return { ok: r.ok, link: r.link }; } }; called.set(u, i); if (N.onCall) tell(N.onCall, i); else i.say('busy');
+  }
+  /* the promise gives { ok, link, why: 'no' | 'busy' | 'late' | 'net' } and has a cancel() */
+  N.callFriend = (to) => {
+    let end, off = null, h = null, t = 0, over = false; const p = new Promise((ok) => { end = ok; }), path = 'inv/' + to + '/' + N.uid;
+    const stop = (why, link) => { if (over) return; over = true; clearTimeout(t); if (off) off(); if (h && !link) h.cancel(); if (live) { quiet(B.bye(path, true)); quiet(B.remove(path)); } end({ ok: !!link, link: link || null, why: link ? null : why }); }; p.cancel = () => stop('late');
+    (async () => {
+      h = await host({ only: to, once: true }); if (!h) return stop('net'); if (over) return h.cancel(); quiet(B.bye(path)); await lim(B.set(path, { n: N.nick(), c: h.code, l: packLook(save.look), t: B.TS, a: 'en' }), 8000); if (over) { quiet(B.remove(path)); return; }
+      off = B.on(path, 'value', (v) => { if (v && (v.a === 'no' || v.a === 'busy') && !h.claimed) stop(v.a); }); t = setTimeout(() => { if (!h.claimed) stop('late'); }, 45000); stop('net', await h.link);
+    })().catch(() => stop('net')); return p;
+  };
+  N.friendsNow = () => quiet(on(() => N.friendsLoad()));
 /* online/net/away.js: Net ends here: the page goes away and comes back */
 
   /* ---------- the page goes away and comes back ---------- */
@@ -13052,9 +13313,9 @@ function drawTouchControls(c, hero) {
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => '&#' + m.charCodeAt(0) + ';');
 /* ---------- are you sure? Asked before everything that costs coins ---------- */
-const SURE = { yes: null };
-function askSure(text, pic, yes, more) { SURE.yes = yes; $('sure-more').textContent = more || ''; $('sure-text').textContent = text; $('sure-pic').innerHTML = pic || ''; $('sure-ov').hidden = false; $('sure-yes').focus({ preventScroll: true }); }
-function sureDone(ok) { if ($('sure-ov').hidden) return; const f = SURE.yes; SURE.yes = null; $('sure-ov').hidden = true; if (ok && f) f(); else sfx('ui'); }
+const SURE = { yes: null, no: null };
+function askSure(text, pic, yes, more, no) { SURE.yes = yes; SURE.no = no || null; $('sure-more').textContent = more || ''; $('sure-text').textContent = text; $('sure-pic').innerHTML = pic || ''; $('sure-ov').hidden = false; $('sure-yes').focus({ preventScroll: true }); }
+function sureDone(ok) { if ($('sure-ov').hidden) return; const f = ok ? SURE.yes : ok === null ? null : SURE.no; SURE.yes = SURE.no = null; $('sure-ov').hidden = true; if (!ok) sfx('ui'); if (f) f(); }      // (null: the question is no longer asked)
 
 /* ---------- choosing a player by name ---------- */
 const PICK = { then: null, n: 0 };
@@ -13341,7 +13602,7 @@ const NAMES_TR = {
   'Sword': 'Kılıç', 'Bow': 'Yay', 'Parry!': 'Savuşturma!', 'Blocked!': 'Engellendi!', '+1 heart': '+1 kalp', '+5 arrows': '+5 ok', '+2 hearts': '+2 kalp'
 };
 /* the other parts of the game bring their own words */
-for (const X of [TEXT_SHOP, TEXT_GIFT, TEXT_CLUB, typeof TEXT_MODES !== 'undefined' && TEXT_MODES, typeof TEXT_DUEL !== 'undefined' && TEXT_DUEL, typeof TEXT_NET !== 'undefined' && TEXT_NET, typeof TEXT_ARENA !== 'undefined' && TEXT_ARENA, typeof TEXT_TRADE !== 'undefined' && TEXT_TRADE]) if (X) for (const l of ['en', 'tr']) for (const k in X[l]) if (!(k in TEXT[l])) TEXT[l][k] = X[l][k];
+for (const X of [TEXT_SHOP, TEXT_GIFT, TEXT_CLUB, typeof TEXT_MODES !== 'undefined' && TEXT_MODES, typeof TEXT_DUEL !== 'undefined' && TEXT_DUEL, typeof TEXT_TWO !== 'undefined' && TEXT_TWO, typeof TEXT_NET !== 'undefined' && TEXT_NET, typeof TEXT_ARENA !== 'undefined' && TEXT_ARENA, typeof TEXT_TRADE !== 'undefined' && TEXT_TRADE]) if (X) for (const l of ['en', 'tr']) for (const k in X[l]) if (!(k in TEXT[l])) TEXT[l][k] = X[l][k];
 function lang(key, v) { const s = (TEXT[save.lang] || TEXT.en)[key]; return fmt(s != null ? s : TEXT.en[key] != null ? TEXT.en[key] : key, v); }
 function langName(s) { return save.lang === 'tr' && NAMES_TR[s] != null ? NAMES_TR[s] : s; }
 function upper(s) { return save.lang === 'tr' ? s.toLocaleUpperCase('tr') : s.toUpperCase(); }
@@ -13950,7 +14211,7 @@ function boot() {
   if (online()) Net.onSaved = () => { applyLooks(); refreshCoins(); refreshMenu(); if (state === 'shop') buildShop(); else if (state === 'armory') buildArmory(); else if (state === 'trophies') buildTrophies(); else if (state === 'account') buildAccount(); trHeal(); };   // (trHeal: a trade may still be open in what has just come in)
   if (online()) Net.onOut = () => { if (state === 'arena') arOut(); if (state !== 'title') { goMenu(); menuNote(lang('accBye')); } };   // logged out in another window
   if (online()) { Net.onClub = clubChanged; Net.onPresent = presentsCame; Net.onName = nickLost; Net.onFriends = () => { if (state === 'menu') refreshMenu(); else if (state === 'friends' && !FRI.found) buildFriends(); }; }
-  bindWindows(); bindFriends(); bindAdmin(); bannerFont(); $('m-fr-ic').src = AR_ICONS.men().toDataURL(); $('m-vip').addEventListener('click', openVip); $('vip-back').addEventListener('click', leaveVip); $('vip-buy').addEventListener('click', vipBuy); $('m-admin').addEventListener('click', openAdmin); $('m-news').addEventListener('click', () => newsShow(false)); $('m-friends').addEventListener('click', () => withNick(openFriends));
+  bindWindows(); bindFriends(); bindTwo(); bindAdmin(); bannerFont(); $('m-fr-ic').src = AR_ICONS.men().toDataURL(); $('m-vip').addEventListener('click', openVip); $('vip-back').addEventListener('click', leaveVip); $('vip-buy').addEventListener('click', vipBuy); $('m-admin').addEventListener('click', openAdmin); $('m-news').addEventListener('click', () => newsShow(false)); $('m-friends').addEventListener('click', () => withNick(openFriends));
   if (document.fonts) document.fonts.addEventListener('loadingdone', () => { MBAN.t = 0; });
   $('mode-go').addEventListener('click', modeGo); bindKeys();
   $('m-armory').addEventListener('click', () => openArmory());
