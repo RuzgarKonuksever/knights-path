@@ -53,6 +53,7 @@ Most checks can run by themselves in a Chrome without a window. Start it once (i
 | Command | What it checks |
 |---|---|
 | `bash tests/start-check.sh` | does the finished website start, with its pages and two lands? Ten seconds; `publish.sh` does it before every release |
+| `bash tests/two.sh` | Endless for two: three pairs of players at once; an invitation, bosses, late waves over a slow line, falling, being lifted up, and somebody leaves. Compared is whether both see the same |
 | `bash tests/club.sh` | two players: the owner gives a present and VIP, they become friends and write, somebody tries to cheat, and the week's prize |
 | `bash tests/log-out.sh` | logging out loses nothing and doubles nothing: several windows, two devices, closed pages, the version that is online beside the new one. Needs `old.html` (`bash tests/test-pages.sh PAGE_THAT_IS_ONLINE`) |
 | `file shop-test.js` in `run.ps1` | shop, chest and inventory step by step |

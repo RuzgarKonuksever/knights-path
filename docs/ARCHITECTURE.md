@@ -49,6 +49,7 @@ The build stops with a message when a file is missing, listed twice or not liste
 | `online/duel/` | the 1v1 | `startDuel()`, `openVersus()`; names begin with `dl`, watching with `dw` |
 | `online/arena/` | the arena | `openArena()`, `updateArena()`, `renderArena()`; names begin with `ar` |
 | `online/gifts.js` | the gift place: three free chests a day | `freeUsed()`, names with `gift` |
+| `online/two/` | Endless for two | `startTwo()`; names begin with `two`, `G.two` is the friend and his line (see [Online](ONLINE.md)) |
 | `online/trade/` | trading | names begin with `tr` |
 | `ui/` | keys, fingers, menus, words | `Input`, `drawHUD()`, `TEXT`, `lang()`, `showScreen()` |
 | `ui/shop/` | shop, chest, inventory | `openShop()`, `LOTS`, `openArmory()` |

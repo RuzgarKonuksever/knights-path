@@ -64,5 +64,5 @@ function dlPause() {   // a duel goes on: only a small question whether he gives
   if (away) { if (!D.link && !D.asking) dlAsk(true); return; }
   sfx('ui'); dlAsk(!D.asking);
 }
-function dlAsk(on) { const D = G && G.duel; if (!D || D.over) return; D.asking = on; showScreen(on ? 'scr-yield' : null); if (!D.link) { G.hitstop = on ? 1e9 : 0; Input.reset(); } }
-function dlGiveUp() { const D = G && G.duel; if (!D || D.over) return; dlSend(D, 'quit', 1); dlOver(D, 'lose', 'gave'); D.over.at = T - 9; }
+function dlAsk(on) { if (G && G.two) { twoAsk(on); return; } const D = G && G.duel; if (!D || D.over) return; D.asking = on; showScreen(on ? 'scr-yield' : null); if (!D.link) { G.hitstop = on ? 1e9 : 0; Input.reset(); } }
+function dlGiveUp() { if (G && G.two) { twoLeave(); return; } const D = G && G.duel; if (!D || D.over) return; dlSend(D, 'quit', 1); dlOver(D, 'lose', 'gave'); D.over.at = T - 9; }

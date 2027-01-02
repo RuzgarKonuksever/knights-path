@@ -28,7 +28,7 @@ function untilTomorrow() { const m = Math.max(1, Math.ceil((dayEnds() - Date.now
 function buildMode() {
   const fact = (k, v) => '<span>' + lang(k) + ' <b>' + v + '</b></span>', coin = '<i class="coin"></i> ', vip = $('mode-vip'); refreshCoins();
   vip.replaceChildren(); if (modeId === 'daily' && online() && Net.isVip()) { dayCount('chat', 0); arTaskRows(vip, arToday().filter((t) => t.vip)); } vip.hidden = !vip.firstChild; $('scr-mode').classList.toggle('with-vip', !vip.hidden);      // the task for VIP (online/arena/tasks.js)
-  $('mode-title').textContent = lang(modeId); $('mode-more').innerHTML = modeId === 'endless' ? END_X.map(([w, x]) => '<span>' + lang('endAfter', { w }) + ' <b>' + coin + x + 'x</b></span>').join('') : '';
+  $('mode-two').hidden = modeId !== 'endless' || !online(); $('mode-two').textContent = lang('twoBtn'); $('mode-title').textContent = lang(modeId); $('mode-more').innerHTML = modeId === 'endless' ? END_X.map(([w, x]) => '<span>' + lang('endAfter', { w }) + ' <b>' + coin + x + 'x</b></span>').join('') : '';
   if (modeId === 'endless') {
     $('mode-rule').textContent = lang('endRule'); $('mode-sub').textContent = lang('endSub');
     $('mode-facts').innerHTML = save.endless.wave ? fact('endBest', save.endless.wave) + fact('endCoins', coin + save.endless.coins) : '';

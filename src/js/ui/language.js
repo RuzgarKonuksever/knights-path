@@ -27,7 +27,7 @@ const NAMES_TR = {
   'Sword': 'Kılıç', 'Bow': 'Yay', 'Parry!': 'Savuşturma!', 'Blocked!': 'Engellendi!', '+1 heart': '+1 kalp', '+5 arrows': '+5 ok', '+2 hearts': '+2 kalp'
 };
 /* the other parts of the game bring their own words */
-for (const X of [TEXT_SHOP, TEXT_GIFT, TEXT_CLUB, typeof TEXT_MODES !== 'undefined' && TEXT_MODES, typeof TEXT_DUEL !== 'undefined' && TEXT_DUEL, typeof TEXT_NET !== 'undefined' && TEXT_NET, typeof TEXT_ARENA !== 'undefined' && TEXT_ARENA, typeof TEXT_TRADE !== 'undefined' && TEXT_TRADE]) if (X) for (const l of ['en', 'tr']) for (const k in X[l]) if (!(k in TEXT[l])) TEXT[l][k] = X[l][k];
+for (const X of [TEXT_SHOP, TEXT_GIFT, TEXT_CLUB, typeof TEXT_MODES !== 'undefined' && TEXT_MODES, typeof TEXT_DUEL !== 'undefined' && TEXT_DUEL, typeof TEXT_TWO !== 'undefined' && TEXT_TWO, typeof TEXT_NET !== 'undefined' && TEXT_NET, typeof TEXT_ARENA !== 'undefined' && TEXT_ARENA, typeof TEXT_TRADE !== 'undefined' && TEXT_TRADE]) if (X) for (const l of ['en', 'tr']) for (const k in X[l]) if (!(k in TEXT[l])) TEXT[l][k] = X[l][k];
 function lang(key, v) { const s = (TEXT[save.lang] || TEXT.en)[key]; return fmt(s != null ? s : TEXT.en[key] != null ? TEXT.en[key] : key, v); }
 function langName(s) { return save.lang === 'tr' && NAMES_TR[s] != null ? NAMES_TR[s] : s; }
 function upper(s) { return save.lang === 'tr' ? s.toLocaleUpperCase('tr') : s.toUpperCase(); }

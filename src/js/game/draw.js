@@ -108,7 +108,7 @@ function drawEntities(c) {
   for (const e of G.enemies) if (e.boss) drawEnemy(c, e);
   if (G.cat && G.cat.state !== 'gone') drawCat(c, G.cat);
   for (const e of G.enemies) if (!e.boss) drawEnemy(c, e);
-  if (!G.noHero) drawHeroEnt(c);
+  if (G.two && twoFriend(G.two)) drawEnemy(c, G.two.R); if (!G.noHero) drawHeroEnt(c);
   for (const p of G.projs) if (p.kind === 'harrow' || p.kind === 'earrow' || p.kind === 'shock') { drawProjectile(c, null, p); if (p.fx) pwArrow(c, p); } else if (p.kind === 'bk' && !p.glow) drawBossProj(c, p);
 }
 /* sprites go into E, get a dark outline + the land's colour grade, then sit on the scene */

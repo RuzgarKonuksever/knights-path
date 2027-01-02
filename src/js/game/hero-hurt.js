@@ -1,6 +1,7 @@
 /* game/hero-hurt.js: the knight gets hurt, blocks with the shield, falls */
 function hurtHero(dmg, srcX, o) {
   o = o || {}; const h = G.hero; if (h.decoy) return false;   // they strike where he is not
+  if (h.mate) return !(h.inv > 0);      // (Endless for two: what hits the friend's knight is decided on his own screen)
   if (h.dead || h.inv > 0 || G.phase === 'victory' || G.phase === 'bossDying' || h.petting) return false;
   const front = Math.sign(srcX - h.x) === h.face || Math.abs(srcX - h.x) < 2;
   if (h.block && front && !o.unblockable) {
@@ -21,6 +22,7 @@ function hurtHero(dmg, srcX, o) {
 }
 function heroDie() {
   const h = G.hero; h.dead = true; h.unseen = 0; h.lit.sword = h.lit.bow = false; if (h.pw) pwEnd(h); h.deadT = 0; h.block = false; h.bow = null; h.atk = null; h.roll = null;
+  if (G.two) { sfx('die'); twoFell(); return; }      // his friend goes on, and can lift him up
   G.phase = 'dying'; G.phaseT = 0; G.slow = 0.5; G.slowT = 1.0; Msg.clear(); sfx('die');
 }
 /* the knight's fall, once he is back on the ground: down on both knees (0.5 s), then forward flat on the ground

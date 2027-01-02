@@ -2,9 +2,9 @@
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => '&#' + m.charCodeAt(0) + ';');
 /* ---------- are you sure? Asked before everything that costs coins ---------- */
-const SURE = { yes: null };
-function askSure(text, pic, yes, more) { SURE.yes = yes; $('sure-more').textContent = more || ''; $('sure-text').textContent = text; $('sure-pic').innerHTML = pic || ''; $('sure-ov').hidden = false; $('sure-yes').focus({ preventScroll: true }); }
-function sureDone(ok) { if ($('sure-ov').hidden) return; const f = SURE.yes; SURE.yes = null; $('sure-ov').hidden = true; if (ok && f) f(); else sfx('ui'); }
+const SURE = { yes: null, no: null };
+function askSure(text, pic, yes, more, no) { SURE.yes = yes; SURE.no = no || null; $('sure-more').textContent = more || ''; $('sure-text').textContent = text; $('sure-pic').innerHTML = pic || ''; $('sure-ov').hidden = false; $('sure-yes').focus({ preventScroll: true }); }
+function sureDone(ok) { if ($('sure-ov').hidden) return; const f = ok ? SURE.yes : ok === null ? null : SURE.no; SURE.yes = SURE.no = null; $('sure-ov').hidden = true; if (!ok) sfx('ui'); if (f) f(); }      // (null: the question is no longer asked)
 
 /* ---------- choosing a player by name ---------- */
 const PICK = { then: null, n: 0 };

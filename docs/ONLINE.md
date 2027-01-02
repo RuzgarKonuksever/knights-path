@@ -30,7 +30,7 @@ The rules are in [`firebase/database.rules.json`](../firebase/database.rules.jso
 | `friend/{uid}/{other}` | `{ n, s, t, m, r }`: `s` is `ask` (he asks me), `sent` (I asked him) or `ok`; `m` when he wrote last, `r` up to when I have read | the list belongs to `uid`; the other one may only ask, say yes, take himself off, and note that he has written |
 | `msg/{uid}_{uid}/{id}` | `{ u, o, m, t }`: one line between two friends, the smaller id first. Each side keeps its last 30 | the two of them; writing only when they are friends |
 | `rain/{id}/{coin}` | who was first at a coin of the golden rain | read: everybody online; each coin can be written once |
-| `inv/{to}/{from}` | `{ n, c, l, t, a }`: a question from one player to another. `c` is the code of a room, `*` means "may I watch?", `a` is the answer | the two of them |
+| `inv/{to}/{from}` | `{ n, c, l, t, a }`: a question from one player to another. `c` is the code of a room, `*` means "may I watch?", `a` is the answer (or the kind of question: `tr` a trade, `kf` the cats, `en` Endless for two) | the two of them |
 | `duel/{code}` | `{ h, g, t, s, m }`: a room for two. `h` and `g` are host and guest, `s` helps to find a direct line, `m` carries messages when there is none | everybody online who knows the code may read; host and guest write |
 | `duel/{eight letters}` | where a trade is decided: each of the two writes the two offers they say yes to. The trade is done when both are there and equal | the same rules |
 
@@ -45,6 +45,12 @@ Texts in the database are short: a look is `armor,cape,sword,bow,kitty` (`packLo
 `OWNER` in `net/club.js` and the same id in the rules is the account of the owner. The page only shows the ADMIN button to it; what it may do is decided by the rules, so a changed page can do nothing more. **After a change of the rules, publish them first and the website afterwards**: an old page does not mind new rules, but the new page needs them.
 
 `N.beat()` is one short visit every two minutes: what the owner has switched, presents, friends, and the sign that I am here. In the arena the page listens to `adm` all the time. The members' things (`club` in `core/items.js`) are never in `save.owned`; they are there as long as somebody is a member, and `N.fair()` takes them off everybody else who claims to wear them. A present, the 1500 coins for a new VIP and the week's prize each leave a mark in `save.gifts`, so nothing is given twice, whatever device asks.
+
+## Endless for two (`online/two/`, `net/call.js`)
+
+The line is the one of a 1v1. Both play the whole fight: their own knight, all foes, all arrows. The one who has invited **leads**: on his side foes appear, decide and die, and 25 times a second he says where each one is and what it is doing. On the other side the same code moves them, and `twoPull` puts right what has drifted apart. Nobody is hurt by what the other one's screen says: whether a blow or an arrow hits my knight is decided on my own. My blows at a foe go to the leader (`hit`, `pw`), who takes its health. Whoever falls can be lifted up by his friend, or gets up when the wave is done; the fight is over when both are down. When the leader leaves, the other one leads from that moment on.
+
+Friends are called with `Net.callFriend(uid)`; `Net.onCall` rings at the other side. So that a call arrives at once, whoever has friends keeps his line while he looks at the game: this counts towards the 100 people below.
 
 ## The limits of the free plan
 

@@ -100,7 +100,7 @@
     if (room) await quiet(lim(room.leave(), 2500)); await quiet(lim(post(), 2500)); for (let i = 0; i < 4 && news(); i++) { const r = await quiet(lim(N.sync(), 25000)); if (!r || !r.ok) break; }
     if (!N.email) return { ok: true }; if (news()) return { ok: false, err: 'net' }; if (still && !still()) return { ok: false, err: 'on' };
     const o = shelf('bye'); o[rec.u] = Math.max(Date.now(), rec.li + 1); store.set('bye', Object.fromEntries(Object.entries(o).slice(-8)));
-    let done; const p = acting = new Promise((ok) => { done = ok; }); empty(true); FR.clear(); folk1 = null; N.uid = N.email = null; inHere = false; clearTimeout(syncT); syncT = 0; row = null; posted = ''; tops = {};
+    let done; const p = acting = new Promise((ok) => { done = ok; }); empty(true); deafNow(); FR.clear(); folk1 = null; N.uid = N.email = null; inHere = false; clearTimeout(syncT); syncT = 0; row = null; posted = ''; tops = {};
     await quiet((B ? lim(B.logout(), 6000) : Promise.reject(new Error('later'))).then(() => { rec.out = false; keep(); })); done(); if (acting === p) acting = null; setState('off'); tell(N.onSaved); return { ok: true };      // (else it is ended at the next start: rec.out)
   };
   N.copy = () => !N.email && !!owner(rec);                              // this progress belongs to an account, but he is not logged in

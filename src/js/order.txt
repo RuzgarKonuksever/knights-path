@@ -187,6 +187,11 @@ online/duel/seats.js
 online/duel/show.js
 online/duel/watch.js
 
+# Endless for two
+online/two/course.js
+online/two/foes.js
+online/two/invite.js
+
 # everything that talks to Firebase. Net is one closure, from net/basics.js to net/away.js
 online/net/words.js
 online/net/word-filter.js
@@ -203,6 +208,7 @@ online/net/watching.js
 online/net/line.js
 online/net/leaderboard.js
 online/net/club.js
+online/net/call.js
 online/net/away.js
 online/net/mock.js
 

@@ -13,7 +13,7 @@ function endFoes(n) {   // mostly the newer ones, never too many archers
   return out;
 }
 function bankCoins() {   // what he has collected since the last time goes into the purse, so a closed page loses next to nothing
-  const E = save.endless, n = G.coins - (G.banked || 0); G.banked = G.coins; if (n > 0) addCoins(n); E.wave = Math.max(E.wave, G.wave); E.coins = Math.max(E.coins, G.coins);
+  const E = save.endless, n = G.coins - (G.banked || 0); G.banked = G.coins; if (n > 0) addCoins(n); if (G.two) return; E.wave = Math.max(E.wave, G.wave); E.coins = Math.max(E.coins, G.coins);      // (the best wave is what he can do alone)
 }
 function endPay() {   // the run is over: the coins go home with him
   takeCoins(); bankCoins(); noteCombo(); if (save.coins >= 300) award('rich'); persist();
@@ -25,11 +25,11 @@ function startEndless() {
     wave: 0, landI: 0, best0: save.endless.wave, coinV: 1, waveText: () => lang('waveN', { w: G.wave }) });
 }
 function endlessWave(n) {
-  G.wave = n; G.waveIdx = 0; if (n > save.endless.wave) { save.endless.wave = n; persist(); } Object.assign(G.L, endLevel(n)); G.coinV = (1 + Math.floor(n / 20)) * endX(n);
+  const two = G.two; G.wave = n; G.waveIdx = 0; if (!two && n > save.endless.wave) { save.endless.wave = n; persist(); } Object.assign(G.L, endLevel(n)); if (two) { G.L.maxAlive = Math.min(8, G.L.maxAlive + 2); twoSend(two, 'wave', [n, G.landI]); } G.coinV = (1 + Math.floor(n / 20)) * endX(n);
   if (n % 5 === 0) {
-    const i = n / 5 - 1, id = i < END_BOSS.length ? END_BOSS[i] : pick(END_BOSS); G.phase = 'boss'; modeBoss(id, 0.75 + n * 0.05);
+    const i = n / 5 - 1, id = i < END_BOSS.length ? END_BOSS[i] : pick(END_BOSS); G.phase = 'boss'; modeBoss(id, (0.75 + n * 0.05) * (two ? twoBossHp : 1));
     setTimeout(() => { try { buildTheme(END_LANDS[(G && G.landI != null ? G.landI + 1 : 0) % END_LANDS.length]); } catch (e) { /* painted later */ } }, 4000);   // paint the next land while the boss keeps him busy
-  } else modeWave(endFoes(n));
+  } else modeWave(two ? twoFoes(n) : endFoes(n));
 }
 function waveDone() {   // the harder the wave, the more it pays
   const n = G.wave, pay = (1 + Math.floor((n - 1) / 5)) * endX(n), h = G.hero; G.coins += pay; dayCount('waves'); bankCoins(); persist(); sfx('coin'); floatText(h.x, h.y - 60, lang(pay === 1 ? 'waveBonus1' : 'waveBonus', { n: pay }), '#f6dc94', 15);
@@ -43,7 +43,7 @@ function endlessFlow(dt) {
   else if (p === 'waveClear') { if (t > 2.4) endlessWave(G.wave + 1); }
   else if (p === 'victory') {   // the boss fell: collect, then on to the next land
     if (!G.flags.paid) { G.flags.paid = true; waveDone(); supplies(); }
-    if (t > 3.4 && !G.flags.go && !Trans.active) { G.flags.go = true; cloudTransition(() => { if (G && G.mode === 'endless') { G.landI++; changeLand(END_LANDS[G.landI % END_LANDS.length], endLevel(G.wave + 1)); bankCoins(); persist(); } }, { quick: true }); }
+    if (t > 3.4 && !G.flags.go && !Trans.active) { G.flags.go = true; if (G.two) twoSend(G.two, 'land', G.landI + 1); cloudTransition(() => { if (G && G.mode === 'endless') { G.landI++; changeLand(END_LANDS[G.landI % END_LANDS.length], endLevel(G.wave + 1)); if (G.two) twoLanded(G.two); bankCoins(); persist(); } }, { quick: true }); }
   }
 }
 function endlessOver() {

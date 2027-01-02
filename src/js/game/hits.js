@@ -10,11 +10,11 @@ function damageEnemy(e, dmg, dir, src, hx, hy, o) {
   if ((e.type === 'darkknight' && src === 'arrow' && !o.power && (e.state === 'walk' || e.state === 'guard' || e.state === 'recover') && front && Math.random() < 0.6) ||
       (e.def && e.def.block && !o.heavy && !o.crit && (e.state === 'walk' || e.state === 'rest') && front && Math.random() < e.def.block)) {
     e.state = e.type === 'darkknight' ? 'guard' : 'block'; e.t = 0.45; clang(hx, hy, '#efe2bd'); floatText(e.x, e.y - e.h - 8, 'Blocked!', '#e6dcc4');
-    if (src === 'sword') G.hero.vx = -dir * 140;
+    if (src === 'sword') G.hero.vx = -dir * 140; if (G.two && !G.two.lead) twoHit(G.two, e, 0, dir, src, { blocked: true });
     return 'blocked';
   }
-  const crit = !!o.crit; if (crit) dmg *= 1.8;
-  e.hp -= dmg; e.flash = 0.11; e.hpShow = 2.2;
+  const crit = !!o.crit, far = G.two && !G.two.lead; if (crit) dmg *= 1.8;      // (far: the friend's game leads, it says when a foe falls)
+  if (far) twoHit(G.two, e, dmg, dir, src, Object.assign({ kb: o.kb || (src === 'sword' ? 170 : 120) }, o)); e.hp = far ? Math.max(0.5, e.hp - dmg) : e.hp - dmg; e.flash = 0.11; e.hpShow = 2.2;
   if (src === 'sword' || src === 'arrow') addCombo(e);
   floatText(e.x + rand(-5, 5), e.y - e.h - 6, Math.round(dmg) + (crit ? '!' : ''), crit ? '#f2c35a' : '#efe6d2', crit ? 19 : o.heavy ? 14 : 12);
   impact(hx, hy, dir, src, crit, !!o.heavy, !!o.power);
@@ -25,7 +25,7 @@ function damageEnemy(e, dmg, dir, src, hx, hy, o) {
     e.vx = dir * kb * PUSH.back; if (!e.fly) { e.vy = o.heavy ? PUSH.hopHeavy : PUSH.hop; e.onGround = false; }
     e.state = 'stagger'; e.t = src === 'sword' ? (o.heavy ? 0.45 : 0.3) : 0.2;
   } else e.vx += dir * 25;
-  G.hitstop = Math.max(G.hitstop, src === 'sword' ? (o.heavy ? 0.1 : 0.055) + (crit ? 0.035 : 0) : crit ? 0.04 : 0.02);
+  if (!G.two) G.hitstop = Math.max(G.hitstop, src === 'sword' ? (o.heavy ? 0.1 : 0.055) + (crit ? 0.035 : 0) : crit ? 0.04 : 0.02);
   kick(dir, (o.heavy ? 4.5 : 2) + (crit ? 2 : 0) + (e.boss ? 1 : 0));
   if (e.hp <= 0) { killEnemy(e, dir); if (G.hero.unseen > 0) pwShow(G.hero); } else pwLand(e, src, dir, o.fx);
   return true;
@@ -60,7 +60,7 @@ function deathSound(t) {
   else if (!sfx('banditDie')) sfx('enemyDie');
 }
 function killEnemy(e, dir) {
-  if (e.pw) pwEnd(e);
+  if (e.pw) pwEnd(e); if (G.two && G.two.lead) { twoSend(G.two, 'die', [e.no || 0, dir || 1]); G.two.map.delete(e.no); }
   if (e.boss) { startBossDeath(e); tally('bosses'); dayCount('bosses'); const id = BOSS_TROPHY[e.id || e.type]; if (id) award(id); return; }
   if (e.type === 'ghost') e.alpha = 1;   // crumbles fully visible
   e.gone = true; dissolve(e, dir || 1, false); deathSound(e.type);

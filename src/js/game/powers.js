@@ -28,7 +28,7 @@ function pwSpend(src) {
   if (!h.lit.bow) for (const p of G.projs) if (p.kind === 'harrow') p.fx = '';
 }
 function pwLand(e, src, dir, arrow) {   // a hit of mine has landed on a foe and he still stands
-  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (id === 'shade') pwShow(h); else pwSpend(src); if (id === 'ice') comboFresh(h);
+  const id = pwCarry(src, arrow), h = G.hero; if (!id) return; if (G.two) twoSend(G.two, 'pw', [e.no || 0, dlFxNo(id), dir || 1, src === 'arrow' ? 1 : 0]); if (id === 'shade') pwShow(h); else pwSpend(src); if (id === 'ice') comboFresh(h);
   if (e.pw) { pwHurry(e, pwBite); if (e.gone || e.state === 'dying') return; }
   if (id === 'shade') { pwBurst(e, id); pwBite(e, FX_DMG.sword, id); } else { pwStart(e, id, dir, src === 'arrow' ? 'bow' : 'sword'); pwStep(e, 0, pwBite); }
 }
@@ -45,7 +45,7 @@ function pwStep(e, dt, bite) {
 function pwNumber(e, d, id) { floatText(e.x + rand(-7, 7), e.y - e.h - 8, Math.max(1, Math.round(d)), PW_COL[id], 14); if (id === 'fire') sfx('fxburn'); else if (id === 'storm') { sfx('fxstorm'); lightW(e.x, e.y - e.h / 2, 26, PW_COL.storm, 0.7); } }
 function pwBite(e, d, id) {   // a foe
   if (e.gone || e.state === 'dying') return true; if (e.invuln || e.hidden || e.phased) return false; const dir = e.pw ? e.pw.dir : G.hero.face;
-  e.hp -= d; e.flash = 0.08; e.hpShow = 2.2; pwNumber(e, d, id); if (e.hp <= 0) killEnemy(e, dir); return true;
+  e.hp -= d; if (G.two && !G.two.lead) e.hp = Math.max(0.5, e.hp); e.flash = 0.08; e.hpShow = 2.2; pwNumber(e, d, id); if (e.hp <= 0) killEnemy(e, dir); return true;
 }
 function pwSuffer(h, d, id) {   // your own knight, in a duel: the armor helps, the shield does not
   h.hp = Math.max(0, h.hp - d * (1 - (lookItem('armor', save.look.armor).str || 0))); h.flash = 0.1; G.heartHit = 0.3; pwNumber(h, d * (1 - (lookItem('armor', save.look.armor).str || 0)), id); if (h.hp <= 0) heroDie(); return true;
@@ -61,11 +61,11 @@ const pwHidden = () => { const h = G.hero; return h.unseen > 0 && Math.hypot(h.x
 function pwDecoy(h, x, y) { const d = Object.create(h); d.decoy = true; d.x = x; d.y = y; d.vx = d.vy = 0; d.roll = d.atk = d.bow = null; return d; }
 function pwFoes(dt) {
   const h = G.hero; for (const e of G.enemies) if (e.pw && !e.update) pwStep(e, dt, pwBite);   // (a knight in a duel looks after himself)
-  const veil = pwHidden() ? pwDecoy(h, VEIL.x, VEIL.y) : null;
+  const veil = pwHidden() ? pwDecoy(h, VEIL.x, VEIL.y) : null, W = G.two;
   for (const e of G.enemies) {
     const id = e.pw && !e.update ? e.pw.id : ''; if (id === 'ice' || (id === 'storm' && e.boss)) { pwStill(e, id, dt); continue; }
-    if (id === 'storm') { e.diveT = Math.max(e.diveT, 0.3); e.shootT = Math.max(e.shootT, 0.3); G.hero = pwDecoy(h, e.x - (Math.sign(h.x - e.x) || 1) * 900, GROUND); } else if (veil) G.hero = veil;
-    try { updateEnemy(e, dt); } finally { G.hero = h; }
+    if (id === 'storm') { e.diveT = Math.max(e.diveT, 0.3); e.shootT = Math.max(e.shootT, 0.3); G.hero = pwDecoy(h, e.x - (Math.sign(h.x - e.x) || 1) * 900, GROUND); } else { const t = W ? twoTarget(W, e, h) : h; G.hero = t === h && veil ? veil : t; }
+    const n = G.projs.length; try { updateEnemy(e, dt); } finally { G.hero = h; } if (W && !e.gone) twoAfter(W, e, n);
   }
 }
 const PW_FALL = { ogre: 1, darkknight: 1, golem: 1, icetroll: 1, minotaur: 1, shadowking: 1 };   // the bosses that come down when they are stopped in the air

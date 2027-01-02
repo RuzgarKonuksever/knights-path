@@ -92,7 +92,7 @@
   N.friendsLoad = async () => {
     const uid = N.uid, o = (await lim(B.get('friend/' + uid), 8000)) || {}; if (N.uid !== uid) return;
     const L = Object.keys(o).filter((u) => o[u] && ['ask', 'sent', 'ok'].includes(o[u].s)).slice(0, 60), T = await Promise.all(L.map((u) => (o[u].s === 'ok' ? quiet(lim(B.get('seen/' + u).then((v) => v || B.get('board/' + u).then((b) => b && { n: b.n, t: Math.min(+b.t || 0, N.time() - HERE) })), 8000)) : null))); if (N.uid !== uid) return;
-    FR.clear(); L.forEach((u, i) => { const f = o[u], s = T[i]; FR.set(u, { uid: u, n: cleanName((s && s.n) || f.n), s: f.s, m: +f.m || 0, r: +f.r || 0, t: s ? +s.t || 0 : 0, on: !!s && N.time() - (+s.t || 0) < HERE, club: N.clubOf(u) }); }); tell(N.onFriends);
+    FR.clear(); L.forEach((u, i) => { const f = o[u], s = T[i]; FR.set(u, { uid: u, n: cleanName((s && s.n) || f.n), s: f.s, m: +f.m || 0, r: +f.r || 0, t: s ? +s.t || 0 : 0, on: !!s && N.time() - (+s.t || 0) < HERE, club: N.clubOf(u) }); }); tell(N.onFriends); if (beatT) listenNow();
   };
   const friendDo = (fn) => on(fn).then(() => true, () => false).then(async (ok) => { await quiet(on(() => N.friendsLoad())); return ok; });
   N.friendAdd = (u, n) => friendDo(async (me) => {
