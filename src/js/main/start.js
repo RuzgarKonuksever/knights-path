@@ -17,6 +17,7 @@ function boot() {
   resize(); window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250));
   Input.bind(); applyLang();
   document.querySelectorAll('img[data-icon]').forEach((img) => { try { img.src = MENU_ICONS[img.dataset.icon]().toDataURL(); } catch (e) { img.hidden = true; } });
+  setTimeout(castlePrep, 400);
   $('arm-flask').src = iconFlask().toDataURL();
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault());

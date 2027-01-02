@@ -257,6 +257,7 @@ ui/screens.js
 ui/menu.js
 ui/account.js
 ui/menu-icons.js
+ui/menu-castle.js
 ui/map.js
 ui/settings.js
 ui/shop/pictures.js

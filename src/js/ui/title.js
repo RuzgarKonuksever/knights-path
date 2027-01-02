@@ -3,8 +3,8 @@
 /* ---------- title scene: the knight and the cat walk through the twilight forest. Once you are past the first page they come close:
    large, in everything they wear, in the free place left of the buttons (near: 0 far away, 1 close) ---------- */
 const Title = { cam: 0, amb: null, near: 0, left: 0, top: 0, floor: 0, a: null, b: null };
-/* where the buttons of the main menu leave room, in units of the game */
-function titlePlace() { const k = VW / Math.max(1, $('scr-menu').getBoundingClientRect().width), n = $('m-modes').getBoundingClientRect(), d = $('m-dock').getBoundingClientRect(); if (n.width && d.width) { const under = n.width > d.width * 0.7; Title.left = under ? VW : n.left * k; Title.top = under ? n.bottom * k : 0; Title.floor = d.top * k; } }      // (under: in a narrow window the buttons go across, and the two walk below them)
+/* where the castle of the main menu leaves room, in units of the game (in a narrow window it stands in the middle, and the two walk below it) */
+function titlePlace() { const k = VW / Math.max(1, $('scr-menu').getBoundingClientRect().width), n = $('m-modes').getBoundingClientRect(), d = $('m-dock').getBoundingClientRect(), t = $('m-note').getBoundingClientRect(); if (n.width && d.width) { const under = Math.abs(n.left + n.right - d.left - d.right) < 12; Title.left = under ? VW : n.left * k + 4; Title.top = under ? Math.max(n.bottom, t.bottom) * k : 0; Title.floor = under ? d.top * k : n.bottom * k + 2; } }
 function renderTitle(c, dt) {
   const th = buildTheme('title'), sp = 18;
   Title.cam += dt * sp;
@@ -16,11 +16,12 @@ function renderTitle(c, dt) {
   b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
   drawSceneBack(b, th, cam);
   const dx = safe.l / ZOOM + Math.max(56, (VW / ZOOM) * 0.15), kx = cam + dx; Title.near = state === 'title' ? 0 : Math.min(1, Title.near + dt * 2.4);
-  const u = Title.floor ? easeInOut(Title.near) : 0, up = u * Math.max(0, 318 - (Title.floor - 11)) / ZOOM;      // (the ground rises above the wooden bar)
+  const u = Title.floor ? easeInOut(Title.near) : 0, up = u * Math.max(0, 318 - (Title.floor - 11)) / ZOOM;      // (the ground rises to the foot of the castle)
   composeEntities(b, th, (e) => { if (u) return; shadowAt(e, kx, 10); titleTwo(e, kx, kx + 40, GROUND); }, null);
   drawSceneFront(b, th, cam, Title.amb);
   drawLights(b);
-  blitWorld(c, cam, 0, -up); if (up > WB.M) c.drawImage(WB.cv, 0, WB.h - 1, WB.w, 1, 0, H - (up - WB.M) * ZOOM - 1, VW, (up - WB.M) * ZOOM + 2);
+  blitWorld(c, cam, 0, -up);
+  if (up > WB.M) { const n = Math.ceil(up - WB.M) + 1; c.save(); c.translate(0, H - (up - WB.M) * ZOOM - 0.5); c.scale(1, -1); c.drawImage(WB.cv, 0, WB.h - n, WB.w, n, (-WB.M - cam + ci) * ZOOM, -n * ZOOM, WB.w * ZOOM, n * ZOOM); c.restore(); }      // (below it the earth goes on, upside down)
   vignette(c, th.vig); if (u) titleNear(c, u, dx * ZOOM, 318 - up * ZOOM);
 }
 /* the two of them, walking on the line y */

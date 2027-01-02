@@ -37,7 +37,7 @@ function drawFrame(dt, report) {
       if (G.ending) { c.fillStyle = 'rgba(0,0,0,' + clamp(G.ending.t / 0.6, 0, 1).toFixed(3) + ')'; c.fillRect(0, 0, VW, H); }   // fading out to the ending
       else { drawHUD(c); Msg.draw(c); drawBanner(c); if (state === 'play') drawControls(c); }
     }
-    else { renderTitle(c, dt); if (state === 'armory') drawArmoryPreview(); else if (state === 'levels') drawMap(dt); else if (state === 'menu') drawMenuBanner(); else if (state === 'vip') drawVip(); }
+    else { renderTitle(c, dt); if (state === 'armory') drawArmoryPreview(); else if (state === 'levels') drawMap(dt); else if (state === 'menu') { drawMenuBanner(); drawCastle(); } else if (state === 'vip') drawVip(); }
   } catch (err) { report(err); }
   const cur = state === 'play' && !touchMode && G && G.hero.weapon === 'bow' ? 'crosshair' : 'default'; if (cvs.style.cursor !== cur) cvs.style.cursor = cur;
   try { if (SET.open && SET.tab === 'controls') drawCtrlPreview(); } catch (err) { report(err); }
