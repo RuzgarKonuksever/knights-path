@@ -2,9 +2,9 @@
 
 /* ---------- title scene: the knight and the cat walk through the twilight forest. Once you are past the first page they come close:
    large, in everything they wear, in the free place left of the buttons (near: 0 far away, 1 close) ---------- */
-const Title = { cam: 0, amb: null, near: 0, left: 0, floor: 0, a: null, b: null };
+const Title = { cam: 0, amb: null, near: 0, left: 0, top: 0, floor: 0, a: null, b: null };
 /* where the buttons of the main menu leave room, in units of the game */
-function titlePlace() { const k = VW / Math.max(1, $('scr-menu').getBoundingClientRect().width), n = $('m-modes').getBoundingClientRect(), d = $('m-dock').getBoundingClientRect(); if (n.width && d.width) { Title.left = n.left * k; Title.floor = d.top * k; } }
+function titlePlace() { const k = VW / Math.max(1, $('scr-menu').getBoundingClientRect().width), n = $('m-modes').getBoundingClientRect(), d = $('m-dock').getBoundingClientRect(); if (n.width && d.width) { const under = n.width > d.width * 0.7; Title.left = under ? VW : n.left * k; Title.top = under ? n.bottom * k : 0; Title.floor = d.top * k; } }      // (under: in a narrow window the buttons go across, and the two walk below them)
 function renderTitle(c, dt) {
   const th = buildTheme('title'), sp = 18;
   Title.cam += dt * sp;
@@ -32,7 +32,7 @@ function titleTwo(e, x, cat, y) {
 }
 /* large: painted small in a picture of their own (the knight at x 50, the cat's nose ends at 120), with the same dark line around them as in a fight. far, y: where they stand as long as they are far away */
 function titleNear(c, u, far, y) {
-  const W = 156, HH = 104, gy = 92, room = Title.left - safe.l - 30, K1 = clamp(room / 88, ZOOM, 3.05), K = lerp(ZOOM, K1, u), x1 = safe.l + 16 + (room - 88 * K1) * 0.8 - 32 * K1, x0 = lerp(far - 50 * ZOOM, x1, u), foot = y + u, y0 = foot - gy * K;
+  const W = 156, HH = 104, gy = 92, room = Title.left - safe.l - 30, K1 = clamp(Math.min(room / 88, Title.top ? (y - Title.top - 6) / 62 : 9), 0.8, 3.05), K = lerp(ZOOM, K1, u), x1 = safe.l + 16 + (room - 88 * K1) * (Title.top ? 0.5 : 0.8) - 32 * K1, x0 = lerp(far - 50 * ZOOM, x1, u), foot = y + u, y0 = foot - gy * K;
   if (!Title.a) { Title.a = mkCanvas(W, HH); Title.b = mkCanvas(W, HH); } const a = Title.a.getContext('2d'), b = Title.b.getContext('2d'), plain = (q) => { q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; };
   plain(a); a.clearRect(0, 0, W, HH); lateFor = a; try { titleTwo(a, 50, lerp(90, 98, u), gy); } finally { lateFor = null; } plain(a);
   plain(b); b.clearRect(0, 0, W, HH); b.drawImage(Title.a, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = 'rgba(14,10,12,.86)'; b.fillRect(0, 0, W, HH); plain(b); lateOut(a); plain(a);

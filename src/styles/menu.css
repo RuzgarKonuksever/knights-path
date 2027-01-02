@@ -14,9 +14,18 @@
 .m-modes .mbtn.first .mi { height: 1.35em; } .m-modes .first > span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; } .m-modes .first small { margin-top: .35em; font-size: .36em; font-weight: 600; letter-spacing: .02em; color: #f0cf9a; }
 .m-modes .mbtn.first:active { transform: translateY(3px); box-shadow: inset 0 0 0 2px #d8ae5c, 0 2px 0 #140a07; }
 .m-dock { position: absolute; left: 0; right: 0; bottom: 0; height: max(44px, calc(12 * var(--h))); box-sizing: border-box; display: flex; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); border-top: 3px solid #1a120c; background: linear-gradient(#6e5139, #4a3626 70%, #3a291c); box-shadow: inset 0 2px 0 rgba(216, 174, 92, .55), 0 -6px 16px rgba(0, 0, 0, .4); }
-.m-dock .mbtn { flex: 1 1 0; height: auto; padding: 0 .2em; gap: .45em; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: calc(4.6 * var(--h)); letter-spacing: .01em; } .m-dock .mbtn .mi { height: 1.5em; }
+.m-dock .mbtn { flex: 1 1 0; height: auto; padding: 0 .2em; gap: .45em; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: min(calc(4.6 * var(--h)), calc(2.15 * var(--w))); letter-spacing: .01em; } .m-dock .mbtn .mi { height: 1.5em; }
 .m-dock .mbtn + .mbtn { border-left: 2px solid rgba(20, 13, 8, .55); box-shadow: inset 1px 0 0 rgba(216, 174, 92, .2); } .m-dock .mbtn:active { transform: none; background: rgba(0, 0, 0, .2); } .m-dock .mbtn:focus-visible { outline-offset: -4px; }
 #m-note { position: absolute; right: max(18px, calc(env(safe-area-inset-right, 0px) + 10px)); top: calc(78.6 * var(--h)); max-width: min(calc(46.5 * var(--w)), calc(120 * var(--h))); font-size: clamp(11px, calc(3.2 * var(--h)), 17px); line-height: 1.15; padding: .15em .8em .2em; text-wrap: balance; }
+/* a narrow, upright window on a computer (a phone is asked to be turned): the name of the game gets a line of its own, the buttons go across, the knight walks below them */
+@media (max-aspect-ratio: 6/5) {
+  #scr-menu { --h: calc(min(1vh, .78vw) / var(--z, 1)); --f: min(calc(10.5 * var(--w)), 62px); --mt: calc(114px + 1.5 * var(--f)); --bw: clamp(118px, calc(26 * var(--w)), 200px); }
+  #scr-menu { --up: max(0px, calc((var(--ban, 118px) - 118px) * .34)); } #scr-menu .sign { top: calc(104px + var(--up)); } #scr-menu .sign::before, #scr-menu .sign::after { content: none; } #scr-menu .sign .title { font-size: var(--f); } #scr-menu .m-left { flex-wrap: nowrap; max-width: none; }
+  .m-modes { top: calc(var(--mt) + var(--up)); left: 18px; right: 18px; width: auto; } .m-modes .mbtn { font-size: min(calc(3.7 * var(--w)), 24px); } .m-modes .mbtn.first { font-size: min(calc(9.4 * var(--w)), 64px); }
+  .m-dock { height: max(58px, calc(12 * var(--h))); } .m-dock .mbtn { flex-direction: column; gap: 2px; font-size: min(calc(3.1 * var(--w)), 20px); }
+  #m-note { left: 18px; right: 18px; max-width: none; top: calc(var(--mt) + 51.5 * var(--h) + 8px + var(--up)); } #m-tip { bottom: calc(max(58px, 12 * var(--h)) + 10px); }
+}
+@media (max-width: 480px) { #scr-menu .mchip { font-size: 11px; padding-inline: .5em; } #scr-menu .m-left { gap: 4px; left: 12px; } #scr-menu .m-right { right: 12px; } #scr-menu .purse { font-size: 15px; padding: .2em .6em; } }
 #m-tip { left: 50%; transform: translateX(-50%); bottom: calc(max(44px, 12 * var(--h)) + 10px); white-space: nowrap; }
 .mbtn.locked { filter: grayscale(.7) brightness(.72); }
 .mbtn .lk { display: none; position: absolute; right: 7px; top: 14px; width: 14px; height: 10px; background: #d8c39a; border-radius: 2px; }

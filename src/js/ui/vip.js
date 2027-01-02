@@ -41,6 +41,6 @@ function drawMenuBanner() {
 }
 /* its size: whole pixels of the screen for each pixel of the cloth wherever there are enough of them, so that the letters stay sharp */
 function bannerSize() {
-  const el = $('m-acc'), d = window.devicePixelRatio || 1, w0 = $('m-ban').width; el.style.width = ''; const k = el.offsetWidth * d / w0; if (!k) return; $('m-ban').style.imageRendering = k < 0.8 ? 'auto' : ''; if (k >= 0.8) el.style.width = (w0 * Math.max(1, Math.floor(k * 2 + 0.3) / 2) / d).toFixed(2) + 'px';
+  const el = $('m-acc'), d = window.devicePixelRatio || 1, w0 = $('m-ban').width; el.style.width = ''; const k = el.offsetWidth * d / w0; if (!k) return; $('m-ban').style.imageRendering = k < 0.8 ? 'auto' : ''; if (k >= 0.8) el.style.width = (w0 * Math.max(1, Math.floor(k * 2 + 0.3) / 2) / d).toFixed(2) + 'px'; $('scr-menu').style.setProperty('--ban', el.offsetWidth + 'px');
 }
 function bannerName() { bannerSize(); titlePlace(); const n = save.nick || lang('account'); if (n !== MBAN.name) { MBAN.name = n; MBAN.t = 0; } $('m-acc').setAttribute('aria-label', lang('account') + ': ' + n); }
