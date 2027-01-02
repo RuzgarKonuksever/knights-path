@@ -12197,14 +12197,17 @@ function arWrap(text, max, px) {   // like wrapLines, but it also breaks endless
   for (let w of String(text).split(' ')) { while (c.measureText(w).width > max) { let n = w.length - 1; while (n > 1 && c.measureText(w.slice(0, n)).width > max) n--; if (n > 1 && /[\ud800-\udbff]/.test(w[n - 1])) n--; if (cur) { out.push(cur); cur = ''; } out.push(w.slice(0, n)); w = w.slice(n); } const t = cur ? cur + ' ' + w : w; if (cur && c.measureText(t).width > max) { out.push(cur); cur = w; } else cur = t; }
   if (cur) out.push(cur); return out;
 }
-function arBubble(text, gold) {
+/* paper for everybody, gold for VIP, black iron with a steel rim for ADMIN: [rim, inside, letters] */
+const AR_TALK = { '': ['#4a3420', '#eee2c3', '#2c2117'], vip: ['#7a4206', '#ffd84a', '#2c2117'], admin: ['#9aa5af', '#121416', '#e9eff4'] }, arTone = (q) => (arClub(q) === 'admin' ? 'admin' : arVip(q) ? 'vip' : '');
+function arBubble(text, tone) {
+  const [rim, inside, ink] = AR_TALK[tone];
   const L = arWrap(arText(text), 172, 12), w = Math.max(26, ...L.map((s) => arWide(s, 12))) + 18, h = L.length * 14 + 11;
   return arPlate(w + 4, h + 4, (x) => {
-    for (const [col, d, o] of [['rgba(10,6,4,.3)', 0, 2], [gold ? '#7a4206' : '#4a3420', 0, 0], [gold ? '#ffd84a' : '#eee2c3', 1.5, 0]]) { x.fillStyle = col; rr(x, 1.5 + d + o * 0.75, 1.5 + d + o * 1.25, w - d * 2, h - d * 2, 5); x.fill(); }
-    x.font = arFont(12); x.fillStyle = '#2c2117'; x.textAlign = 'center'; x.textBaseline = 'middle'; L.forEach((s, i) => x.fillText(s, w / 2 + 1.5, 14 + i * 14));
+    for (const [col, d, o] of [['rgba(10,6,4,.3)', 0, 2], [rim, 0, 0], [inside, 1.5, 0]]) { x.fillStyle = col; rr(x, 1.5 + d + o * 0.75, 1.5 + d + o * 1.25, w - d * 2, h - d * 2, 5); x.fill(); }
+    x.font = arFont(12); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; L.forEach((s, i) => x.fillText(s, w / 2 + 1.5, 14 + i * 14));
   });
 }
-const arTail = () => arPlate(16, 11, (x) => { for (const [col, y, l, r, tip] of [['#4a3420', 1, 1.6, 14.4, 10.6], ['#eee2c3', 0, 2.9, 13.1, 7]]) { x.fillStyle = col; x.beginPath(); x.moveTo(l, y); x.lineTo(r, y); x.lineTo(8, tip); x.fill(); } });
+const arTail = (tone) => arPlate(16, 11, (x) => { for (const [col, y, l, r, tip] of [[AR_TALK[tone][0], 1, 1.6, 14.4, 10.6], [AR_TALK[tone][1], 0, 2.9, 13.1, 7]]) { x.fillStyle = col; x.beginPath(); x.moveTo(l, y); x.lineTo(r, y); x.lineTo(8, tip); x.fill(); } });
 function arHud() {   // where the buttons and the small chat list are, in units of the game (pages may be zoomed on a big monitor)
   const box = (id) => $(id).getBoundingClientRect(), k = VW / Math.max(1, box('scr-arena').width), top = box('ar-back').bottom * k + 4, l = $('ar-log').hidden ? null : box('ar-log'); return l ? { top, l: l.left * k, r: l.right * k, b: l.bottom * k } : { top, l: 0, r: 0, b: 0 };
 }
@@ -12235,17 +12238,20 @@ function arHold(x, w) { const m = w / 2 + 3, l = safe.l, r = VW - safe.r; return
 /* what they say goes over all names, but not behind the buttons. The newest words stand right above the head, older ones move up out of the way */
 function arTalk(folk, X, Y, z, put) {
   const L = []; let under = false;
-  for (const q of folk) { const S = q.say; if (!S) continue; if (AR.t - S.t > 6.2) { q.say = null; continue; } if (!S.pic) S.pic = arBubble(S.m, arVip(q)); S.q = q; L.push(S); }
+  for (const q of folk) { const S = q.say; if (!S) continue; if (AR.t - S.t > 6.2) { q.say = null; continue; } if (!S.pic) { S.tone = arTone(q); S.pic = arBubble(S.m, S.tone); } S.q = q; L.push(S); }
   if (L.length) {
-    const hud = AR.hud || (AR.hud = arHud()); if (!AR.tail) AR.tail = arTail(); L.sort((a, b) => b.t - a.t);
+    const hud = AR.hud || (AR.hud = arHud()); if (!AR.tail) AR.tail = {}; L.sort((a, b) => b.t - a.t);
     for (let i = 0; i < L.length; i++) {
-      const S = L[i], q = S.q, p = S.pic, y = Y(q.y) - 53 * z - 28 - q.up - (q.b ? 18 : 0) - p.h; let up = 0; S.mx = X(q.x); S.x = clamp(S.mx - p.w / 2, safe.l + 4, VW - safe.r - 4 - p.w);
+      /* above the whole name, with the plate of VIP or ADMIN */
+      const S = L[i], q = S.q, p = S.pic, tag = arTag(q), top = Y(q.y) - 53 * z - q.up - (q.b ? 18 : 0) - tag.h, y = top - 10 - p.h; let up = 0; S.mx = X(q.x); S.x = clamp(S.mx - p.w / 2, safe.l + 4, VW - safe.r - 4 - p.w);
       for (let n = 0; n < i; n++) { const o = L[n]; if (S.x < o.x + o.pic.w && S.x + p.w > o.x && y - up < o.goal + o.pic.h && y - up + p.h > o.goal) { up = y + p.h - o.goal + 2; n = -1; } }
-      S.goal = y - up; S.up = S.up == null ? up : S.up + (up - S.up) * 0.18; S.y = Math.max(hud.top, y - S.up); if (S.x < hud.r && S.x + p.w > hud.l && S.y < hud.b) under = true;
+      S.goal = y - up; S.up = S.up == null ? up : S.up + (up - S.up) * 0.18; S.y = Math.max(hud.top, y - S.up);
+      S.side = S.y + p.h > top + 1; if (S.side) { const l = q.lx - tag.w / 2 - 6 - p.w, r = q.lx + tag.w / 2 + 6; S.x = r + p.w < VW - safe.r - 4 ? r : Math.max(safe.l + 4, l); }      // no room above him: the words stand beside the name
+      if (S.x < hud.r && S.x + p.w > hud.l && S.y < hud.b) under = true;
     }
     for (let i = L.length - 1; i >= 0; i--) {
       const S = L[i], p = S.pic, t = AR.t - S.t, k = t < 0.14 ? 0.6 + (t / 0.14) * 0.4 : 1, a = clamp((6.2 - t) / 0.35, 0, 1) * S.q.a, tx = clamp(S.mx, S.x + 14, S.x + p.w - 15), ty = S.y + p.h + 7;
-      put({ cv: p.cv, w: p.w * k, h: p.h * k }, tx + (S.x - tx) * k, ty + (S.y - ty) * k, a); if (k === 1) put(AR.tail, tx - 8, ty - 10.5, a);
+      put({ cv: p.cv, w: p.w * k, h: p.h * k }, tx + (S.x - tx) * k, ty + (S.y - ty) * k, a); if (k === 1 && !S.side) put(AR.tail[S.tone] || (AR.tail[S.tone] = arTail(S.tone)), tx - 8, ty - 10.5, a);
     }
   }
   if (under !== !!AR.under) { AR.under = under; $('ar-log').classList.toggle('under', under); }   // the small chat list gives way to a bubble that stands behind it
@@ -12423,7 +12429,7 @@ function arFade() {
   AR.lines.slice(-6).forEach((l, i) => { const end = l.t + 14000, old = end <= now; log.children[i].classList.toggle('old', old); if (!old && !AR.old) AR.old = end; }); log.classList.toggle('old', !AR.old);
 }
 function arList() {   // the last lines small, and the whole list when it is open
-  const log = $('ar-log'), put = (box, L, tag) => box.replaceChildren(...L.map((l) => { const p = arEl(tag, l.club === 'vip' ? 'vipl' : ''); p.append(arEl('b', l.club ? 'cl-' + l.club : l.me ? 'me' : '', l.n), ' ' + l.m); return p; }));
+  const log = $('ar-log'), put = (box, L, tag) => box.replaceChildren(...L.map((l) => { const p = arEl(tag, l.club === 'vip' ? 'vipl' : l.club === 'admin' ? 'adml' : ''); p.append(arEl('b', l.club ? 'cl-' + l.club : l.me ? 'me' : '', l.n), ' ' + l.m); return p; }));
   put(log, AR.lines.slice(-6), 'span'); arFade(); log.hidden = !AR.lines.length || AR.chat; AR.hud = null; if (!AR.chat) return;
   const box = $('ar-lines'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 30, off = AR.net === 'off', sys = off ? 'arNoNet' : ![...AR.men.values()].length ? 'arAlone' : !AR.lines.length ? 'arQuiet' : '';
   put(box, AR.lines, 'p'); if (sys) box.append(arEl('p', 'sys', lang(sys))); if (low) box.scrollTop = box.scrollHeight; $('ar-in').disabled = $('ar-send').disabled = off;
